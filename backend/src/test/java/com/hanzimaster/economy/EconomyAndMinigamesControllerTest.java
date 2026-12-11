@@ -21,6 +21,7 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -284,10 +285,22 @@ class EconomyAndMinigamesControllerTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.challengeId").isNotEmpty())
-                .andExpect(jsonPath("$.data.timeLimitSeconds").value(15))
                 .andReturn();
-        String failedChallengeId = objectMapper.readTree(failStartRes.getResponse().getContentAsString())
-                .path("data").path("challengeId").asText();
+        JsonNode challengeData = objectMapper.readTree(failStartRes.getResponse().getContentAsString()).path("data");
+        String failedChallengeId = challengeData.path("challengeId").asText();
+        String challengeType = challengeData.path("type").asText();
+        int timeLimitSeconds = challengeData.path("timeLimitSeconds").asInt();
+        int expectedTimeLimit = switch (challengeType) {
+            case "TRANSLATE_ZH_VI", "TRANSLATE_VI_ZH" -> 10;
+            case "CLOZE" -> 15;
+            case "REORDER" -> challengeData.path("reorderTokens").size() >= 6 ? 25 : 20;
+            case "BLIND_WRITE" -> {
+                String targetChar = challengeData.path("targetChar").asText("");
+                yield Math.max(1, targetChar.codePointCount(0, targetChar.length())) * 20;
+            }
+            default -> throw new AssertionError("Unexpected challenge type: " + challengeType);
+        };
+        assertEquals(expectedTimeLimit, timeLimitSeconds);
 
         mockMvc.perform(post("/api/v1/games/fishing/catch")
                         .header("Authorization", "Bearer " + token)

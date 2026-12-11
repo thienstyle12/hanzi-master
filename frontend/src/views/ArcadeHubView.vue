@@ -145,19 +145,6 @@ async function handleWeeklyCheckin() {
     claimingWeekly.value = false
   }
 }
-
-function formatTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-    })
-  } catch {
-    return iso
-  }
-}
 </script>
 
 <template>
@@ -189,11 +176,6 @@ function formatTime(iso: string): string {
             <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
               Nhiệm vụ hằng ngày &amp; Mini Game
             </h1>
-            <p class="mt-2 text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed">
-              Mỗi cấp HSK mở miễn phí <strong>{{ economyStore.freeLessonLimit }} bài đầu</strong>.
-              Từ <strong>Bài {{ economyStore.freeLessonLimit + 1 }} trở đi</strong> giá Xu tăng dần theo bài
-              (<strong>HSK 1: từ 100 Xu, +10 Xu/bài</strong> · <strong>HSK 2: từ 200 Xu, +20 Xu/bài</strong>).
-            </p>
           </div>
         </div>
 
@@ -227,7 +209,7 @@ function formatTime(iso: string): string {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <!-- Fishing Game Card -->
-        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[280px]">
+        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px]">
           <img
             :src="fishingBg"
             alt=""
@@ -243,41 +225,11 @@ function formatTime(iso: string): string {
             aria-hidden="true"
           />
 
-          <div class="relative z-10">
-            <div class="flex items-center justify-between gap-3 mb-4">
-              <div class="flex items-center gap-3">
-                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF8C3B] to-[#D74B28] text-white flex items-center justify-center text-3xl shadow-md">
-                  🎣
-                </div>
-                <div>
-                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#EAF7FB]/95 text-[#0E6D82] border border-[#B5E2EE]">
-                    Đúng trình độ HSK · Im lặng 100%
-                  </span>
-                  <h3 class="text-xl font-black text-[#1E1612] mt-1">Holyy Câu Cá</h3>
-                </div>
-              </div>
-              <span class="px-3 py-1 rounded-xl bg-[#FFF3D1]/95 border border-[#E7BC52] text-[#8F5300] text-xs font-extrabold shadow-2xs">
-                24 loài thủy sinh
-              </span>
+          <div class="relative z-10 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF8C3B] to-[#D74B28] text-white flex items-center justify-center text-3xl shadow-md">
+              🎣
             </div>
-
-            <p class="text-sm text-[#423229] font-medium leading-relaxed max-w-[88%]">
-              Thả cần bên hồ hoàng hôn cùng Holyy! Chờ <strong>5–10 giây</strong> cá đớp mồi,
-              giật cần vượt thử thách (sắp xếp câu, viết mù Hán tự, điền khuyết, dịch nghĩa —
-              <strong>không có bài nói</strong>) để rinh cá hiếm bán lấy Xu.
-            </p>
-
-            <div class="mt-4 flex flex-wrap gap-2 text-xs font-bold">
-              <span class="px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-[#E7D8C5] text-[#5C4B41]">
-                🪱 1 mồi = {{ economyStore.summary?.baitPrice ?? 10 }} Xu = Cá Cùi bắp
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-[#E7D8C5] text-[#0D7452]">
-                🛡️ Dừng / Hụt không mất mồi
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-[#E7D8C5] text-[#9A3412]">
-                🐉 Cá Bí Ẩn 0.1% tới 1.200 Xu
-              </span>
-            </div>
+            <h3 class="text-xl font-black text-[#1E1612]">Holyy Câu Cá</h3>
           </div>
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
@@ -291,7 +243,7 @@ function formatTime(iso: string): string {
         </div>
 
         <!-- Archery Game Card -->
-        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[280px]">
+        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px]">
           <img
             :src="archeryBg"
             alt=""
@@ -307,40 +259,11 @@ function formatTime(iso: string): string {
             aria-hidden="true"
           />
 
-          <div class="relative z-10">
-            <div class="flex items-center justify-between gap-3 mb-4">
-              <div class="flex items-center gap-3">
-                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E29A1B] to-[#B45309] text-white flex items-center justify-center text-3xl shadow-md">
-                  🏹
-                </div>
-                <div>
-                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FEF3C7]/95 text-[#92400E] border border-[#F3D179]">
-                    Luyện nghe &amp; phản xạ số đếm
-                  </span>
-                  <h3 class="text-xl font-black text-[#1E1612] mt-1">Holyy Bắn Cung Số</h3>
-                </div>
-              </div>
-              <span class="px-3 py-1 rounded-xl bg-[#EEF7EA]/95 border border-[#A8D59B] text-[#226227] text-xs font-extrabold shadow-2xs">
-                8 mốc: 0 → 1 tỷ
-              </span>
+          <div class="relative z-10 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E29A1B] to-[#B45309] text-white flex items-center justify-center text-3xl shadow-md">
+              🏹
             </div>
-
-            <p class="text-sm text-[#423229] font-medium leading-relaxed max-w-[88%]">
-              Ngắm 3 tấm bia từ góc nhìn sau lưng Holyy! Nghe máy đọc số tiếng Trung,
-              <strong>kéo chuột giương cung và thả ra</strong> để bắn trúng tấm bia chứa đúng con số đó.
-            </p>
-
-            <div class="mt-4 flex flex-wrap gap-2 text-xs font-bold">
-              <span class="px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-[#E7D8C5] text-[#5C4B41]">
-                🎯 3 tấm bia mỗi lượt
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-[#E7D8C5] text-[#92400E]">
-                🪙 Cấp cao hơn thưởng +3 → +10 Xu/phát
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-[#E7D8C5] text-[#0E6D82]">
-                🔊 Hỗ trợ giọng đọc Holyy
-              </span>
-            </div>
+            <h3 class="text-xl font-black text-[#1E1612]">Holyy Bắn Cung Số</h3>
           </div>
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
@@ -634,42 +557,6 @@ function formatTime(iso: string): string {
       <div class="flex justify-center pt-1">
         <div class="inline-flex items-center gap-2 rounded-2xl border border-[#E5CFA9] bg-[#FFF8E6] px-4 py-2.5 text-xs font-bold text-[#7A5520] shadow-2xs text-center">
           <span>💡 Mẹo: Hoàn thành cả 5 nhiệm vụ hằng ngày để mở <strong>Rương Vàng</strong> nhận thêm <strong>+50 Xu &amp; +3 Mồi câu</strong>!</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Coin Transaction History -->
-    <section class="holyy-card p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-black text-[#1E1612]">📜 Biến động Xu gần đây</h2>
-        <RouterLink to="/roadmap" class="holyy-btn holyy-btn-soft text-xs">
-          📖 Quay lại Lộ trình học
-        </RouterLink>
-      </div>
-
-      <div
-        v-if="!economyStore.summary?.recentTransactions?.length"
-        class="text-sm text-[#7B695E] py-6 text-center bg-[#FAF5ED] rounded-2xl border border-[#EAE0D2]"
-      >
-        Chưa có giao dịch Xu nào. Hãy nhận thưởng điểm danh hoặc chơi Mini Game ngay nhé!
-      </div>
-
-      <div v-else class="divide-y divide-[#F0E6D8]">
-        <div
-          v-for="tx in economyStore.summary.recentTransactions"
-          :key="tx.id"
-          class="py-3 flex items-center justify-between gap-4 text-sm"
-        >
-          <div>
-            <div class="font-bold text-[#1E1612]">{{ tx.note || tx.reason }}</div>
-            <div class="text-xs text-[#8A7768]">{{ formatTime(tx.createdAt) }} · {{ tx.reason }}</div>
-          </div>
-          <div
-            class="font-black text-base shrink-0"
-            :class="tx.delta >= 0 ? 'text-[#157F52]' : 'text-[#C8431D]'"
-          >
-            {{ tx.delta >= 0 ? `+${tx.delta}` : tx.delta }} Xu
-          </div>
         </div>
       </div>
     </section>

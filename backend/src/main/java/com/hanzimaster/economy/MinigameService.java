@@ -29,7 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class MinigameService {
 
-    private record ActiveChallenge(String id, Long userId, Instant createdAt) {
+    private record ActiveChallenge(String id, Long userId, Instant createdAt, int timeLimitSeconds) {
     }
 
     private final Map<String, ActiveChallenge> activeChallenges = new ConcurrentHashMap<>();
@@ -169,19 +169,22 @@ public class MinigameService {
 
         String chosenType = availableTypes.get(ThreadLocalRandom.current().nextInt(availableTypes.size()));
         String challengeId = UUID.randomUUID().toString();
-        activeChallenges.put(challengeId, new ActiveChallenge(challengeId, user.getId(), Instant.now()));
 
         FishingChallengeDto dto = switch (chosenType) {
             case "TRANSLATE_ZH_VI" -> buildTranslateZhVi(challengeId, normalizedLevel, vocabs);
             case "TRANSLATE_VI_ZH" -> buildTranslateViZh(challengeId, normalizedLevel, vocabs);
             case "CLOZE" -> buildClozeChallenge(challengeId, normalizedLevel, clozePool);
             case "REORDER" -> buildReorderChallenge(challengeId, normalizedLevel, reorderPool);
-            default -> buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis);
+            default -> buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis, vocabs);
         };
         if (dto == null && vocabs.size() >= 4) {
-            return buildTranslateZhVi(challengeId, normalizedLevel, vocabs);
+            dto = buildTranslateZhVi(challengeId, normalizedLevel, vocabs);
         }
-        return dto != null ? dto : buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis);
+        if (dto == null) {
+            dto = buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis, vocabs);
+        }
+        activeChallenges.put(challengeId, new ActiveChallenge(challengeId, user.getId(), Instant.now(), dto.timeLimitSeconds()));
+        return dto;
     }
 
     @Transactional
@@ -197,8 +200,10 @@ public class MinigameService {
             return new FishingCatchResponse(false, user.getFishingBait(), user.getCoins(), null, false);
         }
 
-        if (antiCheatEnabled && Duration.between(active.createdAt(), Instant.now()).toSeconds() > 28) {
-            throw new IllegalArgumentException("Thử thách câu cá đã quá thời gian hợp lệ (tối đa 15 giây).");
+        int maxAllowedSeconds = active.timeLimitSeconds() + 12;
+        if (antiCheatEnabled && Duration.between(active.createdAt(), Instant.now()).toSeconds() > maxAllowedSeconds) {
+            throw new IllegalArgumentException(
+                    "Thử thách câu cá đã quá thời gian hợp lệ (tối đa " + active.timeLimitSeconds() + " giây).");
         }
 
         if (user.getFishingBait() < 1) {
@@ -347,7 +352,7 @@ public class MinigameService {
                 challengeId,
                 "TRANSLATE_ZH_VI",
                 hskScope,
-                15,
+                10,
                 "Nhanh tay chọn đúng nghĩa tiếng Việt của từ sau để giật cá:",
                 target.getSimplified(),
                 target.getPinyin(),
@@ -381,7 +386,7 @@ public class MinigameService {
                 challengeId,
                 "TRANSLATE_VI_ZH",
                 hskScope,
-                15,
+                10,
                 "Từ tiếng Trung nào có nghĩa là: “" + target.getMeaningVi() + "”?",
                 null,
                 target.getPinyin(),
@@ -446,11 +451,12 @@ public class MinigameService {
             }
             List<String> shuffled = new ArrayList<>(tokens);
             Collections.shuffle(shuffled);
+            int timeLimit = tokens.size() >= 6 ? 25 : 20;
             return new FishingChallengeDto(
                     challengeId,
                     "REORDER",
                     hskScope,
-                    15,
+                    timeLimit,
                     instructionVi,
                     null,
                     prompt.path("pinyin").asText(null),
@@ -466,18 +472,55 @@ public class MinigameService {
         }
     }
 
-    private FishingChallengeDto buildBlindWriteChallenge(String challengeId, String hskScope, List<HanziCharacter> hanzis) {
+    private FishingChallengeDto buildBlindWriteChallenge(
+            String challengeId,
+            String hskScope,
+            List<HanziCharacter> hanzis,
+            List<Vocabulary> vocabs
+    ) {
+        List<Vocabulary> multiCharVocabs = vocabs.stream()
+                .filter(v -> v.getSimplified() != null
+                        && v.getSimplified().matches("^[\\u4E00-\\u9FFF]{2,3}$")
+                        && v.getMeaningVi() != null && !v.getMeaningVi().isBlank()
+                        && v.getPinyin() != null && !v.getPinyin().isBlank())
+                .toList();
+
+        boolean pickMultiChar = !multiCharVocabs.isEmpty()
+                && (hanzis.isEmpty() || ThreadLocalRandom.current().nextBoolean());
+        if (pickMultiChar) {
+            Vocabulary word = multiCharVocabs.get(ThreadLocalRandom.current().nextInt(multiCharVocabs.size()));
+            int charCount = word.getSimplified().codePointCount(0, word.getSimplified().length());
+            int timeLimit = charCount * 20;
+            return new FishingChallengeDto(
+                    challengeId,
+                    "BLIND_WRITE",
+                    hskScope,
+                    timeLimit,
+                    "Viết mù lần lượt " + charCount + " chữ Hán có nghĩa “" + word.getMeaningVi() + "” (" + word.getPinyin() + "):",
+                    null,
+                    word.getPinyin(),
+                    null,
+                    word.getSimplified(),
+                    null,
+                    word.getSimplified(),
+                    null,
+                    null
+            );
+        }
+
         List<HanziCharacter> preferred = hanzis.stream()
                 .filter(h -> h.getStrokeCount() != null && h.getStrokeCount() >= 2 && h.getStrokeCount() <= 10)
                 .toList();
         List<HanziCharacter> pool = preferred.isEmpty() ? hanzis : preferred;
         HanziCharacter target = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        int charCount = Math.max(1, target.getCharValue().codePointCount(0, target.getCharValue().length()));
+        int timeLimit = charCount * 20;
 
         return new FishingChallengeDto(
                 challengeId,
                 "BLIND_WRITE",
                 hskScope,
-                15,
+                timeLimit,
                 "Viết mù đúng chữ Hán có nghĩa “" + target.getMeaningVi() + "” (" + target.getPinyinDefault() + "):",
                 null,
                 target.getPinyinDefault(),

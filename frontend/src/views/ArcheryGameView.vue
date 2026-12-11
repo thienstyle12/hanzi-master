@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { Eye, EyeOff, Square, Volume2 } from 'lucide-vue-next'
+import { Eye, EyeOff, Square, Volume2, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import archeryStageBg from '../assets/minigames/archery-stage-bg.jpg'
 import { minigameApi } from '../api/economy'
 import { useEconomyStore } from '../stores/economy'
 import {
   ARCHERY_TIERS,
   formatVietnameseNumber,
   generateArcheryRound,
-  numberToChinese,
   type ArcheryRound,
 } from '../utils/chineseNumbers'
 import { useHolyySpeech } from '../utils/speech'
 import FoxLogo from '../components/FoxLogo.vue'
 
 const AUDIO_KEY = 'archery-number'
+const INTRO_DISMISSED_KEY = 'holyy_archery_intro_dismissed_v1'
 const BOW_X = 210
-const BOW_Y = 422
+const BOW_Y = 415
 const TARGET_POSITIONS = [
-  { x: 82, y: 158 },
-  { x: 210, y: 98 },
-  { x: 338, y: 158 },
+  { x: 84, y: 182 },
+  { x: 210, y: 122 },
+  { x: 336, y: 182 },
 ] as const
 
 const economyStore = useEconomyStore()
@@ -54,6 +55,18 @@ const popFeedback = ref<{
 
 const lockingRound = ref(false)
 const showChineseHint = ref(false)
+const introDismissed = ref(
+  typeof window !== 'undefined' && localStorage.getItem(INTRO_DISMISSED_KEY) === '1',
+)
+
+function dismissIntroBanner() {
+  introDismissed.value = true
+  try {
+    localStorage.setItem(INTRO_DISMISSED_KEY, '1')
+  } catch {
+    // ignore storage errors
+  }
+}
 
 let dragStartY = 0
 let rafId: number | null = null
@@ -261,17 +274,9 @@ function targetFontSize(label: string): string {
     <!-- Top Header -->
     <section class="holyy-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div class="flex items-center gap-3.5">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-black text-[#1E1612] flex flex-wrap items-center gap-2">
-            <span>🏹 Holyy Bắn Cung Số Đếm</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#F3D179]">
-              Mức {{ tierIndex + 1 }}: {{ currentTier.rangeText }}
-            </span>
-          </h1>
-          <p class="text-xs sm:text-sm text-[#7B695E]">
-            Nghe Holyy đọc số tiếng Trung, <strong>kéo giương cung và thả ra</strong> (hoặc chạm vào bia) để bắn!
-          </p>
-        </div>
+        <h1 class="text-xl sm:text-2xl font-black text-[#1E1612] flex flex-wrap items-center gap-2">
+          <span>🏹 Holyy Bắn Cung Số Đếm</span>
+        </h1>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
@@ -322,13 +327,13 @@ function targetFontSize(label: string): string {
 
     <!-- Narrow Mobile-First Vertical Arena Wrapper -->
     <div class="max-w-[440px] mx-auto w-full">
-      <!-- Portrait Top-Behind-Back Archery Arena -->
-      <section class="holyy-card overflow-hidden p-0 border-[#D8C4A8] relative">
+      <!-- Portrait Storybook Top-Behind-Back Archery Arena -->
+      <section class="holyy-card overflow-hidden p-0 border-2 border-[#D8B47C] shadow-xl rounded-[26px] relative">
         <!-- Popping Hit / Miss Text Overlay -->
         <div
           v-if="popFeedback"
           :key="popKey"
-          class="absolute inset-0 flex items-center justify-center pointer-events-none z-20 px-4"
+          class="absolute inset-0 flex items-center justify-center pointer-events-none z-30 px-4"
         >
           <div
             class="holyy-pop-jump rounded-2xl px-5 py-3.5 text-center border-2 shadow-2xl max-w-[340px]"
@@ -348,31 +353,52 @@ function targetFontSize(label: string): string {
         </div>
 
         <div
-          class="relative select-none touch-none cursor-crosshair bg-[#4A7C44]"
+          class="relative aspect-[3/4] select-none touch-none cursor-crosshair overflow-hidden bg-[#6BA353]"
           @pointerdown="onStagePointerDown"
           @pointermove="onStagePointerMove"
           @pointerup="onStagePointerUp"
         >
+          <!-- Storybook Painted Range Background -->
+          <img
+            :src="archeryStageBg"
+            alt=""
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+          />
+
+          <!-- Top Translucent HUD Strip -->
+          <div class="pointer-events-none absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-[#FFFDF7]/85 via-[#FFFDF7]/55 to-transparent px-3.5 py-2.5">
+            <div class="inline-flex items-center gap-1.5 text-xs font-black text-[#4A2E14] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
+              <span>🎯</span>
+              <span>{{ currentTier.label }}</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-black text-[#6B3B08] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
+              <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-b from-[#FFE57F] to-[#D97706] text-[10px] text-[#5B2E0A] ring-1 ring-[#92400E]/40">★</span>
+              <span>{{ coins }} Xu</span>
+              <span aria-hidden="true">🏹</span>
+            </div>
+          </div>
+
           <!-- Chinese Numeral Hint Pill when toggled on -->
           <div
             v-if="showChineseHint"
-            class="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3.5 py-1 rounded-full bg-[#1F1510]/90 text-[#FEF3C7] border border-[#F59E0B] font-black text-sm shadow-lg whitespace-nowrap"
+            class="absolute top-11 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3.5 py-1 rounded-full bg-[#1F1510]/90 text-[#FEF3C7] border border-[#F59E0B] font-black text-sm shadow-lg whitespace-nowrap"
           >
             {{ round.targetChinese }}
           </div>
 
-          <!-- Symmetrical Bottom-Left Hint Button inside Arena -->
+          <!-- Symmetrical Bottom-Left Golden Hint Medallion -->
           <div
-            class="absolute bottom-12 left-3.5 z-20 flex flex-col items-center gap-1"
+            class="absolute bottom-3.5 left-3.5 z-20 flex flex-col items-center gap-1"
             @pointerdown.stop
           >
             <button
               type="button"
-              class="w-12 h-12 rounded-full border-2 shadow-xl flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              class="w-13 h-13 rounded-full border-2 shadow-[0_4px_14px_rgba(91,46,10,0.45),0_0_0_3px_rgba(255,244,199,0.45)] flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
               :class="
                 showChineseHint
                   ? 'bg-gradient-to-b from-[#FF9640] to-[#C8431D] border-[#FFE5A3] text-white'
-                  : 'bg-[#FFFDF8]/95 border-[#E2CCA9] text-[#5C3A21]'
+                  : 'bg-gradient-to-b from-[#FFE98E] via-[#F7BE42] to-[#D4820A] border-[#FFFBEB] text-[#5B2E0A]'
               "
               :title="showChineseHint ? 'Ẩn gợi ý chữ Hán' : 'Xem gợi ý chữ Hán'"
               @click.stop="showChineseHint = !showChineseHint"
@@ -380,70 +406,70 @@ function targetFontSize(label: string): string {
               <EyeOff v-if="showChineseHint" class="w-5 h-5" />
               <Eye v-else class="w-5 h-5" />
             </button>
-            <span class="px-2 py-0.5 rounded-full bg-[#1F1510]/80 text-[#FFE5A3] text-[10px] font-extrabold border border-white/15">
+            <span class="px-2 py-0.5 rounded-full bg-[#1F1510]/70 text-[#FFF8E7] text-[10px] font-extrabold shadow">
               {{ showChineseHint ? 'Ẩn gợi ý' : 'Gợi ý' }}
             </span>
           </div>
 
-          <!-- Symmetrical Bottom-Right Audio Button inside Arena -->
+          <!-- Symmetrical Bottom-Right Golden Audio Medallion -->
           <div
-            class="absolute bottom-12 right-3.5 z-20 flex flex-col items-center gap-1"
+            class="absolute bottom-3.5 right-3.5 z-20 flex flex-col items-center gap-1"
             @pointerdown.stop
           >
             <button
               type="button"
-              class="w-12 h-12 rounded-full bg-gradient-to-b from-[#FFE58C] via-[#F7BE42] to-[#DF981B] border-2 border-[#FFFBEB] text-[#2A1710] shadow-xl flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              class="w-13 h-13 rounded-full bg-gradient-to-b from-[#FFE98E] via-[#F7BE42] to-[#D4820A] border-2 border-[#FFFBEB] text-[#5B2E0A] shadow-[0_4px_14px_rgba(91,46,10,0.45),0_0_0_3px_rgba(255,244,199,0.45)] flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
               :title="getTitle(AUDIO_KEY, 'Nghe lại số')"
               @click.stop="toggleAudio"
             >
               <Square v-if="isPlaying(AUDIO_KEY)" class="w-4 h-4 fill-current" />
               <Volume2 v-else class="w-5 h-5" />
             </button>
-            <span class="px-2 py-0.5 rounded-full bg-[#1F1510]/80 text-[#FFE5A3] text-[10px] font-extrabold border border-white/15">
+            <span class="px-2 py-0.5 rounded-full bg-[#1F1510]/70 text-[#FFF8E7] text-[10px] font-extrabold shadow">
               {{ isPlaying(AUDIO_KEY) ? 'Dừng' : 'Nghe số' }}
             </span>
           </div>
 
-          <svg ref="svgRef" viewBox="0 0 420 560" class="w-full h-auto block">
+          <svg ref="svgRef" viewBox="0 0 420 560" class="relative z-10 w-full h-full block">
             <defs>
-              <linearGradient id="archeryTurfPortrait" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#6AA355" />
-                <stop offset="45%" stop-color="#538B42" />
-                <stop offset="100%" stop-color="#3E6E32" />
+              <linearGradient id="woodPlaqueGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#C6874B" />
+                <stop offset="52%" stop-color="#A86932" />
+                <stop offset="100%" stop-color="#7D481D" />
               </linearGradient>
-              <linearGradient id="horizonSkyPortrait" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#CBE8F4" />
-                <stop offset="100%" stop-color="#EEF7E6" />
+              <linearGradient id="strawRimGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#E7C684" />
+                <stop offset="100%" stop-color="#B98A46" />
               </linearGradient>
+              <marker
+                id="aimArrowHead"
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="5.5"
+                markerHeight="5.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#FFFDF4" />
+              </marker>
             </defs>
 
-            <!-- Horizon Sky & Fence Wall -->
-            <rect x="0" y="0" width="420" height="64" fill="url(#horizonSkyPortrait)" />
-            <rect x="0" y="58" width="420" height="12" fill="#A67C52" />
-            <rect x="0" y="70" width="420" height="490" fill="url(#archeryTurfPortrait)" />
-
-            <!-- Perspective Shooting Lanes -->
-            <polygon points="40,70 124,70 154,560 12,560" fill="#639E4E" opacity="0.55" />
-            <polygon points="165,70 255,70 270,560 150,560" fill="#639E4E" opacity="0.55" />
-            <polygon points="296,70 380,70 408,560 266,560" fill="#639E4E" opacity="0.55" />
-
-            <!-- Shooting Line Rail -->
-            <rect x="0" y="398" width="420" height="6" fill="#C79C6E" opacity="0.5" />
-
-            <!-- Dashed Aim Trajectory -->
+            <!-- Dashed Cream-Gold Aim Trajectory with Arrowhead -->
             <line
               v-if="isDrawing || !lockingRound"
               :x1="BOW_X"
-              :y1="BOW_Y"
+              :y1="BOW_Y - 12"
               :x2="TARGET_POSITIONS[aimedIndex].x"
-              :y2="TARGET_POSITIONS[aimedIndex].y"
-              :stroke="isDrawing ? '#FDE047' : '#FFFFFF'"
-              :stroke-width="isDrawing ? 3 : 1.5"
+              :y2="TARGET_POSITIONS[aimedIndex].y + 52"
+              :stroke="isDrawing ? '#FEF08A' : '#FFFDF4'"
+              :stroke-width="isDrawing ? 3.2 : 2.6"
               stroke-dasharray="7,7"
-              :opacity="isDrawing ? 0.92 : 0.42"
+              stroke-linecap="round"
+              :opacity="isDrawing ? 0.96 : 0.78"
+              marker-end="url(#aimArrowHead)"
             />
 
-            <!-- 3 Wooden Bullseye Targets (Staggered for narrow portrait width) -->
+            <!-- 3 Storybook Wooden Bullseye Targets -->
             <g
               v-for="(num, idx) in round.options"
               :key="`target-${idx}`"
@@ -451,20 +477,47 @@ function targetFontSize(label: string): string {
               @pointerdown.stop
               @click.stop="quickShootTarget(idx as 0 | 1 | 2)"
             >
-              <!-- Target Stand Legs -->
-              <rect
-                :x="TARGET_POSITIONS[idx].x - 28"
-                :y="TARGET_POSITIONS[idx].y + 32"
-                width="7"
-                height="30"
-                fill="#6B4423"
+              <!-- Target Stand Tripod Legs -->
+              <line
+                :x1="TARGET_POSITIONS[idx].x - 20"
+                :y1="TARGET_POSITIONS[idx].y + 30"
+                :x2="TARGET_POSITIONS[idx].x - 31"
+                :y2="TARGET_POSITIONS[idx].y + 62"
+                stroke="#6E441E"
+                stroke-width="7.5"
+                stroke-linecap="round"
               />
-              <rect
-                :x="TARGET_POSITIONS[idx].x + 21"
-                :y="TARGET_POSITIONS[idx].y + 32"
-                width="7"
-                height="30"
-                fill="#6B4423"
+              <line
+                :x1="TARGET_POSITIONS[idx].x + 20"
+                :y1="TARGET_POSITIONS[idx].y + 30"
+                :x2="TARGET_POSITIONS[idx].x + 31"
+                :y2="TARGET_POSITIONS[idx].y + 62"
+                stroke="#6E441E"
+                stroke-width="7.5"
+                stroke-linecap="round"
+              />
+              <line
+                :x1="TARGET_POSITIONS[idx].x"
+                :y1="TARGET_POSITIONS[idx].y + 32"
+                :x2="TARGET_POSITIONS[idx].x"
+                :y2="TARGET_POSITIONS[idx].y + 57"
+                stroke="#4F2F13"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <!-- Cute Small Range Flag next to tripod -->
+              <line
+                :x1="TARGET_POSITIONS[idx].x + (idx === 1 ? 39 : 37)"
+                :y1="TARGET_POSITIONS[idx].y + 42"
+                :x2="TARGET_POSITIONS[idx].x + (idx === 1 ? 39 : 37)"
+                :y2="TARGET_POSITIONS[idx].y + 63"
+                stroke="#6E441E"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <polygon
+                :points="`${TARGET_POSITIONS[idx].x + (idx === 1 ? 39 : 37)},${TARGET_POSITIONS[idx].y + 42} ${TARGET_POSITIONS[idx].x + (idx === 1 ? 51 : 49)},${TARGET_POSITIONS[idx].y + 46} ${TARGET_POSITIONS[idx].x + (idx === 1 ? 39 : 37)},${TARGET_POSITIONS[idx].y + 51}`"
+                :fill="idx === 0 ? '#E05245' : idx === 1 ? '#3B82F6' : '#EC709B'"
               />
 
               <!-- Aim Halo Ring -->
@@ -472,39 +525,60 @@ function targetFontSize(label: string): string {
                 v-if="aimedIndex === idx"
                 :cx="TARGET_POSITIONS[idx].x"
                 :cy="TARGET_POSITIONS[idx].y"
-                r="51"
+                r="56"
                 fill="none"
-                :stroke="isDrawing ? '#FACC15' : '#FFFFFF'"
-                :stroke-width="isDrawing ? 3.5 : 2"
-                stroke-dasharray="6,4"
+                :stroke="isDrawing ? '#FEF08A' : '#FFFFFF'"
+                :stroke-width="isDrawing ? 3.2 : 2.2"
+                stroke-dasharray="7,5"
                 opacity="0.92"
               />
 
-              <!-- Target Concentric Circles -->
-              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="44" fill="#8B5A2B" />
-              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="40" fill="#FFFDF7" />
-              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="30" fill="#DC2626" />
-              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="19" fill="#FFFDF7" />
+              <!-- Braided Straw Outer Rim + Bullseye Rings -->
+              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="47" fill="url(#strawRimGrad)" stroke="#7D5422" stroke-width="2.2" />
+              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="43.5" fill="none" stroke="#9E7132" stroke-width="2.2" stroke-dasharray="4,3" />
+              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="39" fill="#FFFDF4" stroke="#C5A880" stroke-width="1" />
+              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="29" fill="#D94B38" />
+              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="19" fill="#FFFDF4" />
+              <circle :cx="TARGET_POSITIONS[idx].x" :cy="TARGET_POSITIONS[idx].y" r="10" fill="#4C8BC9" />
 
-              <!-- Number Plate on Target -->
+              <!-- Carved Wooden Number Nameplate Plaque -->
               <rect
                 :x="TARGET_POSITIONS[idx].x - 58"
-                :y="TARGET_POSITIONS[idx].y - 17"
+                :y="TARGET_POSITIONS[idx].y - 16"
                 width="116"
-                height="34"
-                rx="10"
-                fill="#1E1612"
-                fill-opacity="0.92"
-                stroke="#F59E0B"
-                stroke-width="2"
+                height="32"
+                rx="8"
+                fill="url(#woodPlaqueGrad)"
+                stroke="#5A3314"
+                stroke-width="2.2"
               />
+              <rect
+                :x="TARGET_POSITIONS[idx].x - 54"
+                :y="TARGET_POSITIONS[idx].y - 12.5"
+                width="108"
+                height="25"
+                rx="5"
+                fill="none"
+                stroke="#E5B376"
+                stroke-opacity="0.45"
+                stroke-width="1"
+              />
+              <!-- Brass Corner Rivets -->
+              <circle :cx="TARGET_POSITIONS[idx].x - 50" :cy="TARGET_POSITIONS[idx].y - 8" r="1.8" fill="#F6D27B" />
+              <circle :cx="TARGET_POSITIONS[idx].x + 50" :cy="TARGET_POSITIONS[idx].y - 8" r="1.8" fill="#F6D27B" />
+              <circle :cx="TARGET_POSITIONS[idx].x - 50" :cy="TARGET_POSITIONS[idx].y + 8" r="1.8" fill="#F6D27B" />
+              <circle :cx="TARGET_POSITIONS[idx].x + 50" :cy="TARGET_POSITIONS[idx].y + 8" r="1.8" fill="#F6D27B" />
+
               <text
                 :x="TARGET_POSITIONS[idx].x"
-                :y="TARGET_POSITIONS[idx].y + 5"
+                :y="TARGET_POSITIONS[idx].y + 5.5"
                 text-anchor="middle"
                 :font-size="targetFontSize(labelForOption(num))"
                 font-weight="900"
-                fill="#FEF3C7"
+                fill="#FFFFFF"
+                stroke="#4A270B"
+                stroke-width="2.4"
+                paint-order="stroke"
               >
                 {{ labelForOption(num) }}
               </text>
@@ -533,81 +607,108 @@ function targetFontSize(label: string): string {
             <!-- Bow + String (Top-Behind View) -->
             <g :transform="`translate(${BOW_X}, ${BOW_Y}) rotate(${bowAngleDeg})`">
               <path
-                :d="`M -52,${8 + stringPullOffset * 0.25} Q 0,-40 52,${8 + stringPullOffset * 0.25}`"
+                :d="`M -54,${10 + stringPullOffset * 0.25} Q -24,-24 0,-28 Q 24,-24 54,${10 + stringPullOffset * 0.25}`"
                 fill="none"
-                stroke="#7C2D12"
-                stroke-width="7.5"
+                stroke="#6E3314"
+                stroke-width="8"
+                stroke-linecap="round"
+              />
+              <path
+                :d="`M -54,${10 + stringPullOffset * 0.25} Q -24,-24 0,-28 Q 24,-24 54,${10 + stringPullOffset * 0.25}`"
+                fill="none"
+                stroke="#B96F3B"
+                stroke-width="3.5"
                 stroke-linecap="round"
               />
               <polyline
-                :points="`-50,${8 + stringPullOffset * 0.25} 0,${14 + stringPullOffset} 50,${8 + stringPullOffset * 0.25}`"
+                :points="`-52,${10 + stringPullOffset * 0.25} 0,${16 + stringPullOffset} 52,${10 + stringPullOffset * 0.25}`"
                 fill="none"
-                stroke="#FFFBEB"
+                stroke="#FFFDF4"
                 stroke-width="2.4"
               />
               <g v-if="!flyingArrow?.active">
                 <line
                   x1="0"
-                  :y1="-28 + stringPullOffset"
+                  :y1="-30 + stringPullOffset"
                   x2="0"
-                  :y2="16 + stringPullOffset"
-                  stroke="#451A03"
-                  stroke-width="3.6"
+                  :y2="18 + stringPullOffset"
+                  stroke="#5A2F12"
+                  stroke-width="3.8"
                   stroke-linecap="round"
                 />
                 <polygon
-                  :points="`0,${-38 + stringPullOffset} -5,${-25 + stringPullOffset} 5,${-25 + stringPullOffset}`"
-                  fill="#E2E8F0"
+                  :points="`0,${-40 + stringPullOffset} -5.5,${-26 + stringPullOffset} 5.5,${-26 + stringPullOffset}`"
+                  fill="#CBD5E1"
+                  stroke="#475569"
+                  stroke-width="1"
                 />
                 <polygon
-                  :points="`-4,${12 + stringPullOffset} 0,${5 + stringPullOffset} 4,${12 + stringPullOffset}`"
-                  fill="#EF4444"
+                  :points="`-4.5,${14 + stringPullOffset} 0,${7 + stringPullOffset} 4.5,${14 + stringPullOffset}`"
+                  fill="#E05245"
                 />
               </g>
             </g>
 
-            <!-- Foreground Holyy Fox viewed from ABOVE & BEHIND -->
-            <g transform="translate(210, 488)">
-              <!-- Fluffy Fox Tail -->
-              <path d="M -8,18 Q -60,54 -22,60 Q 4,54 10,20 Z" fill="#E65C28" />
-              <path d="M -36,52 Q -22,60 -15,54 Q -22,44 -36,52 Z" fill="#FFF7ED" />
+            <!-- Wooden Arrow Quiver resting on grass right of Holyy -->
+            <g transform="translate(262, 504) rotate(42)">
+              <rect x="-8" y="-17" width="16" height="34" rx="6" fill="#8C582B" stroke="#4F2D12" stroke-width="2" />
+              <rect x="-8" y="-13" width="16" height="5" fill="#B9824D" />
+              <line x1="-4" y1="-26" x2="-4" y2="-16" stroke="#D94B38" stroke-width="3" stroke-linecap="round" />
+              <line x1="0" y1="-28" x2="0" y2="-16" stroke="#F6D27B" stroke-width="3" stroke-linecap="round" />
+              <line x1="4" y1="-25" x2="4" y2="-16" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round" />
+            </g>
 
-              <!-- Quiver on Back -->
-              <g transform="translate(22, 2) rotate(22)">
-                <rect x="-7" y="-16" width="14" height="32" rx="5" fill="#78350F" stroke="#451A03" stroke-width="2" />
-                <line x1="-3" y1="-22" x2="-3" y2="-15" stroke="#EF4444" stroke-width="3" />
-                <line x1="2" y1="-24" x2="2" y2="-15" stroke="#F59E0B" stroke-width="3" />
-              </g>
+            <!-- Foreground Holyy Fox with Straw Sun Hat viewed from ABOVE & BEHIND -->
+            <g transform="translate(210, 480)">
+              <!-- Fluffy Curved Fox Tail -->
+              <path d="M -8,18 Q -58,52 -20,58 Q 6,52 10,20 Z" fill="#E45C24" stroke="#8C2E0D" stroke-width="1.4" />
+              <path d="M -38,50 Q -21,58 -14,52 Q -21,42 -38,50 Z" fill="#FFF7EB" />
 
-              <!-- Shoulders & Arms -->
-              <path d="M -34,-2 Q -22,-32 -10,-52" fill="none" stroke="#E65C28" stroke-width="14" stroke-linecap="round" />
-              <path d="M 34,-2 Q 24,-28 4,-44" fill="none" stroke="#E65C28" stroke-width="14" stroke-linecap="round" />
-              <ellipse cx="0" cy="10" rx="33" ry="21" fill="#D94E1F" />
+              <!-- Arms reaching up to grip bow & draw arrow -->
+              <path d="M -30,-4 Q -20,-34 -7,-54" fill="none" stroke="#E45C24" stroke-width="13" stroke-linecap="round" />
+              <path d="M 30,-4 Q 21,-30 4,-44" fill="none" stroke="#E45C24" stroke-width="13" stroke-linecap="round" />
+              <!-- Shoulders & Body -->
+              <ellipse cx="0" cy="11" rx="31" ry="20" fill="#D94E1B" />
 
-              <!-- Top-down Fox Head & Ears -->
-              <polygon points="-24,-18 -34,-42 -8,-28" fill="#B83B14" />
-              <polygon points="24,-18 34,-42 8,-28" fill="#B83B14" />
-              <ellipse cx="0" cy="-14" rx="24" ry="20" fill="#E65C28" />
-              <ellipse cx="-21" cy="-12" rx="6" ry="4" fill="#FFF7ED" />
-              <ellipse cx="21" cy="-12" rx="6" ry="4" fill="#FFF7ED" />
+              <!-- Fox Ears poking cleanly through straw hat -->
+              <polygon points="-24,-14 -33,-39 -9,-24" fill="#C23E13" stroke="#7A2408" stroke-width="1.2" />
+              <polygon points="24,-14 33,-39 9,-24" fill="#C23E13" stroke="#7A2408" stroke-width="1.2" />
+              <polygon points="-22,-16 -29,-33 -13,-23" fill="#2A1710" />
+              <polygon points="22,-16 29,-33 13,-23" fill="#2A1710" />
+
+              <!-- Woven Straw Hat (Back/Top View) -->
+              <ellipse cx="0" cy="-12" rx="30" ry="20" fill="#E8BE67" stroke="#8D6123" stroke-width="1.8" />
+              <ellipse cx="0" cy="-12" rx="23" ry="14" fill="none" stroke="#BA8A38" stroke-width="1.4" stroke-dasharray="4,3" />
+              <ellipse cx="0" cy="-13" rx="15" ry="10.5" fill="#F2CE7D" stroke="#A6762C" stroke-width="1.4" />
+              <ellipse cx="0" cy="-13" rx="16" ry="11" fill="none" stroke="#C84B24" stroke-width="2.2" />
             </g>
           </svg>
+        </div>
 
-          <!-- Bottom Hint Strip -->
-          <div class="bg-[#1F1510]/90 text-white px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 font-bold text-[#FFE5A3]">
-              <FoxLogo :size="22" />
-              <span>
-                {{
-                  isDrawing
-                    ? `Đang ngắm bia ${aimedIndex === 0 ? 'Trái' : aimedIndex === 1 ? 'Giữa' : 'Phải'} — thả để bắn!`
-                    : 'Kéo giương cung & thả (hoặc chạm thẳng vào bia)!'
-                }}
-              </span>
-            </div>
-            <span v-if="numberToChinese(round.options[0])" class="text-white/75 shrink-0 font-semibold">
-              {{ currentTier.hskNote }}
+        <!-- One-time Dismissible Wooden Intro Strip -->
+        <div
+          v-if="!introDismissed"
+          class="flex items-center justify-between gap-2 border-t-2 border-[#E3B469] bg-gradient-to-b from-[#8F5328] to-[#6B3B19] px-3.5 py-2.5 text-xs text-[#FFF8E7]"
+        >
+          <div class="flex items-center gap-2 min-w-0 font-bold text-[#FFE8AF]">
+            <FoxLogo :size="24" class="shrink-0" />
+            <span class="leading-snug">
+              🎯 Kéo giương cung &amp; thả (hoặc chạm thẳng vào bia)!
             </span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="hidden sm:inline-block rounded-lg border border-[#D49B4E]/60 bg-[#4E2A10]/80 px-2.5 py-1 text-[11px] font-bold text-[#FFE8AF]">
+              {{ currentTier.label }}
+            </span>
+            <button
+              type="button"
+              @click="dismissIntroBanner"
+              class="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E3B469]/60 bg-[#4E2A10]/70 text-[#FFE8AF] hover:bg-[#3A1E0A] transition cursor-pointer"
+              title="Đóng thông báo này"
+              aria-label="Đóng thông báo"
+            >
+              <X class="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </section>

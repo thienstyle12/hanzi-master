@@ -26,7 +26,6 @@ import {
   translationApi,
   type TranslationDirection,
   type TranslationResult,
-  type TranslationStatus,
 } from '../api/translation'
 import FoxLogo from '../components/FoxLogo.vue'
 import HanziStrokeModal from '../components/HanziStrokeModal.vue'
@@ -75,7 +74,6 @@ const QUICK_SAMPLES = [
 
 const mode = ref<'text' | 'image' | 'voice'>('text')
 const direction = ref<TranslationDirection>('AUTO')
-const status = ref<TranslationStatus | null>(null)
 const translating = ref(false)
 const error = ref<string | null>(null)
 const result = ref<TranslationResult | null>(null)
@@ -503,13 +501,8 @@ async function submitVoiceTranslate() {
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('paste', handlePaste)
-  try {
-    status.value = await translationApi.getStatus()
-  } catch {
-    status.value = null
-  }
 })
 
 watch(mode, stopSpeech)
@@ -557,24 +550,6 @@ onBeforeUnmount(() => {
               Dịch nhanh văn bản, ảnh chụp sách vở / biển hiệu và giọng nói — kèm Pinyin đầy đủ, phân tích từ vựng và bấm tra thứ tự nét ngay lập tức.
             </p>
           </div>
-        </div>
-
-        <div class="shrink-0">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ring-1"
-            :class="
-              status?.aiEnabled
-                ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-300/35'
-                : 'bg-amber-400/20 text-amber-100 ring-amber-300/35'
-            "
-          >
-            <Sparkles class="h-3.5 w-3.5" />
-            {{
-              status?.aiEnabled
-                ? `Gemini AI sẵn sàng (${status.model})`
-                : 'Từ điển HSK 1 cục bộ (chưa gắn GEMINI_API_KEY)'
-            }}
-          </span>
         </div>
       </div>
     </section>
@@ -693,7 +668,7 @@ onBeforeUnmount(() => {
             rows="6"
             maxlength="3000"
             @keydown.ctrl.enter.prevent="submitTextTranslate"
-            placeholder="Nhập câu tiếng Trung (ví dụ: 你好，今天天气怎么样？) hoặc tiếng Việt... (Ctrl+Enter để dịch nhanh)"
+            placeholder="Nhập nội dung cần dịch..."
             class="hanzi-font w-full rounded-2xl border border-stone-200 bg-white p-4 text-base leading-relaxed text-stone-900 outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-200"
           />
 

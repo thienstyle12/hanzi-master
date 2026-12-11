@@ -182,16 +182,6 @@ watch(activeTab, stopSpeech)
             <span class="rounded-lg bg-white/15 px-2 py-0.5 font-bold text-white">
               Bài {{ lesson.lessonNumber }}
             </span>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-              :class="
-                lesson.lessonType === 'PHONETICS'
-                  ? 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/30'
-                  : 'bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-300/30'
-              "
-            >
-              {{ lesson.lessonType === 'PHONETICS' ? 'Bài ngữ âm' : 'Bài chuẩn HSK 3.0' }}
-            </span>
           </div>
 
           <h1 class="mt-2.5 hanzi-font text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
@@ -215,7 +205,6 @@ watch(activeTab, stopSpeech)
                 @click="startLessonFlashcards"
                 class="holyy-btn holyy-btn-feat holyy-btn-feat-gold text-xs"
               >
-                <span class="holyy-feat-badge bg-[#1F1510] text-[#FFE58C]">FSRS</span>
                 <Sparkles class="h-4 w-4" />
                 {{ enrolling ? 'Đang tạo thẻ...' : 'Học Flashcard (FSRS)' }}
               </button>
@@ -223,7 +212,6 @@ watch(activeTab, stopSpeech)
                 :to="`/lessons/${lesson.id}/drill`"
                 class="holyy-btn holyy-btn-feat holyy-btn-feat-orange text-xs"
               >
-                <span class="holyy-feat-badge bg-[#1F1510] text-[#FFBE7B]">⚡ PHẢN XẠ</span>
                 <Zap class="h-4 w-4 text-amber-200" />
                 Luyện phản xạ mặt chữ
               </RouterLink>
