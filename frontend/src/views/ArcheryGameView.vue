@@ -55,6 +55,7 @@ const popFeedback = ref<{
 
 const lockingRound = ref(false)
 const showChineseHint = ref(false)
+const gameStarted = ref(false)
 const introDismissed = ref(
   typeof window !== 'undefined' && localStorage.getItem(INTRO_DISMISSED_KEY) === '1',
 )
@@ -82,8 +83,12 @@ const stringPullOffset = computed(() => Math.round(pullRatio.value * 30))
 
 onMounted(async () => {
   await economyStore.loadSummary()
-  speakCurrentNumber()
 })
+
+function startGame() {
+  gameStarted.value = true
+  speakCurrentNumber()
+}
 
 onBeforeUnmount(() => {
   stopSpeech()
@@ -120,7 +125,9 @@ function startNewRound() {
   showChineseHint.value = false
   pullRatio.value = 0
   round.value = generateArcheryRound(tierIndex.value)
-  speakCurrentNumber()
+  if (gameStarted.value) {
+    speakCurrentNumber()
+  }
 }
 
 function toSvgCoords(e: PointerEvent): { x: number; y: number } {
@@ -139,7 +146,7 @@ function pickAimFromX(x: number): 0 | 1 | 2 {
 }
 
 function onStagePointerDown(e: PointerEvent) {
-  if (lockingRound.value || flyingArrow.value?.active) return
+  if (!gameStarted.value || lockingRound.value || flyingArrow.value?.active) return
   const pt = toSvgCoords(e)
   isDrawing.value = true
   dragStartY = pt.y
@@ -149,6 +156,7 @@ function onStagePointerDown(e: PointerEvent) {
 }
 
 function onStagePointerMove(e: PointerEvent) {
+  if (!gameStarted.value) return
   const pt = toSvgCoords(e)
   if (!isDrawing.value) {
     if (!lockingRound.value) {
@@ -176,7 +184,7 @@ function onStagePointerUp(e: PointerEvent) {
 }
 
 function quickShootTarget(idx: 0 | 1 | 2) {
-  if (lockingRound.value || flyingArrow.value?.active || isDrawing.value) return
+  if (!gameStarted.value || lockingRound.value || flyingArrow.value?.active || isDrawing.value) return
   aimedIndex.value = idx
   pullRatio.value = 0.85
   window.setTimeout(() => {
@@ -387,8 +395,39 @@ function targetFontSize(label: string): string {
             {{ round.targetChinese }}
           </div>
 
+          <!-- Start Screen Overlay (with Audio Notice) -->
+          <div
+            v-if="!gameStarted"
+            class="absolute inset-0 z-30 flex items-center justify-center bg-[#1F1510]/55 p-5 backdrop-blur-[2px]"
+            @pointerdown.stop
+            @click.stop
+          >
+            <div class="w-full max-w-[330px] space-y-3.5 rounded-3xl border-2 border-[#E3B469] bg-gradient-to-b from-[#FFFDF7] to-[#FAF0DC] p-5 text-center shadow-2xl">
+              <div class="flex justify-center">
+                <FoxLogo :size="52" />
+              </div>
+              <div class="space-y-1">
+                <h2 class="text-lg font-black text-[#1E1612]">Sẵn sàng vào trường bắn?</h2>
+                <p class="text-xs font-semibold text-[#6B5A4E]">
+                  Mức hiện chọn: <strong class="text-[#92400E]">{{ currentTier.label }}</strong> ({{ currentTier.rangeText }})
+                </p>
+              </div>
+              <div class="rounded-2xl border border-[#F3D179] bg-[#FFF3CD] px-3.5 py-2.5 text-xs font-bold leading-relaxed text-[#7A4B00]">
+                🔊 Lưu ý: Trò chơi có phát âm thanh đọc số tiếng Trung. Hãy bật loa hoặc đeo tai nghe trước khi bắt đầu!
+              </div>
+              <button
+                type="button"
+                @click="startGame"
+                class="holyy-btn holyy-btn-gold w-full justify-center py-3 text-sm font-black cursor-pointer"
+              >
+                🏹 Bắt đầu chơi
+              </button>
+            </div>
+          </div>
+
           <!-- Symmetrical Bottom-Left Golden Hint Medallion -->
           <div
+            v-if="gameStarted"
             class="absolute bottom-3.5 left-3.5 z-20 flex flex-col items-center gap-1"
             @pointerdown.stop
           >
@@ -413,6 +452,7 @@ function targetFontSize(label: string): string {
 
           <!-- Symmetrical Bottom-Right Golden Audio Medallion -->
           <div
+            v-if="gameStarted"
             class="absolute bottom-3.5 right-3.5 z-20 flex flex-col items-center gap-1"
             @pointerdown.stop
           >

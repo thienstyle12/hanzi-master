@@ -88,6 +88,10 @@ const showBackButton = computed(() => {
 
 async function goBackToRoadmap() {
   menuOpen.value = false
+  if (route.name === 'fishing-game' || route.name === 'archery-game') {
+    await router.push('/arcade')
+    return
+  }
   if (!placement.hasVisitedOnboarding) {
     placement.skipOnboarding()
   }
