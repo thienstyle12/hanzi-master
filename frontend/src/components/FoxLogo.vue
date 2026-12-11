@@ -26,7 +26,7 @@ const uid = `fox-${Math.random().toString(36).slice(2, 8)}`
       viewBox="0 0 64 64"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="Holyy — Biểu tượng hồ ly"
+      aria-label="Biểu tượng Holyy"
       class="shrink-0 drop-shadow-xs"
     >
       <defs>

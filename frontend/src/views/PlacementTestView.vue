@@ -183,7 +183,7 @@ async function skipForNow() {
             </div>
 
             <h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-4xl leading-tight">
-              Đo trình độ tiếng Trung &amp; Chọn lộ trình HSK cùng hồ ly
+              Đo trình độ tiếng Trung &amp; Chọn lộ trình HSK cùng Holyy
             </h1>
 
             <p class="text-sm leading-relaxed text-amber-50/90 sm:text-base">

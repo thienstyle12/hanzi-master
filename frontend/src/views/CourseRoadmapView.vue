@@ -418,13 +418,22 @@ watch(
 
     <div
       v-else-if="store.error"
-      class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800"
+      class="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p class="font-semibold">Không kết nối được Backend</p>
-      <p class="mt-1 text-xs text-rose-700">{{ store.error }}</p>
-      <p class="mt-2 text-xs text-rose-700">
-        Hãy chắc chắn đã chạy PostgreSQL (<code>docker compose up -d</code>) và Spring Boot (<code>mvn spring-boot:run</code>).
-      </p>
+      <div>
+        <p class="font-semibold">Không kết nối được Backend</p>
+        <p class="mt-1 text-xs text-rose-700">{{ store.error }}</p>
+        <p class="mt-2 text-xs text-rose-700">
+          Nếu đang mở bản chạy máy cá nhân, hãy kiểm tra PostgreSQL (<code>docker compose up -d</code>) và Spring Boot (<code>mvn spring-boot:run</code>). Nếu đang dùng bản web online, máy chủ miễn phí có thể đang khởi động lại (đợi 20–40 giây rồi bấm thử lại) hoặc cần cấu hình đúng <code>VITE_API_BASE_URL</code>.
+        </p>
+      </div>
+      <button
+        type="button"
+        @click="loadAll"
+        class="holyy-btn holyy-btn-primary shrink-0 px-4 py-2 text-xs"
+      >
+        Thử kết nối lại
+      </button>
     </div>
 
     <div v-else class="space-y-6">

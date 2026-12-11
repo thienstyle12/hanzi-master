@@ -80,6 +80,12 @@ watch(
   },
 )
 
+const showBackButton = computed(() => {
+  if (route.name === 'roadmap') return false
+  if (route.name === 'placement' && !placement.hasVisitedOnboarding) return false
+  return true
+})
+
 async function goBackToRoadmap() {
   menuOpen.value = false
   if (!placement.hasVisitedOnboarding) {
@@ -110,7 +116,7 @@ async function handleLogout() {
               <span class="holyy-gradient-text text-lg font-extrabold tracking-tight sm:text-xl">
                 Holyy
               </span>
-              <span class="holyy-seal h-5 w-5 text-[11px]" title="Hồ ly Hán tự">狐</span>
+              <span class="holyy-seal h-5 w-5 text-[11px]" title="Holyy Hán tự">狐</span>
             </div>
             <div class="text-[11px] font-medium text-stone-500">Học chữ Hán · HSK 3.0</div>
           </div>
@@ -396,7 +402,7 @@ async function handleLogout() {
     </Transition>
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-      <div v-if="route.name !== 'roadmap'" class="mb-4">
+      <div v-if="showBackButton" class="mb-4">
         <button
           type="button"
           @click="goBackToRoadmap"
