@@ -1,0 +1,515 @@
+<script setup lang="ts">
+import { BookOpen, BookOpenCheck, Camera, Coins, Gamepad2, Layers, ListOrdered, Lock, PenTool, Sparkles, Square, Unlock, Volume2, Zap } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import type { HanziCharacter } from '../api/curriculum'
+import { srsApi } from '../api/srs'
+import FoxLogo from '../components/FoxLogo.vue'
+import HanziStrokeModal from '../components/HanziStrokeModal.vue'
+import { useAuthStore } from '../stores/auth'
+import { useCurriculumStore } from '../stores/curriculum'
+import { useEconomyStore } from '../stores/economy'
+import { useSrsStore } from '../stores/srs'
+import { formatDecomposition } from '../utils/hanziFormat'
+import { useHolyySpeech } from '../utils/speech'
+
+const props = defineProps<{
+  lessonId: number
+}>()
+
+const store = useCurriculumStore()
+const auth = useAuthStore()
+const srsStore = useSrsStore()
+const economy = useEconomyStore()
+const router = useRouter()
+const enrolling = ref(false)
+const unlocking = ref(false)
+const unlockError = ref<string | null>(null)
+const activeTab = ref<'hanzi' | 'vocab' | 'grammar'>('hanzi')
+const selectedHanzi = ref<HanziCharacter | null>(null)
+const revealedVocabIds = ref<Set<number>>(new Set())
+
+async function startLessonFlashcards() {
+  if (!auth.isAuthenticated) {
+    await router.push({ name: 'login', query: { redirect: `/lessons/${props.lessonId}/flashcards` } })
+    return
+  }
+  enrolling.value = true
+  try {
+    await srsApi.enrollLesson(props.lessonId)
+    await srsStore.loadSummary()
+    await router.push(`/lessons/${props.lessonId}/flashcards`)
+  } finally {
+    enrolling.value = false
+  }
+}
+
+const lesson = computed(() => store.currentLesson)
+const lessonCourseIdentifier = computed(
+  () => store.courses.find((c) => c.id === lesson.value?.courseId)?.code ?? lesson.value?.courseTitle ?? '',
+)
+const currentLessonCost = computed(() =>
+  lesson.value
+    ? economy.getLessonUnlockCost(lesson.value.lessonNumber, lessonCourseIdentifier.value)
+    : economy.lessonUnlockCost,
+)
+const lessonUnlocked = computed(() =>
+  lesson.value ? economy.isLessonUnlocked(lesson.value.lessonNumber, lesson.value.id, auth.isAdmin) : true,
+)
+
+async function handleUnlockCurrentLesson() {
+  if (!lesson.value || unlocking.value) return
+  unlocking.value = true
+  unlockError.value = null
+  try {
+    await economy.unlockLesson(lesson.value.id)
+  } catch (err) {
+    unlockError.value = err instanceof Error ? err.message : 'Không thể mở khóa bài học'
+  } finally {
+    unlocking.value = false
+  }
+}
+
+const { toggleSpeak, stopSpeech, isPlaying, getLabel, getTitle } = useHolyySpeech()
+
+function isVocabPinyinVisible(vocabId: number) {
+  return store.showPinyin || revealedVocabIds.value.has(vocabId)
+}
+
+function toggleSingleVocabPinyin(vocabId: number) {
+  const next = new Set(revealedVocabIds.value)
+  if (next.has(vocabId)) {
+    next.delete(vocabId)
+  } else {
+    next.add(vocabId)
+  }
+  revealedVocabIds.value = next
+}
+
+async function fetchLesson() {
+  revealedVocabIds.value = new Set()
+  unlockError.value = null
+  await store.loadLessonDetail(props.lessonId)
+  if (auth.isAuthenticated && !economy.summary) {
+    await economy.loadSummary()
+  }
+}
+
+onMounted(fetchLesson)
+onBeforeUnmount(stopSpeech)
+watch(() => props.lessonId, () => {
+  stopSpeech()
+  fetchLesson()
+})
+watch(activeTab, stopSpeech)
+</script>
+
+<template>
+  <div class="space-y-5">
+    <div v-if="store.loading" class="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+      Đang tải bài học...
+    </div>
+
+    <div v-else-if="store.error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
+      {{ store.error }}
+    </div>
+
+    <div v-else-if="lesson && !lessonUnlocked" class="holyy-card mx-auto max-w-xl rounded-3xl p-7 text-center space-y-4">
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+        <Lock class="h-8 w-8" />
+      </div>
+      <div class="space-y-1">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-700">
+          Bài {{ lesson.lessonNumber }} cần mở khóa bằng Xu
+        </div>
+        <h2 class="text-xl font-extrabold text-stone-900 hanzi-font">{{ lesson.title }}</h2>
+        <p class="text-xs leading-relaxed text-stone-600">
+          Mỗi cấp độ HSK có {{ economy.freeLessonLimit }} bài học miễn phí đầu tiên. Để học Bài {{ lesson.lessonNumber }}, bạn cần dùng <strong>{{ currentLessonCost }} Xu</strong> (tăng dần theo cấp &amp; thứ tự bài).
+        </p>
+      </div>
+      <div class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
+        <FoxLogo :size="20" />
+        <Coins class="h-4 w-4 text-amber-600" />
+        Số dư của bạn: {{ auth.isAuthenticated ? `${economy.coins} Xu` : 'Chưa đăng nhập' }}
+      </div>
+      <div
+        v-if="unlockError"
+        class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+      >
+        {{ unlockError }}
+      </div>
+      <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+        <RouterLink
+          v-if="!auth.isAuthenticated"
+          :to="{ name: 'login', query: { redirect: `/lessons/${lesson.id}` } }"
+          class="holyy-btn holyy-btn-primary px-5 py-2.5 text-sm"
+        >
+          Đăng nhập để mở khóa
+        </RouterLink>
+        <button
+          v-else-if="economy.coins >= currentLessonCost"
+          type="button"
+          :disabled="unlocking"
+          @click="handleUnlockCurrentLesson"
+          class="holyy-btn holyy-btn-primary px-5 py-2.5 text-sm"
+        >
+          <Unlock class="h-4 w-4" />
+          {{ unlocking ? 'Đang mở...' : `Mở khóa bài này (-${currentLessonCost} Xu)` }}
+        </button>
+        <RouterLink
+          v-else
+          to="/arcade"
+          class="holyy-btn holyy-btn-gold px-5 py-2.5 text-sm"
+        >
+          <Gamepad2 class="h-4 w-4" />
+          Làm nhiệm vụ &amp; Chơi game kiếm Xu
+        </RouterLink>
+      </div>
+    </div>
+
+    <template v-else-if="lesson">
+      <section class="holyy-hero rounded-3xl p-5 sm:p-6 shadow-sm">
+        <div
+          class="pointer-events-none absolute -right-4 -bottom-8 font-brush text-[130px] leading-none text-white/5 select-none"
+          aria-hidden="true"
+        >
+          狐
+        </div>
+        <div class="relative z-10">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-amber-100/90">
+            <span>{{ lesson.courseTitle }}</span>
+            <span>·</span>
+            <span class="rounded-lg bg-white/15 px-2 py-0.5 font-bold text-white">
+              Bài {{ lesson.lessonNumber }}
+            </span>
+            <span
+              class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+              :class="
+                lesson.lessonType === 'PHONETICS'
+                  ? 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/30'
+                  : 'bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-300/30'
+              "
+            >
+              {{ lesson.lessonType === 'PHONETICS' ? 'Bài ngữ âm' : 'Bài chuẩn HSK 3.0' }}
+            </span>
+          </div>
+
+          <h1 class="mt-2.5 hanzi-font text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            {{ lesson.title }}
+          </h1>
+          <p v-if="lesson.summary" class="mt-1.5 text-sm leading-relaxed text-amber-50/90">
+            {{ lesson.summary }}
+          </p>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+            <div class="rounded-xl bg-white/10 px-3.5 py-2 text-xs font-medium text-amber-100 ring-1 ring-white/15">
+              Phạm vi tích lũy Bài 1–{{ lesson.lessonNumber }}:
+              <strong class="text-white">{{ lesson.cumulativeStats.totalHanziUpToLesson }}</strong> chữ Hán ·
+              <strong class="text-white">{{ lesson.cumulativeStats.totalVocabUpToLesson }}</strong> từ vựng
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button
+                type="button"
+                :disabled="enrolling"
+                @click="startLessonFlashcards"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-gold text-xs"
+              >
+                <span class="holyy-feat-badge bg-[#1F1510] text-[#FFE58C]">FSRS</span>
+                <Sparkles class="h-4 w-4" />
+                {{ enrolling ? 'Đang tạo thẻ...' : 'Học Flashcard (FSRS)' }}
+              </button>
+              <RouterLink
+                :to="`/lessons/${lesson.id}/drill`"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-orange text-xs"
+              >
+                <span class="holyy-feat-badge bg-[#1F1510] text-[#FFBE7B]">⚡ PHẢN XẠ</span>
+                <Zap class="h-4 w-4 text-amber-200" />
+                Luyện phản xạ mặt chữ
+              </RouterLink>
+              <RouterLink
+                :to="`/lessons/${lesson.id}/sentence-write`"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-vermilion text-xs"
+              >
+                <PenTool class="h-4 w-4 text-amber-100" />
+                Viết lại câu bằng tay
+              </RouterLink>
+              <RouterLink
+                :to="`/lessons/${lesson.id}/sentences`"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-amber text-xs"
+              >
+                <ListOrdered class="h-4 w-4 text-amber-100" />
+                Sắp xếp câu &amp; Đoạn văn
+              </RouterLink>
+              <RouterLink
+                v-if="lesson.lessonNumber % 3 === 0"
+                :to="`/lessons/${lesson.id}/sentences?tab=passage`"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-indigo text-xs"
+              >
+                <BookOpenCheck class="h-4 w-4" />
+                Đọc dịch đoạn tổng hợp
+              </RouterLink>
+              <RouterLink
+                :to="`/lessons/${lesson.id}/handwriting`"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-crimson text-xs"
+              >
+                <Camera class="h-4 w-4 text-amber-100" />
+                Chụp ảnh viết tay
+              </RouterLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="holyy-tab-bar">
+        <button
+          type="button"
+          @click="activeTab = 'hanzi'"
+          class="holyy-tab text-sm whitespace-nowrap"
+          :class="{ 'holyy-tab--active': activeTab === 'hanzi' }"
+        >
+          <Layers class="h-4 w-4" />
+          Chữ Hán mới ({{ lesson.newHanziCharacters.length }})
+        </button>
+
+        <button
+          type="button"
+          @click="activeTab = 'vocab'"
+          class="holyy-tab text-sm whitespace-nowrap"
+          :class="{ 'holyy-tab--active': activeTab === 'vocab' }"
+        >
+          <BookOpen class="h-4 w-4" />
+          Từ vựng ({{ lesson.vocabularies.length }})
+        </button>
+
+        <button
+          type="button"
+          @click="activeTab = 'grammar'"
+          class="holyy-tab text-sm whitespace-nowrap"
+          :class="{ 'holyy-tab--active': activeTab === 'grammar' }"
+        >
+          <PenTool class="h-4 w-4" />
+          Ngữ pháp ({{ lesson.grammarPoints.length }})
+        </button>
+      </div>
+
+      <!-- Tab 1: Character Lab -->
+      <section v-if="activeTab === 'hanzi'">
+        <div
+          v-if="lesson.newHanziCharacters.length === 0"
+          class="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500"
+        >
+          Bài học này chưa có chữ Hán đơn mới nào được gán.
+        </div>
+
+        <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <article
+            v-for="ch in lesson.newHanziCharacters"
+            :key="ch.charValue"
+            class="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-4 shadow-xs"
+          >
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    @click="selectedHanzi = ch"
+                    class="holyy-choice flex h-16 w-16 items-center justify-center hanzi-font text-4xl font-bold"
+                    title="Bấm để xem thứ tự nét & tập viết"
+                  >
+                    {{ ch.charValue }}
+                  </button>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="text-sm font-bold text-rose-600"
+                        :class="{ 'blur-xs select-none': !store.showPinyin }"
+                      >
+                        {{ ch.pinyinDefault }}
+                      </span>
+                      <button
+                        type="button"
+                        @click="toggleSpeak(`ld-hanzi-${ch.charValue}`, ch.charValue)"
+                        class="p-1.5"
+                        :class="isPlaying(`ld-hanzi-${ch.charValue}`) ? 'holyy-btn-icon-soft' : 'holyy-btn-icon'"
+                        :title="getTitle(`ld-hanzi-${ch.charValue}`, 'Nghe phát âm')"
+                      >
+                        <Square v-if="isPlaying(`ld-hanzi-${ch.charValue}`)" class="h-3.5 w-3.5 fill-current" />
+                        <Volume2 v-else class="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p class="mt-0.5 text-sm font-semibold text-stone-900">{{ ch.meaningVi }}</p>
+                    <p class="mt-0.5 text-xs text-stone-500">
+                      Bộ: <strong>{{ ch.radical || '—' }}</strong> · {{ ch.strokeCount ?? '?' }} nét
+                    </p>
+                    <span
+                      v-if="(ch.strokeCount ?? 0) >= 9"
+                      class="mt-1 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                    >
+                      Nhiều nét · Ôn dày
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="formatDecomposition(ch.decomposition)" class="mt-3 text-xs text-stone-500">
+                Chiết tự:
+                <span class="rounded bg-stone-100 px-1.5 py-0.5 font-medium text-stone-700">
+                  {{ formatDecomposition(ch.decomposition) }}
+                </span>
+              </div>
+
+              <p v-if="ch.mnemonicVi" class="mt-2.5 rounded-xl bg-amber-50/80 p-2.5 text-xs leading-relaxed text-amber-950">
+                <strong>Mẹo nhớ:</strong> {{ ch.mnemonicVi }}
+              </p>
+
+              <div v-if="ch.confusableChars?.length" class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="text-stone-500">Dễ nhầm:</span>
+                <span
+                  v-for="conf in ch.confusableChars"
+                  :key="conf"
+                  class="hanzi-font rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-semibold text-stone-700"
+                >
+                  {{ conf }}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              @click="selectedHanzi = ch"
+              class="holyy-btn holyy-btn-soft mt-4 w-full py-2 text-xs"
+            >
+              Xem nét &amp; Tập viết
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <!-- Tab 2: Vocabularies -->
+      <section v-else-if="activeTab === 'vocab'" class="space-y-3">
+        <div
+          v-if="lesson.vocabularies.length === 0"
+          class="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500"
+        >
+          Chưa có từ vựng nào được gán cho bài học này.
+        </div>
+
+        <article
+          v-for="vocab in lesson.vocabularies"
+          :key="vocab.id"
+          class="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-baseline gap-3">
+              <span class="hanzi-font text-2xl font-bold text-stone-900">{{ vocab.simplified }}</span>
+              <button
+                type="button"
+                @click="toggleSingleVocabPinyin(vocab.id)"
+                class="holyy-chip px-2.5 py-0.5 text-xs"
+                :class="{ 'holyy-chip--active': isVocabPinyinVisible(vocab.id) }"
+                title="Bấm để xem/ẩn Pinyin từ này"
+              >
+                {{ isVocabPinyinVisible(vocab.id) ? vocab.pinyin : 'Hiện Pinyin' }}
+              </button>
+              <span v-if="vocab.partOfSpeech" class="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+                {{ vocab.partOfSpeech }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              @click="toggleSpeak(`ld-vocab-${vocab.id}`, vocab.simplified)"
+              class="holyy-btn px-3 py-1.5 text-xs"
+              :class="isPlaying(`ld-vocab-${vocab.id}`) ? 'holyy-btn-ink' : 'holyy-btn-secondary'"
+              :title="getTitle(`ld-vocab-${vocab.id}`, 'Nghe phát âm từ vựng')"
+            >
+              <Square v-if="isPlaying(`ld-vocab-${vocab.id}`)" class="h-3.5 w-3.5 fill-current" />
+              <Volume2 v-else class="h-3.5 w-3.5 text-rose-600" />
+              {{ getLabel(`ld-vocab-${vocab.id}`, 'Nghe') }}
+            </button>
+          </div>
+
+          <p class="mt-1.5 text-sm font-medium text-stone-800">{{ vocab.meaningVi }}</p>
+
+          <div
+            v-if="vocab.exampleSentenceZh"
+            class="mt-3 rounded-xl border border-stone-100 bg-stone-50 p-3 text-sm"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="hanzi-font font-semibold text-stone-900">{{ vocab.exampleSentenceZh }}</span>
+              <button
+                type="button"
+                @click="toggleSpeak(`ld-vocab-ex-${vocab.id}`, vocab.exampleSentenceZh!)"
+                class="p-1.5"
+                :class="isPlaying(`ld-vocab-ex-${vocab.id}`) ? 'holyy-btn-icon-soft' : 'holyy-btn-icon'"
+                :title="getTitle(`ld-vocab-ex-${vocab.id}`, 'Nghe câu ví dụ')"
+              >
+                <Square v-if="isPlaying(`ld-vocab-ex-${vocab.id}`)" class="h-3.5 w-3.5 fill-current" />
+                <Volume2 v-else class="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p
+              v-if="vocab.exampleSentencePinyin && isVocabPinyinVisible(vocab.id)"
+              class="mt-0.5 text-xs text-rose-700"
+            >
+              {{ vocab.exampleSentencePinyin }}
+            </p>
+            <p v-if="vocab.exampleSentenceVi" class="mt-0.5 text-xs text-stone-600">
+              {{ vocab.exampleSentenceVi }}
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tab 3: Grammar -->
+      <section v-else class="space-y-4">
+        <div
+          v-if="lesson.grammarPoints.length === 0"
+          class="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500"
+        >
+          Bài học này thuộc nhóm ngữ âm hoặc chưa có điểm ngữ pháp riêng.
+        </div>
+
+        <article
+          v-for="gp in lesson.grammarPoints"
+          :key="gp.id"
+          class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+        >
+          <h3 class="text-base font-bold text-stone-900">{{ gp.title }}</h3>
+          <div class="mt-2 inline-block rounded-lg bg-rose-50 px-3 py-1.5 hanzi-font text-sm font-semibold text-rose-800">
+            {{ gp.pattern }}
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-stone-700">{{ gp.explanationVi }}</p>
+
+          <div v-if="gp.examples?.length" class="mt-4 space-y-2">
+            <div
+              v-for="(ex, idx) in gp.examples"
+              :key="idx"
+              class="rounded-xl bg-stone-50 p-3 text-sm"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="hanzi-font font-semibold text-stone-900">{{ ex.zh }}</span>
+                <button
+                  type="button"
+                  @click="toggleSpeak(`ld-gram-${gp.id}-${idx}`, ex.zh)"
+                  class="p-1.5"
+                  :class="isPlaying(`ld-gram-${gp.id}-${idx}`) ? 'holyy-btn-icon-soft' : 'holyy-btn-icon'"
+                  :title="getTitle(`ld-gram-${gp.id}-${idx}`, 'Nghe câu ví dụ')"
+                >
+                  <Square v-if="isPlaying(`ld-gram-${gp.id}-${idx}`)" class="h-3.5 w-3.5 fill-current" />
+                  <Volume2 v-else class="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p v-if="store.showPinyin" class="mt-0.5 text-xs text-rose-700">{{ ex.pinyin }}</p>
+              <p class="mt-0.5 text-xs text-stone-600">{{ ex.vi }}</p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </template>
+
+    <HanziStrokeModal :character="selectedHanzi" @close="selectedHanzi = null" />
+  </div>
+</template>

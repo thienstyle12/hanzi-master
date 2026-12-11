@@ -1,0 +1,76 @@
+server:
+  port: ${PORT:${SERVER_PORT:8080}}
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/plain,text/css,application/javascript
+
+spring:
+  application:
+    name: hanzi-master
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_JDBC_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:hanzimaster}}
+    username: ${POSTGRES_USER:hanzimaster}
+    password: ${POSTGRES_PASSWORD:hanzimaster_dev}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:8}
+      minimum-idle: 2
+      connection-timeout: 20000
+      max-lifetime: 300000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:hanzi-master-dev-jwt-secret-key-change-in-production-2026-minimum-64-chars}
+    access-expiration-ms: 86400000
+    refresh-expiration-ms: 604800000
+  admin:
+    seed-enabled: ${ADMIN_SEED_ENABLED:true}
+    seed-email: ${ADMIN_EMAIL:admin@hanzimaster.local}
+    seed-password: ${ADMIN_PASSWORD:Admin123!}
+  ai:
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+      base-url: https://generativelanguage.googleapis.com/v1beta
+  srs:
+    hard-char-min-strokes: 9
+    hard-vocab-min-total-strokes: 15
+  media:
+    upload-dir: ${MEDIA_UPLOAD_DIR:./uploads}
+  grading:
+    daily-handwriting-limit: 10
+  security:
+    rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
+    rate-limit:
+      auth-per-min: ${RATE_LIMIT_AUTH_PER_MIN:15}
+      ai-per-min: ${RATE_LIMIT_AI_PER_MIN:20}
+      games-per-min: ${RATE_LIMIT_GAMES_PER_MIN:35}
+  minigames:
+    anti-cheat-enabled: ${MINIGAME_ANTI_CHEAT_ENABLED:true}
+    archery-cooldown-ms: ${ARCHERY_COOLDOWN_MS:1200}
+    archery-daily-coin-cap: ${ARCHERY_DAILY_COIN_CAP:400}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost}
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:}
+  oauth:
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      token-info-url: https://oauth2.googleapis.com/tokeninfo

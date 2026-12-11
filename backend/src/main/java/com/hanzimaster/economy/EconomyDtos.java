@@ -1,0 +1,187 @@
+package com.hanzimaster.economy;
+
+import com.hanzimaster.economy.FishCatalog.FishRarity;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+
+import java.time.Instant;
+import java.util.List;
+
+public final class EconomyDtos {
+
+    private EconomyDtos() {
+    }
+
+    public record DailyQuestDto(
+            String questCode,
+            String titleVi,
+            String descriptionVi,
+            String categoryTag,
+            int progress,
+            int target,
+            int rewardCoins,
+            int rewardBait,
+            boolean claimed,
+            boolean claimable,
+            boolean comingSoon
+    ) {
+    }
+
+    public record DailyMilestoneDto(
+            String code,
+            String titleVi,
+            int requiredQuests,
+            int rewardCoins,
+            int rewardBait,
+            boolean unlocked,
+            boolean claimed,
+            boolean claimable
+    ) {
+    }
+
+    public record WeeklyCheckinDayDto(
+            int day,
+            int rewardCoins,
+            int rewardBait,
+            boolean claimed,
+            boolean isToday
+    ) {
+    }
+
+    public record WeeklyCheckinDto(
+            int currentDay,
+            boolean checkedInToday,
+            List<WeeklyCheckinDayDto> days
+    ) {
+    }
+
+    public record CoinTransactionDto(
+            Long id,
+            int delta,
+            String reason,
+            String note,
+            Instant createdAt
+    ) {
+    }
+
+    public record EconomySummaryDto(
+            int coins,
+            int fishingBait,
+            int baitPrice,
+            int freeLessonLimit,
+            int lessonUnlockCost,
+            int completedQuestCount,
+            int totalQuestCount,
+            List<Long> unlockedLessonIds,
+            List<DailyQuestDto> dailyQuests,
+            List<DailyMilestoneDto> dailyMilestones,
+            WeeklyCheckinDto weeklyCheckin,
+            List<CoinTransactionDto> recentTransactions
+    ) {
+    }
+
+    public record UnlockLessonResponse(
+            Long lessonId,
+            boolean unlocked,
+            int costPaid,
+            int remainingCoins
+    ) {
+    }
+
+    public record FishInventoryItemDto(
+            String code,
+            String nameVi,
+            String emoji,
+            FishRarity rarity,
+            String rarityLabel,
+            String rateLabel,
+            int sellPrice,
+            String loreVi,
+            int quantity,
+            int totalCaught,
+            boolean discovered
+    ) {
+    }
+
+    public record FishingStateDto(
+            int coins,
+            int fishingBait,
+            int baitPrice,
+            List<FishInventoryItemDto> inventory,
+            List<FishInventoryItemDto> catalog
+    ) {
+    }
+
+    public record BuyBaitRequest(
+            @Min(1) @Max(50) int quantity
+    ) {
+    }
+
+    public record BuyBaitResponse(
+            int quantityBought,
+            int totalCost,
+            int coins,
+            int fishingBait
+    ) {
+    }
+
+    public record FishingChallengeDto(
+            String challengeId,
+            String type,
+            String hskScope,
+            int timeLimitSeconds,
+            String promptVi,
+            String promptZh,
+            String hintPinyin,
+            List<String> options,
+            String correctAnswer,
+            List<String> reorderTokens,
+            String targetChar,
+            String radical,
+            Integer strokeCount
+    ) {
+    }
+
+    public record ResolveCatchRequest(
+            @NotBlank String challengeId,
+            boolean success
+    ) {
+    }
+
+    public record FishingCatchResponse(
+            boolean caught,
+            int baitRemaining,
+            int coins,
+            FishInventoryItemDto fish,
+            boolean newDiscovery
+    ) {
+    }
+
+    public record SellFishRequest(
+            String fishCode,
+            Integer quantity,
+            Boolean sellAll
+    ) {
+    }
+
+    public record SellFishResponse(
+            int soldCount,
+            int coinsEarned,
+            int coins,
+            List<FishInventoryItemDto> inventory
+    ) {
+    }
+
+    public record ArcheryHitRequest(
+            @Min(0) @Max(7) int tierIndex
+    ) {
+    }
+
+    public record ArcheryHitResponse(
+            int tierIndex,
+            int coinsEarned,
+            int coins
+    ) {
+    }
+}

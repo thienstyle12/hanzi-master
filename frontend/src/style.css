@@ -1,0 +1,1643 @@
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/be-vietnam-pro/800.css";
+@import "@fontsource/noto-serif-sc/400.css";
+@import "@fontsource/noto-serif-sc/600.css";
+@import "@fontsource/noto-serif-sc/700.css";
+@import "@fontsource/ma-shan-zheng/400.css";
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================================================
+   HOLYY design tokens — palette "Hồ ly lửa & giấy xuân"
+   (ghi đè bảng màu rose/stone của Tailwind để toàn bộ giao diện đổi theo)
+   ========================================================================= */
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Be Vietnam Pro", "Noto Serif SC", "Songti SC", "PingFang SC", "Microsoft YaHei", serif;
+  --font-brush: "Ma Shan Zheng", "Noto Serif SC", "Be Vietnam Pro", cursive;
+
+  /* Cam hồ ly (thay cho rose) */
+  --color-rose-50: #fff4ea;
+  --color-rose-100: #ffe5cf;
+  --color-rose-200: #ffcb9f;
+  --color-rose-300: #ffaa68;
+  --color-rose-400: #ff8a3a;
+  --color-rose-500: #f26a1b;
+  --color-rose-600: #db5410;
+  --color-rose-700: #b63f0e;
+  --color-rose-800: #92330f;
+  --color-rose-900: #772c10;
+  --color-rose-950: #411405;
+
+  /* Giấy xuân & mực nâu ấm (thay cho stone) */
+  --color-stone-50: #fbf6ee;
+  --color-stone-100: #f4ecdf;
+  --color-stone-200: #e8dcc9;
+  --color-stone-300: #d6c6ad;
+  --color-stone-400: #a99a84;
+  --color-stone-500: #7d6f5d;
+  --color-stone-600: #5e5245;
+  --color-stone-700: #473d33;
+  --color-stone-800: #2f2823;
+  --color-stone-900: #1f1915;
+  --color-stone-950: #120e0b;
+
+  /* Vàng kim & tím đêm trăng */
+  --color-amber-400: #f5b73d;
+  --color-indigo-50: #f4f0ff;
+  --color-indigo-100: #e8e0ff;
+  --color-indigo-200: #d2c5ff;
+  --color-indigo-600: #5a3fc4;
+  --color-indigo-700: #4a32a3;
+  --color-indigo-800: #3b2a82;
+
+  --shadow-2xs: 0 1px 2px rgba(110, 55, 20, 0.05);
+  --shadow-xs: 0 1px 2px rgba(110, 55, 20, 0.06), 0 6px 18px -8px rgba(110, 55, 20, 0.16);
+  --shadow-sm: 0 2px 4px rgba(110, 55, 20, 0.06), 0 12px 28px -12px rgba(110, 55, 20, 0.22);
+}
+
+/* =========================================================================
+   Nền & kiểu chữ
+   ========================================================================= */
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-stone-900);
+  background-color: var(--color-stone-50);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 0% -5%, rgba(255, 138, 58, 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 100% 0%, rgba(245, 183, 61, 0.18), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23d6c6ad' stroke-opacity='0.35' stroke-width='1'%3E%3Cpath d='M0 28a14 14 0 0 1 28 0a14 14 0 0 1 28 0'/%3E%3Cpath d='M7 28a7 7 0 0 1 14 0a7 7 0 0 1 14 0a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed, fixed, scroll;
+}
+
+::selection {
+  background: var(--color-rose-200);
+  color: var(--color-rose-950);
+}
+
+/* Chữ Hán: ưu tiên Be Vietnam Pro cho chữ Việt/Pinyin (vì Noto Serif SC có U+0000-00FF
+   gây lỗi lẫn font Serif/Sans cho chữ có dấu), ký tự Hán tự động rơi sang Noto Serif SC */
+.hanzi-font {
+  font-family: "Be Vietnam Pro", "Noto Serif SC", "Songti SC", "PingFang SC", "Microsoft YaHei", serif;
+}
+
+.font-brush {
+  font-family: var(--font-brush);
+}
+
+/* =========================================================================
+   Thành phần dùng chung
+   ========================================================================= */
+.holyy-gradient-text {
+  background: linear-gradient(120deg, #ff9a3c 0%, #e5500f 55%, #b63f0e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.holyy-hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff7ec;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 209, 102, 0.28), transparent 45%),
+    radial-gradient(circle at 10% 110%, rgba(255, 106, 27, 0.45), transparent 50%),
+    linear-gradient(135deg, #2a1710 0%, #4a2412 55%, #7a2f10 100%);
+}
+
+.holyy-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M0 28a14 14 0 0 1 28 0a14 14 0 0 1 28 0'/%3E%3Cpath d='M7 28a7 7 0 0 1 14 0a7 7 0 0 1 14 0a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.holyy-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-brush);
+  color: #fff7ec;
+  background: #c8321a;
+  border-radius: 0.35rem;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  transform: rotate(-4deg);
+}
+
+@keyframes holyy-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(-3deg); }
+}
+
+@keyframes holyy-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.holyy-float {
+  animation: holyy-float 4.5s ease-in-out infinite;
+}
+
+.holyy-card {
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid var(--color-stone-200);
+  box-shadow: var(--shadow-xs);
+}
+
+.holyy-glow {
+  box-shadow: 0 10px 30px -10px rgba(219, 84, 16, 0.35);
+}
+
+.holyy-fade-enter-active {
+  animation: holyy-rise 0.32s ease both;
+}
+
+.holyy-fade-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.holyy-fade-enter-from,
+.holyy-fade-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* Thanh cuộn ấm áp */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-stone-300) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holyy-float,
+  .holyy-fade-enter-active {
+    animation: none;
+  }
+  .holyy-btn,
+  .holyy-nav-pill,
+  .holyy-tab,
+  .holyy-choice,
+  .holyy-chip,
+  .holyy-btn-icon {
+    transition: none;
+    transform: none;
+  }
+  .holyy-btn::after {
+    display: none;
+  }
+}
+
+/* =========================================================================
+   HOLYY TACTILE "LACQUER & SEAL" BUTTON SYSTEM
+   Cảm hứng từ Hồ ly lửa (#FF9E3D → #B9350B), Giấy xuân (#FFFDF8 → #FFEAD2),
+   Ấn triện sơn mài (#C8321A) và Mực tàu (#2A1710).
+   Đặt trong @layer components để kết hợp mượt với utility Tailwind v4.
+   ========================================================================= */
+@layer components {
+  .holyy-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    overflow: hidden;
+    cursor: pointer;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0.85rem;
+    user-select: none;
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 140ms ease,
+      background 180ms ease,
+      border-color 160ms ease,
+      color 140ms ease,
+      filter 160ms ease;
+  }
+
+  .holyy-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .holyy-btn:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+
+  .holyy-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(242, 106, 27, 0.32), var(--holyy-btn-shadow, none);
+  }
+
+  .holyy-btn:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    filter: grayscale(0.15);
+    transform: none;
+  }
+
+  /* Ánh lồng đèn lướt nhẹ cho các nút sơn mài nổi bật */
+  .holyy-btn-primary::after,
+  .holyy-btn-gold::after,
+  .holyy-btn-ink::after,
+  .holyy-btn-indigo::after,
+  .holyy-btn-jade::after,
+  .holyy-btn-seal::after {
+    content: "";
+    position: absolute;
+    inset: -20% -60%;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 248, 225, 0.32) 50%,
+      transparent 80%
+    );
+    transform: translateX(-110%);
+    transition: transform 520ms ease;
+  }
+
+  .holyy-btn-primary:hover:not(:disabled)::after,
+  .holyy-btn-gold:hover:not(:disabled)::after,
+  .holyy-btn-ink:hover:not(:disabled)::after,
+  .holyy-btn-indigo:hover:not(:disabled)::after,
+  .holyy-btn-jade:hover:not(:disabled)::after,
+  .holyy-btn-seal:hover:not(:disabled)::after {
+    transform: translateX(110%);
+  }
+
+  /* 1. Lửa Hồ Ly (Primary) */
+  .holyy-btn-primary {
+    color: #fffaf2;
+    border-color: #c8420c;
+    background: linear-gradient(180deg, #ff9640 0%, #ea5b12 56%, #cb400a 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 244, 214, 0.55),
+      0 3px 0 #8a2405,
+      0 8px 18px -6px rgba(219, 84, 16, 0.48);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffa454 0%, #f1671b 56%, #d4470d 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 225, 0.65),
+      0 4px 0 #8a2405,
+      0 12px 24px -6px rgba(234, 91, 18, 0.55);
+  }
+  .holyy-btn-primary:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(90, 22, 4, 0.25),
+      0 1px 0 #8a2405;
+  }
+
+  /* 2. Kim Ấn Hồ Ly (Gold) */
+  .holyy-btn-gold {
+    color: #2a1710;
+    border-color: #d9951a;
+    background: linear-gradient(180deg, #ffe58c 0%, #f7be42 58%, #df981b 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 253, 240, 0.8),
+      0 3px 0 #9d6009,
+      0 8px 18px -6px rgba(217, 149, 26, 0.42);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-gold:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffeca4 0%, #fac854 58%, #e6a122 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 253, 242, 0.85),
+      0 4px 0 #9d6009,
+      0 12px 22px -6px rgba(217, 149, 26, 0.48);
+  }
+  .holyy-btn-gold:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(95, 58, 5, 0.2),
+      0 1px 0 #9d6009;
+  }
+
+  /* 3. Mực Tàu & Kim Sa (Ink) */
+  .holyy-btn-ink {
+    color: #fff3db;
+    border-color: #1c100a;
+    background: linear-gradient(180deg, #432b20 0%, #2b1911 60%, #1d100a 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 209, 102, 0.3),
+      0 3px 0 #100805,
+      0 8px 18px -6px rgba(42, 23, 16, 0.42);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-ink:hover:not(:disabled) {
+    border-color: #6a3e24;
+    background: linear-gradient(180deg, #4f3427 0%, #341f15 60%, #23130c 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 218, 128, 0.45),
+      0 4px 0 #100805,
+      0 12px 22px -6px rgba(42, 23, 16, 0.48);
+  }
+  .holyy-btn-ink:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(10, 4, 2, 0.35),
+      0 1px 0 #100805;
+  }
+
+  /* 4. Giấy Xuân Viền Sơn (Secondary - thay cho nút trắng viền đơn điệu) */
+  .holyy-btn-secondary {
+    color: #3d281e;
+    border-color: #d7b892;
+    background: linear-gradient(180deg, #fffaf0 0%, #f6e7d0 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 3px 0 #c9a478,
+      0 5px 12px -6px rgba(110, 55, 20, 0.22);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-secondary:hover:not(:disabled) {
+    color: #8f2e0c;
+    border-color: #e68642;
+    background: linear-gradient(180deg, #fff5e6 0%, #ffddb8 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 4px 0 #ca6724,
+      0 8px 16px -6px rgba(219, 84, 16, 0.28);
+  }
+  .holyy-btn-secondary:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(120, 62, 18, 0.14),
+      0 1px 0 #c9a478;
+  }
+
+  /* 5. Đào Lửa Nhẹ (Soft) */
+  .holyy-btn-soft {
+    color: #8f2d0b;
+    border-color: #f0a466;
+    background: linear-gradient(180deg, #fff2e3 0%, #ffd9b3 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.82),
+      0 3px 0 #d57734,
+      0 6px 14px -6px rgba(219, 84, 16, 0.24);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-soft:hover:not(:disabled) {
+    color: #772307;
+    border-color: #e4833d;
+    background: linear-gradient(180deg, #ffedd8 0%, #ffcb99 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 4px 0 #ca6926,
+      0 8px 18px -6px rgba(219, 84, 16, 0.32);
+  }
+  .holyy-btn-soft:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(143, 45, 11, 0.16),
+      0 1px 0 #d57734;
+  }
+
+  /* 6. Hổ Phách Ấm (Amber) */
+  .holyy-btn-amber {
+    color: #6b3e06;
+    border-color: #e6b23e;
+    background: linear-gradient(180deg, #fff7db 0%, #fde29b 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 3px 0 #c58a18,
+      0 6px 14px -6px rgba(197, 138, 24, 0.25);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-amber:hover:not(:disabled) {
+    color: #542f04;
+    border-color: #d69c24;
+    background: linear-gradient(180deg, #fff3cc 0%, #fcd77e 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 4px 0 #b47c10,
+      0 8px 18px -6px rgba(197, 138, 24, 0.32);
+  }
+  .holyy-btn-amber:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(107, 62, 6, 0.16),
+      0 1px 0 #c58a18;
+  }
+
+  /* 7. Ngọc Bích (Jade & Jade Soft) */
+  .holyy-btn-jade {
+    color: #f2fff9;
+    border-color: #116f4c;
+    background: linear-gradient(180deg, #27a878 0%, #15845b 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(220, 255, 240, 0.45),
+      0 3px 0 #0c5238,
+      0 8px 18px -6px rgba(17, 111, 76, 0.38);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-jade:hover:not(:disabled) {
+    background: linear-gradient(180deg, #2eb985 0%, #189164 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(220, 255, 240, 0.55),
+      0 4px 0 #0c5238,
+      0 12px 22px -6px rgba(17, 111, 76, 0.45);
+  }
+  .holyy-btn-jade:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(8, 56, 38, 0.25),
+      0 1px 0 #0c5238;
+  }
+
+  .holyy-btn-jade-soft {
+    color: #0e5a3e;
+    border-color: #7fd0ab;
+    background: linear-gradient(180deg, #eefdf5 0%, #cef5e1 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 3px 0 #4ca97f,
+      0 6px 14px -6px rgba(21, 132, 91, 0.22);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-jade-soft:hover:not(:disabled) {
+    background: linear-gradient(180deg, #e2faee 0%, #bcedd4 100%);
+    border-color: #54b88b;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 4px 0 #3d926c,
+      0 8px 18px -6px rgba(21, 132, 91, 0.28);
+  }
+  .holyy-btn-jade-soft:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(14, 90, 62, 0.15),
+      0 1px 0 #4ca97f;
+  }
+
+  /* 8. Đêm Trăng (Indigo & Indigo Soft) */
+  .holyy-btn-indigo {
+    color: #f8f5ff;
+    border-color: #4a32a6;
+    background: linear-gradient(180deg, #775be0 0%, #5a3fc4 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(238, 232, 255, 0.45),
+      0 3px 0 #352180,
+      0 8px 18px -6px rgba(90, 63, 196, 0.4);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-indigo:hover:not(:disabled) {
+    background: linear-gradient(180deg, #8368e8 0%, #6448cf 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(238, 232, 255, 0.55),
+      0 4px 0 #352180,
+      0 12px 22px -6px rgba(90, 63, 196, 0.46);
+  }
+  .holyy-btn-indigo:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(34, 18, 92, 0.26),
+      0 1px 0 #352180;
+  }
+
+  .holyy-btn-indigo-soft {
+    color: #3d2791;
+    border-color: #baa4f5;
+    background: linear-gradient(180deg, #f7f4ff 0%, #e6dcff 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.88),
+      0 3px 0 #8f74dc,
+      0 6px 14px -6px rgba(90, 63, 196, 0.22);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-indigo-soft:hover:not(:disabled) {
+    background: linear-gradient(180deg, #f0ebff 0%, #d8c9ff 100%);
+    border-color: #9e82ea;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 4px 0 #7b5ec9,
+      0 8px 18px -6px rgba(90, 63, 196, 0.28);
+  }
+  .holyy-btn-indigo-soft:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(61, 39, 145, 0.14),
+      0 1px 0 #8f74dc;
+  }
+
+  /* 9. Ấn Triện Đỏ Son (Seal & Seal Soft) */
+  .holyy-btn-seal {
+    color: #fff7f4;
+    border-color: #9f200c;
+    background: linear-gradient(180deg, #e1482c 0%, #bf2a12 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 228, 220, 0.45),
+      0 3px 0 #7a1708,
+      0 8px 18px -6px rgba(191, 42, 18, 0.42);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-seal:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ea5337 0%, #cb3118 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 232, 225, 0.55),
+      0 4px 0 #7a1708,
+      0 12px 22px -6px rgba(191, 42, 18, 0.48);
+  }
+  .holyy-btn-seal:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(90, 12, 4, 0.25),
+      0 1px 0 #7a1708;
+  }
+
+  .holyy-btn-seal-soft {
+    color: #991f0d;
+    border-color: #ec9684;
+    background: linear-gradient(180deg, #fff0ec 0%, #ffd5ca 100%);
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 3px 0 #cb614c,
+      0 6px 14px -6px rgba(191, 42, 18, 0.22);
+    box-shadow: var(--holyy-btn-shadow);
+  }
+  .holyy-btn-seal-soft:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffe7e0 0%, #ffc4b5 100%);
+    border-color: #df7762;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 4px 0 #b84c37,
+      0 8px 18px -6px rgba(191, 42, 18, 0.28);
+  }
+  .holyy-btn-seal-soft:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(153, 31, 13, 0.14),
+      0 1px 0 #cb614c;
+  }
+
+  /* 10. Đèn Lồng Đêm (Glass trên nền .holyy-hero tối) */
+  .holyy-btn-glass {
+    color: #fff6e6;
+    border-color: rgba(255, 214, 140, 0.36);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 240, 210, 0.18) 0%,
+      rgba(255, 198, 120, 0.1) 100%
+    );
+    --holyy-btn-shadow:
+      inset 0 1px 0 rgba(255, 240, 200, 0.28),
+      0 3px 0 rgba(18, 9, 5, 0.45);
+    box-shadow: var(--holyy-btn-shadow);
+    backdrop-filter: blur(6px);
+  }
+  .holyy-btn-glass:hover:not(:disabled) {
+    color: #ffffff;
+    border-color: rgba(255, 209, 102, 0.65);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 232, 185, 0.28) 0%,
+      rgba(255, 178, 90, 0.18) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 210, 0.38),
+      0 4px 0 rgba(18, 9, 5, 0.5);
+  }
+  .holyy-btn-glass:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 2px rgba(18, 9, 5, 0.35),
+      0 1px 0 rgba(18, 9, 5, 0.45);
+  }
+
+  /* 11. Nút phụ nhẹ kiểu giấy xuân (Ghost) */
+  .holyy-btn-ghost {
+    color: #5e4738;
+    border-color: rgba(215, 184, 146, 0.42);
+    background: rgba(232, 214, 188, 0.34);
+    box-shadow: none;
+  }
+  .holyy-btn-ghost:hover:not(:disabled) {
+    color: #8f2e0c;
+    border-color: #e8b88a;
+    background: linear-gradient(180deg, #fff7eb 0%, #ffe6c7 100%);
+    box-shadow: 0 2px 0 #d59356;
+  }
+  .holyy-btn-ghost:active:not(:disabled) {
+    box-shadow: 0 1px 0 #d59356;
+  }
+
+  /* 12. Nút icon mini kiểu ấn triện */
+  .holyy-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.65rem;
+    border: 1px solid #dcc2a3;
+    background: linear-gradient(180deg, #fffbf3 0%, #f5e6d1 100%);
+    color: #5b4030;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 0 #cca980;
+    cursor: pointer;
+    transition:
+      transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 130ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 130ms ease;
+  }
+  .holyy-btn-icon:hover:not(:disabled) {
+    transform: translateY(-1px);
+    color: #c84b10;
+    border-color: #e68642;
+    background: linear-gradient(180deg, #fff5e6 0%, #ffebd4 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 3px 0 #ca6724;
+  }
+  .holyy-btn-icon:active:not(:disabled) {
+    transform: translateY(1.5px);
+    box-shadow: 0 1px 0 #cca980;
+  }
+
+  .holyy-btn-icon-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.65rem;
+    border: 1px solid #f0a466;
+    background: linear-gradient(180deg, #fff2e3 0%, #ffd9b3 100%);
+    color: #9e310a;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.82),
+      0 2px 0 #d57734;
+    cursor: pointer;
+    transition:
+      transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 130ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 130ms ease;
+  }
+  .holyy-btn-icon-soft:hover:not(:disabled) {
+    transform: translateY(-1px);
+    color: #7a2206;
+    border-color: #e47d34;
+    background: linear-gradient(180deg, #ffead4 0%, #ffc894 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 3px 0 #c66220;
+  }
+  .holyy-btn-icon-soft:active:not(:disabled) {
+    transform: translateY(1.5px);
+    box-shadow: 0 1px 0 #d57734;
+  }
+
+  .holyy-btn-icon-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.65rem;
+    border: 1px solid #ec9684;
+    background: linear-gradient(180deg, #fff2ee 0%, #ffd8cf 100%);
+    color: #a82411;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 2px 0 #cb614c;
+    cursor: pointer;
+    transition:
+      transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 130ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 130ms ease;
+  }
+  .holyy-btn-icon-danger:hover:not(:disabled) {
+    transform: translateY(-1px);
+    color: #821506;
+    border-color: #df6d56;
+    background: linear-gradient(180deg, #ffe7e0 0%, #ffc4b5 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 3px 0 #b84c37;
+  }
+  .holyy-btn-icon-danger:active:not(:disabled) {
+    transform: translateY(1.5px);
+    box-shadow: 0 1px 0 #cb614c;
+  }
+
+  /* 13. Navbar pills (.holyy-nav-pill) */
+  .holyy-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.8rem;
+    border-width: 1px;
+    border-style: solid;
+    padding: 0.375rem 0.65rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 130ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 130ms ease;
+  }
+  .holyy-nav-pill:hover {
+    transform: translateY(-1px);
+  }
+  .holyy-nav-pill:active {
+    transform: translateY(1.5px);
+  }
+
+  .holyy-nav-pill--parchment {
+    color: #3d281e;
+    border-color: #d7b892;
+    background: linear-gradient(180deg, #fffaf0 0%, #f5e5cc 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 0 #c9a478;
+  }
+  .holyy-nav-pill--parchment:hover {
+    color: #8f2e0c;
+    border-color: #e68642;
+    background: linear-gradient(180deg, #fff5e6 0%, #ffddb8 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 0 #ca6724;
+  }
+
+  .holyy-nav-pill--primary {
+    color: #fffaf2;
+    border-color: #c8420c;
+    background: linear-gradient(180deg, #ff9640 0%, #ea5b12 60%, #cb400a 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.55), 0 2px 0 #8a2405;
+  }
+  .holyy-nav-pill--primary:hover {
+    background: linear-gradient(180deg, #ffa454 0%, #f1671b 60%, #d4470d 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 248, 225, 0.65), 0 3px 0 #8a2405;
+  }
+
+  .holyy-nav-pill--gold {
+    color: #2a1710;
+    border-color: #d9951a;
+    background: linear-gradient(180deg, #ffe58c 0%, #f7be42 60%, #df981b 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 253, 240, 0.8), 0 2px 0 #9d6009;
+  }
+  .holyy-nav-pill--gold:hover {
+    background: linear-gradient(180deg, #ffeca4 0%, #fac854 60%, #e6a122 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 253, 242, 0.85), 0 3px 0 #9d6009;
+  }
+
+  .holyy-nav-pill--amber {
+    color: #6b3e06;
+    border-color: #e6b23e;
+    background: linear-gradient(180deg, #fff7db 0%, #fde29b 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 0 #c58a18;
+  }
+  .holyy-nav-pill--amber:hover {
+    background: linear-gradient(180deg, #fff2c7 0%, #fcd77e 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 3px 0 #b47c10;
+  }
+
+  .holyy-nav-pill--jade {
+    color: #0e5a3e;
+    border-color: #7fd0ab;
+    background: linear-gradient(180deg, #eefdf5 0%, #cef5e1 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 0 #4ca97f;
+  }
+  .holyy-nav-pill--jade:hover {
+    background: linear-gradient(180deg, #e2faee 0%, #bcedd4 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 3px 0 #3d926c;
+  }
+
+  .holyy-nav-pill--indigo {
+    color: #f8f5ff;
+    border-color: #4a32a6;
+    background: linear-gradient(180deg, #775be0 0%, #5a3fc4 100%);
+    box-shadow: inset 0 1px 0 rgba(238, 232, 255, 0.45), 0 2px 0 #352180;
+  }
+  .holyy-nav-pill--indigo:hover {
+    background: linear-gradient(180deg, #8368e8 0%, #6448cf 100%);
+    box-shadow: inset 0 1px 0 rgba(238, 232, 255, 0.55), 0 3px 0 #352180;
+  }
+
+  .holyy-nav-pill--indigo-soft {
+    color: #3d2791;
+    border-color: #baa4f5;
+    background: linear-gradient(180deg, #f7f4ff 0%, #e6dcff 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 2px 0 #8f74dc;
+  }
+  .holyy-nav-pill--indigo-soft:hover {
+    background: linear-gradient(180deg, #f0ebff 0%, #d8c9ff 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 3px 0 #7b5ec9;
+  }
+
+  .holyy-nav-pill--ink {
+    color: #fff3db;
+    border-color: #1c100a;
+    background: linear-gradient(180deg, #432b20 0%, #2b1911 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 209, 102, 0.3), 0 2px 0 #100805;
+  }
+  .holyy-nav-pill--ink:hover {
+    border-color: #6a3e24;
+    background: linear-gradient(180deg, #4f3427 0%, #341f15 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 218, 128, 0.45), 0 3px 0 #100805;
+  }
+
+  .holyy-nav-pill--soft {
+    color: #8f2d0b;
+    border-color: #f0a466;
+    background: linear-gradient(180deg, #fff2e3 0%, #ffd9b3 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82), 0 2px 0 #d57734;
+  }
+  .holyy-nav-pill--soft:hover {
+    background: linear-gradient(180deg, #ffedd8 0%, #ffcb99 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 3px 0 #ca6926;
+  }
+
+  /* 14. Tab Bar & Tabs (.holyy-tab-bar / .holyy-tab) */
+  .holyy-tab-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 1rem;
+    border: 1px solid #dec9ad;
+    background: linear-gradient(180deg, #efe2cf 0%, #f6ecdd 100%);
+    padding: 0.3rem;
+    box-shadow: inset 0 2px 4px rgba(110, 55, 20, 0.08);
+  }
+
+  .holyy-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.78rem;
+    border: 1px solid transparent;
+    padding: 0.48rem 0.95rem;
+    font-weight: 700;
+    color: #5e4738;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 130ms ease,
+      background 160ms ease,
+      color 130ms ease,
+      border-color 160ms ease;
+  }
+  .holyy-tab:hover:not(.holyy-tab--active) {
+    color: #8f2e0c;
+    background: rgba(255, 250, 240, 0.75);
+    border-color: rgba(215, 184, 146, 0.7);
+  }
+  .holyy-tab--active {
+    color: #fffaf2;
+    border-color: #c8420c;
+    background: linear-gradient(180deg, #ff923b 0%, #e45510 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 214, 0.5),
+      0 2px 0 #952b08;
+  }
+
+  /* 15. Tactile Choice / Quiz Option / Hanzi Tile (.holyy-choice) */
+  .holyy-choice {
+    border-radius: 1rem;
+    border: 1px solid #dcc3a4;
+    background: linear-gradient(180deg, #fffdf7 0%, #f7ecdc 100%);
+    color: #2f231c;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 3px 0 #cfb08b,
+      0 5px 12px -6px rgba(110, 55, 20, 0.16);
+    cursor: pointer;
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 140ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 140ms ease;
+  }
+  .holyy-choice:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    border-color: #e68642;
+    background: linear-gradient(180deg, #fff4e4 0%, #ffe3c2 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 4px 0 #ca6724,
+      0 8px 18px -6px rgba(219, 84, 16, 0.26);
+  }
+  .holyy-choice:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #cfb08b;
+  }
+  .holyy-choice:disabled {
+    cursor: default;
+  }
+
+  .holyy-choice--selected {
+    border-color: #ea5b12;
+    background: linear-gradient(180deg, #fff1df 0%, #ffdcb6 100%);
+    color: #7b2407;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 3px 0 #b83c0b,
+      0 0 0 2px rgba(242, 106, 27, 0.25);
+  }
+  .holyy-choice--selected:hover:not(:disabled) {
+    border-color: #ea5b12;
+    background: linear-gradient(180deg, #ffeada 0%, #ffd0a2 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 4px 0 #b83c0b,
+      0 0 0 2px rgba(242, 106, 27, 0.3);
+  }
+
+  .holyy-choice--correct {
+    border-color: #1f9b6c;
+    background: linear-gradient(180deg, #eefdf5 0%, #cff5e2 100%);
+    color: #0e5238;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.88),
+      0 3px 0 #13704d;
+  }
+
+  .holyy-choice--wrong {
+    border-color: #d63a20;
+    background: linear-gradient(180deg, #fff0ec 0%, #ffd5ca 100%);
+    color: #8e1b0b;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 3px 0 #9d220e;
+  }
+
+  .holyy-choice--muted {
+    opacity: 0.58;
+    background: linear-gradient(180deg, #faf3e8 0%, #f1e6d5 100%);
+    border-color: #dfd0bc;
+    color: #8f7e6c;
+    box-shadow: none;
+  }
+
+  /* 16. Tactile Chip / Word Token / Sample Prompt / Question Palette Tile */
+  .holyy-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    border-radius: 0.7rem;
+    border: 1px solid #d9bfa0;
+    background: linear-gradient(180deg, #fffaf1 0%, #f5e6d1 100%);
+    color: #4b3326;
+    font-weight: 700;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 0 #c9a478;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 130ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 130ms ease;
+  }
+  .holyy-chip:hover:not(:disabled) {
+    transform: translateY(-1px);
+    color: #8f2e0c;
+    border-color: #e68642;
+    background: linear-gradient(180deg, #fff4e4 0%, #ffddb8 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 3px 0 #ca6724;
+  }
+  .holyy-chip:active:not(:disabled) {
+    transform: translateY(1.5px);
+    box-shadow: 0 1px 0 #c9a478;
+  }
+  .holyy-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .holyy-chip--active {
+    color: #fffaf2;
+    border-color: #c8420c;
+    background: linear-gradient(180deg, #ff9640 0%, #e45510 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 214, 0.52),
+      0 2px 0 #8a2405;
+  }
+  .holyy-chip--active:hover:not(:disabled) {
+    color: #ffffff;
+    border-color: #c8420c;
+    background: linear-gradient(180deg, #ffa252 0%, #ee6019 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 225, 0.6),
+      0 3px 0 #8a2405;
+  }
+
+  .holyy-chip--amber {
+    color: #6b3e06;
+    border-color: #e6b23e;
+    background: linear-gradient(180deg, #fff7db 0%, #fde29b 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 2px 0 #c58a18;
+  }
+
+  .holyy-chip--jade {
+    color: #0e5a3e;
+    border-color: #7fd0ab;
+    background: linear-gradient(180deg, #eefdf5 0%, #cef5e1 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 2px 0 #4ca97f;
+  }
+
+  /* 17. Vibrant Glossy 3D Feature Buttons (Lesson Detail & Featured Actions) */
+  .holyy-btn-feat {
+    position: relative;
+    overflow: visible;
+    border-radius: 0.9rem;
+    padding: 0.62rem 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    border-width: 1.5px;
+  }
+
+  .holyy-feat-badge {
+    position: absolute;
+    top: -0.55rem;
+    right: 0.45rem;
+    padding: 0.12rem 0.48rem;
+    border-radius: 9999px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+  }
+
+  /* Gold Flashcard 3D */
+  .holyy-btn-feat-gold {
+    color: #3f2100;
+    border-color: #ffe37e;
+    background: linear-gradient(180deg, #ffd84d 0%, #f5ab14 55%, #d98200 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 253, 224, 0.92),
+      0 3.5px 0 #945200,
+      0 10px 20px -6px rgba(245, 171, 20, 0.55);
+  }
+  .holyy-btn-feat-gold:hover:not(:disabled) {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 235, 0.96),
+      0 4.5px 0 #945200,
+      0 14px 26px -6px rgba(245, 171, 20, 0.65);
+  }
+
+  /* Tangerine Drill 3D */
+  .holyy-btn-feat-orange {
+    color: #ffffff;
+    border-color: #ffb178;
+    background: linear-gradient(180deg, #ff8b38 0%, #f2590d 55%, #cc3d04 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 236, 212, 0.65),
+      0 3.5px 0 #8a2200,
+      0 10px 20px -6px rgba(242, 89, 13, 0.55);
+  }
+  .holyy-btn-feat-orange:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 240, 220, 0.72),
+      0 4.5px 0 #8a2200,
+      0 14px 26px -6px rgba(242, 89, 13, 0.65);
+  }
+
+  /* Vermilion Write Sentence 3D */
+  .holyy-btn-feat-vermilion {
+    color: #ffffff;
+    border-color: #ff9c7d;
+    background: linear-gradient(180deg, #ff6c42 0%, #e04114 55%, #b52a06 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 230, 220, 0.6),
+      0 3.5px 0 #7c1803,
+      0 10px 20px -6px rgba(224, 65, 20, 0.52);
+  }
+  .holyy-btn-feat-vermilion:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 238, 228, 0.68),
+      0 4.5px 0 #7c1803,
+      0 14px 26px -6px rgba(224, 65, 20, 0.62);
+  }
+
+  /* Amber Sentence Practice 3D */
+  .holyy-btn-feat-amber {
+    color: #ffffff;
+    border-color: #ffd070;
+    background: linear-gradient(180deg, #ffad33 0%, #eb7a08 55%, #c25700 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 244, 210, 0.72),
+      0 3.5px 0 #853800,
+      0 10px 20px -6px rgba(235, 122, 8, 0.52);
+  }
+  .holyy-btn-feat-amber:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 248, 222, 0.8),
+      0 4.5px 0 #853800,
+      0 14px 26px -6px rgba(235, 122, 8, 0.62);
+  }
+
+  /* Crimson Handwriting Upload 3D */
+  .holyy-btn-feat-crimson {
+    color: #ffffff;
+    border-color: #ff9c8e;
+    background: linear-gradient(180deg, #ff6347 0%, #dc2e1e 55%, #ab180c 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 228, 224, 0.6),
+      0 3.5px 0 #750d06,
+      0 10px 20px -6px rgba(220, 46, 30, 0.52);
+  }
+  .holyy-btn-feat-crimson:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 236, 232, 0.68),
+      0 4.5px 0 #750d06,
+      0 14px 26px -6px rgba(220, 46, 30, 0.62);
+  }
+
+  /* Indigo Cumulative Milestone 3D */
+  .holyy-btn-feat-indigo {
+    color: #ffffff;
+    border-color: #b7a9ff;
+    background: linear-gradient(180deg, #8670ff 0%, #5b3fd6 55%, #4127aa 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(238, 232, 255, 0.62),
+      0 3.5px 0 #2b1878,
+      0 10px 20px -6px rgba(91, 63, 214, 0.52);
+  }
+  .holyy-btn-feat-indigo:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1.5px 0 rgba(244, 240, 255, 0.7),
+      0 4.5px 0 #2b1878,
+      0 14px 26px -6px rgba(91, 63, 214, 0.62);
+  }
+
+  /* 18. Storybook Pastel Lesson Cards & Milestone Strip (immune to dark inversion) */
+  .holyy-lesson-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    border-width: 2px;
+    border-style: solid;
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 6px 18px -10px rgba(38, 24, 16, 0.25);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease,
+      filter 180ms ease;
+  }
+
+  .holyy-lesson-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.35);
+  }
+
+  .holyy-lesson-ribbon {
+    position: absolute;
+    top: 0.7rem;
+    right: -2.1rem;
+    width: 6.5rem;
+    height: 1.35rem;
+    transform: rotate(40deg);
+    pointer-events: none;
+    opacity: 0.92;
+  }
+
+  .holyy-lesson-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.82);
+    padding: 0.16rem 0.6rem 0.16rem 0.2rem;
+    border: 1px solid rgba(38, 24, 16, 0.12);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #5b402c !important;
+  }
+
+  .holyy-lesson-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.55rem;
+    height: 1.4rem;
+    padding: 0 0.35rem;
+    border-radius: 9999px;
+    color: #fffdf8 !important;
+    font-size: 0.7rem;
+    font-weight: 900;
+  }
+
+  .holyy-lesson-title {
+    color: #261810 !important;
+  }
+
+  .holyy-lesson-desc {
+    color: #5b4637 !important;
+  }
+
+  .holyy-lesson-meta {
+    color: #614b3c !important;
+  }
+
+  .holyy-lesson-lock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-radius: 0.85rem;
+    padding: 0.48rem 0.75rem;
+    background: linear-gradient(135deg, #2b1a10 0%, #432614 100%);
+    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    color: #fff6dc;
+    box-shadow: 0 4px 10px rgba(43, 26, 16, 0.16);
+  }
+
+  .holyy-lesson-unlock-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    border-radius: 9999px;
+    padding: 0.34rem 0.85rem;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: #381e00;
+    background: linear-gradient(180deg, #ffe270 0%, #f7b01e 55%, #dc7d05 100%);
+    border: 1.5px solid #9c4a00;
+    box-shadow: 0 2.5px 0 #8a4300, 0 5px 12px rgba(217, 119, 6, 0.28);
+    transition: transform 150ms ease, filter 150ms ease;
+  }
+
+  .group:hover .holyy-lesson-unlock-cta {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+  }
+
+  .holyy-lesson-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 9999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    border-width: 1.5px;
+    border-style: solid;
+    transition: transform 150ms ease, filter 150ms ease;
+  }
+
+  .group:hover .holyy-lesson-cta {
+    transform: translateX(2px);
+    filter: brightness(0.98);
+  }
+
+  .holyy-lesson-card--gold {
+    background: linear-gradient(155deg, #fff7db 0%, #ffe7a6 100%);
+    border-color: #f0c664;
+  }
+  .holyy-lesson-card--gold .holyy-lesson-ribbon {
+    background: linear-gradient(90deg, #f6bc42, #dd8e17);
+  }
+  .holyy-lesson-card--gold .holyy-lesson-num {
+    background: #da941e;
+  }
+  .holyy-lesson-card--gold .holyy-lesson-cta {
+    background: #f6c860;
+    border-color: #cf8e18;
+    color: #382002 !important;
+  }
+
+  .holyy-lesson-card--peach {
+    background: linear-gradient(155deg, #fff0e6 0%, #ffd8be 100%);
+    border-color: #f1ae84;
+  }
+  .holyy-lesson-card--peach .holyy-lesson-ribbon {
+    background: linear-gradient(90deg, #ee8b5c, #d85e36);
+  }
+  .holyy-lesson-card--peach .holyy-lesson-num {
+    background: #dc6f45;
+  }
+  .holyy-lesson-card--peach .holyy-lesson-cta {
+    background: #f9b58c;
+    border-color: #d46d42;
+    color: #3d1a0b !important;
+  }
+
+  .holyy-lesson-card--apricot {
+    background: linear-gradient(155deg, #fff3e0 0%, #ffdfb2 100%);
+    border-color: #eab576;
+  }
+  .holyy-lesson-card--apricot .holyy-lesson-ribbon {
+    background: linear-gradient(90deg, #eb9d45, #cd7118);
+  }
+  .holyy-lesson-card--apricot .holyy-lesson-num {
+    background: #d6832c;
+  }
+  .holyy-lesson-card--apricot .holyy-lesson-cta {
+    background: #f6c37d;
+    border-color: #c97e26;
+    color: #3c2006 !important;
+  }
+
+  .holyy-lesson-card--mint {
+    background: linear-gradient(155deg, #eaf9ef 0%, #cbefd9 100%);
+    border-color: #89d2a6;
+  }
+  .holyy-lesson-card--mint .holyy-lesson-ribbon {
+    background: linear-gradient(90deg, #5bbf86, #329963);
+  }
+  .holyy-lesson-card--mint .holyy-lesson-num {
+    background: #45a16f;
+  }
+  .holyy-lesson-card--mint .holyy-lesson-cta {
+    background: #b7e9cc;
+    border-color: #52af7c;
+    color: #103b24 !important;
+  }
+
+  .holyy-lesson-card--rose {
+    background: linear-gradient(155deg, #ffedeb 0%, #ffd1ca 100%);
+    border-color: #ec9c94;
+  }
+  .holyy-lesson-card--rose .holyy-lesson-ribbon {
+    background: linear-gradient(90deg, #ea776e, #cc4b45);
+  }
+  .holyy-lesson-card--rose .holyy-lesson-num {
+    background: #db625c;
+  }
+  .holyy-lesson-card--rose .holyy-lesson-cta {
+    background: #f8b4ae;
+    border-color: #d4645e;
+    color: #421412 !important;
+  }
+
+  .holyy-milestone-banner {
+    background: linear-gradient(90deg, #241b3d 0%, #2d224c 52%, #3a2a58 100%) !important;
+    border: 1.5px solid #6e5bc2 !important;
+    color: #f6f2ff !important;
+    box-shadow: 0 8px 24px -10px rgba(90, 63, 196, 0.45);
+  }
+  .holyy-milestone-banner:hover {
+    border-color: #8e7be6 !important;
+    box-shadow: 0 12px 28px -10px rgba(105, 76, 224, 0.55);
+  }
+}
+
+/* =========================================================================
+   HOLYY WARM MIDNIGHT LACQUER DARK MODE (html.dark)
+   ========================================================================= */
+html.dark body {
+  color: #f5ede3;
+  background-color: #14100e;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 0% -5%, rgba(242, 106, 27, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 100% 0%, rgba(245, 183, 61, 0.1), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23473930' stroke-opacity='0.35' stroke-width='1'%3E%3Cpath d='M0 28a14 14 0 0 1 28 0a14 14 0 0 1 28 0'/%3E%3Cpath d='M7 28a7 7 0 0 1 14 0a7 7 0 0 1 14 0a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html.dark .holyy-card {
+  background: rgba(31, 24, 21, 0.95);
+  border-color: #3d3028;
+  color: #f5ede3;
+  box-shadow: 0 6px 24px -8px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .holyy-tab-bar {
+  background: rgba(38, 29, 24, 0.95);
+  border-color: #46372e;
+}
+
+html.dark .holyy-tab {
+  color: #cbbba9;
+}
+
+html.dark .holyy-tab:hover:not(.holyy-tab--active) {
+  color: #ffe2bd;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html.dark .holyy-btn-secondary,
+html.dark .holyy-btn-soft,
+html.dark .holyy-btn-ghost {
+  color: #f4e8d8;
+  border-color: #4a3b31;
+  background: linear-gradient(180deg, #2d231d 0%, #231a16 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 #120d0a;
+}
+
+html.dark .holyy-btn-secondary:hover:not(:disabled),
+html.dark .holyy-btn-soft:hover:not(:disabled),
+html.dark .holyy-btn-ghost:hover:not(:disabled) {
+  color: #ffd59e;
+  border-color: #8f4c24;
+  background: linear-gradient(180deg, #3b2c23 0%, #2c2019 100%);
+}
+
+html.dark .holyy-nav-pill--parchment,
+html.dark .holyy-nav-pill--soft {
+  color: #f5ede3;
+  border-color: #4a3b31;
+  background: linear-gradient(180deg, #2b211c 0%, #211915 100%);
+}
+
+html.dark .holyy-choice {
+  color: #f5ede3;
+  border-color: #46382f;
+  background: linear-gradient(180deg, #29201b 0%, #211915 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 0 #110c0a;
+}
+
+html.dark .holyy-choice:hover:not(:disabled) {
+  color: #ffddae;
+  border-color: #d96b27;
+  background: linear-gradient(180deg, #372820 0%, #2b1f18 100%);
+}
+
+html.dark .holyy-chip {
+  color: #f5ede3;
+  border-color: #4c3d32;
+  background: linear-gradient(180deg, #2f241f 0%, #241b17 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 #120d0a;
+}
+
+.holyy-switch-track {
+  background: #c9bca9 !important;
+  border: 1px solid rgba(38, 24, 16, 0.14);
+}
+.holyy-switch-track--on {
+  background: #f59e0b !important;
+  border-color: #d97706 !important;
+}
+.holyy-switch-thumb {
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-stone-50,
+html.dark .bg-stone-50\/70,
+html.dark .bg-stone-50\/80,
+html.dark .bg-stone-50\/90,
+html.dark .bg-\[\#FFFDF8\],
+html.dark .bg-\[\#FFFBF2\],
+html.dark .bg-\[\#FAF5ED\],
+html.dark .bg-\[\#FAF6F0\],
+html.dark .bg-\[\#FAF4EA\],
+html.dark .bg-\[\#FCF6EA\],
+html.dark .bg-\[\#FFF8EB\],
+html.dark .bg-\[\#FFF8E6\],
+html.dark .bg-\[\#FAF5EB\],
+html.dark .bg-\[\#F8F5F0\],
+html.dark .bg-\[\#FFF6E5\],
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/35,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/80,
+html.dark .bg-amber-50\/90,
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/70,
+html.dark .bg-rose-50\/90,
+html.dark .bg-stone-100 {
+  background-color: #221b17 !important;
+  color: #f5ede3;
+}
+
+html.dark .bg-indigo-50 {
+  background-color: #1f1b30 !important;
+  color: #ede9fe;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-sky-50,
+html.dark .bg-\[\#F3FAF6\],
+html.dark .bg-\[\#F3FCF8\],
+html.dark .bg-\[\#EEF9F1\],
+html.dark .bg-\[\#EAF8EF\],
+html.dark .bg-\[\#ECFDF5\] {
+  background-color: #18251f !important;
+  color: #e7f6ee;
+}
+
+html.dark .bg-\[\#FFF9E7\] {
+  background-color: #2a2115 !important;
+  color: #fef3c7;
+}
+
+/* Override pastel linear-gradients so light gradient cards darken cleanly in dark mode */
+html.dark .from-amber-50:not(.holyy-btn),
+html.dark .from-rose-50:not(.holyy-btn),
+html.dark .from-rose-50\/90:not(.holyy-btn),
+html.dark .from-stone-50:not(.holyy-btn),
+html.dark [class*="from-\[\#FFF"]:not(.holyy-btn):not(.holyy-game-scrim-r):not(.holyy-game-scrim-b),
+html.dark [class*="from-\[\#FCF"]:not(.holyy-btn) {
+  background-image: linear-gradient(135deg, #281f1a 0%, #1f1815 55%, #2d2119 100%) !important;
+  border-color: #4a382c !important;
+  color: #f5ede3;
+}
+
+html.dark .from-indigo-50:not(.holyy-btn),
+html.dark [class*="from-\[\#F5F7FF\]"]:not(.holyy-btn) {
+  background-image: linear-gradient(135deg, #211c36 0%, #1c1828 55%, #261f1b 100%) !important;
+  border-color: #463a72 !important;
+  color: #f5ede3;
+}
+
+html.dark .from-emerald-50:not(.holyy-btn),
+html.dark .from-sky-50:not(.holyy-btn) {
+  background-image: linear-gradient(135deg, #16261f 0%, #1a211e 100%) !important;
+  border-color: #2e5241 !important;
+  color: #f5ede3;
+}
+
+/* Dark-mode readability scrims over Minigame background illustrations */
+html.dark .holyy-game-scrim-r {
+  background-image: linear-gradient(
+    to right,
+    rgba(24, 18, 15, 0.94) 0%,
+    rgba(28, 21, 17, 0.8) 52%,
+    rgba(28, 21, 17, 0.22) 100%
+  ) !important;
+}
+
+html.dark .holyy-game-scrim-b {
+  background-image: linear-gradient(
+    to top,
+    rgba(24, 18, 15, 0.92) 0%,
+    rgba(24, 18, 15, 0.5) 55%,
+    transparent 100%
+  ) !important;
+}
+
+html.dark .text-stone-900,
+html.dark .text-stone-800,
+html.dark .text-\[\#1E1612\],
+html.dark .text-\[\#2A1C12\],
+html.dark .text-\[\#3F3128\],
+html.dark .text-\[\#423229\],
+html.dark .text-\[\#4A3B32\] {
+  color: #f5ede3 !important;
+}
+
+html.dark .text-stone-700,
+html.dark .text-stone-600,
+html.dark .text-stone-500,
+html.dark .text-\[\#5C4B41\],
+html.dark .text-\[\#6B5A4E\],
+html.dark .text-\[\#6E5540\],
+html.dark .text-\[\#7B695E\],
+html.dark .text-\[\#7D6550\],
+html.dark .text-\[\#8A7768\] {
+  color: #c7b8a8 !important;
+}
+
+html.dark .border-stone-200,
+html.dark .border-stone-200\/80,
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80,
+html.dark .border-rose-200,
+html.dark .border-indigo-200,
+html.dark .border-emerald-200,
+html.dark .border-\[\#DFC9A6\],
+html.dark .border-\[\#E2CCA9\],
+html.dark .border-\[\#EAE0D2\],
+html.dark .border-\[\#EFE3D2\],
+html.dark .border-\[\#E5D7C4\],
+html.dark .border-\[\#E6B86A\],
+html.dark .border-\[\#E6CDA6\] {
+  border-color: #46372e !important;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #191310 !important;
+  color: #f5ede3 !important;
+  border-color: #46372e !important;
+}

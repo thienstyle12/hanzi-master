@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:hanzimaster_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+app:
+  jwt:
+    secret: test-jwt-secret-key-for-hanzi-master-at-least-64-characters-long-2026
+    access-expiration-ms: 86400000
+    refresh-expiration-ms: 604800000
+  admin:
+    seed-email: admin@hanzimaster.local
+    seed-password: Admin123!
+  ai:
+    gemini:
+      api-key:
+      model: gemini-3.5-flash-lite
+      base-url: https://generativelanguage.googleapis.com/v1beta
+  srs:
+    hard-char-min-strokes: 9
+    hard-vocab-min-total-strokes: 15
+  media:
+    upload-dir: ./target/test-uploads
+  grading:
+    daily-handwriting-limit: 10
+  security:
+    rate-limit-enabled: false
+  minigames:
+    anti-cheat-enabled: false
+  oauth:
+    google:
+      client-id: test-google-client-id.apps.googleusercontent.com
+      token-info-url: https://oauth2.googleapis.com/tokeninfo
