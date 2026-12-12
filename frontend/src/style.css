@@ -1505,6 +1505,7 @@ html.dark .bg-stone-50\/70,
 html.dark .bg-stone-50\/80,
 html.dark .bg-stone-50\/90,
 html.dark .bg-\[\#FFFDF8\],
+html.dark .bg-\[\#FFFDF8\]\/80,
 html.dark .bg-\[\#FFFBF2\],
 html.dark .bg-\[\#FAF5ED\],
 html.dark .bg-\[\#FAF6F0\],
@@ -1548,6 +1549,12 @@ html.dark .bg-\[\#ECFDF5\] {
 html.dark .bg-\[\#FFF9E7\] {
   background-color: #2a2115 !important;
   color: #fef3c7;
+}
+
+html.dark .bg-\[\#E8DAC2\],
+html.dark .bg-\[\#EFE3CE\] {
+  background-color: #332720 !important;
+  border-color: #4f3d31 !important;
 }
 
 /* Override pastel linear-gradients so light gradient cards darken cleanly in dark mode */
@@ -1601,7 +1608,8 @@ html.dark .text-\[\#1E1612\],
 html.dark .text-\[\#2A1C12\],
 html.dark .text-\[\#3F3128\],
 html.dark .text-\[\#423229\],
-html.dark .text-\[\#4A3B32\] {
+html.dark .text-\[\#4A3B32\],
+html.dark .text-\[\#4D3422\] {
   color: #f5ede3 !important;
 }
 
