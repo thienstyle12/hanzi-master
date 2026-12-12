@@ -24,7 +24,6 @@ const googleClientId = ref<string>(
 )
 const googleSdkReady = ref(false)
 const googleSubmitting = ref(false)
-const showGoogleSetupHint = ref(false)
 
 async function handleGoogleCredential(response: { credential?: string }) {
   if (!response?.credential) {
@@ -77,23 +76,28 @@ async function renderGoogleButton() {
   }
 }
 
-onMounted(async () => {
-  try {
-    const providers = await authApi.getProviders()
-    if (providers.googleEnabled && providers.googleClientId) {
-      googleClientId.value = providers.googleClientId
+async function initGoogleAuth() {
+  if (!googleClientId.value) {
+    try {
+      const providers = await authApi.getProviders()
+      if (providers.googleEnabled && providers.googleClientId) {
+        googleClientId.value = providers.googleClientId
+      }
+    } catch {
+      // Keep optional VITE_GOOGLE_CLIENT_ID fallback
     }
-  } catch {
-    // Keep optional VITE_GOOGLE_CLIENT_ID fallback
   }
   if (googleClientId.value) {
     await renderGoogleButton()
   }
+}
+
+onMounted(async () => {
+  await initGoogleAuth()
 })
 
 watch(isRegisterMode, async () => {
   errorMessage.value = null
-  showGoogleSetupHint.value = false
   if (googleClientId.value) {
     await renderGoogleButton()
   }
@@ -159,63 +163,27 @@ async function handleSubmit() {
           <span>Đồng bộ chuỗi ngày học, bộ thẻ FSRS và bài chấm viết tay AI.</span>
         </div>
 
-        <!-- Google Sign-In Section -->
-        <div class="mb-4 space-y-2.5">
-          <div v-if="googleSubmitting" class="flex items-center justify-center gap-2 rounded-full border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-700">
-            <Loader2 class="h-4 w-4 animate-spin text-rose-600" />
-            <span>Đang xác thực tài khoản Google...</span>
+        <!-- Google Sign-In Section (only shown once Google Sign-In is ready or submitting) -->
+        <template v-if="googleSubmitting || (googleClientId && googleSdkReady)">
+          <div class="mb-4">
+            <div v-if="googleSubmitting" class="flex items-center justify-center gap-2 rounded-full border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-700">
+              <Loader2 class="h-4 w-4 animate-spin text-rose-600" />
+              <span>Đang xác thực tài khoản Google...</span>
+            </div>
+
+            <div
+              v-else
+              ref="googleButtonRef"
+              class="flex min-h-[42px] items-center justify-center"
+            />
           </div>
 
-          <div
-            v-else-if="googleClientId && googleSdkReady"
-            ref="googleButtonRef"
-            class="flex min-h-[42px] items-center justify-center"
-          />
-
-          <button
-            v-else
-            type="button"
-            @click="showGoogleSetupHint = !showGoogleSetupHint"
-            class="holyy-btn holyy-btn-secondary w-full rounded-full px-4 py-2.5 text-xs"
-          >
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-              />
-            </svg>
-            <span>{{ isRegisterMode ? 'Đăng ký bằng Google' : 'Tiếp tục với Google' }}</span>
-          </button>
-
-          <div
-            v-if="showGoogleSetupHint"
-            class="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-[11px] leading-relaxed text-amber-950"
-          >
-            <p class="font-bold">Cần cấu hình Google OAuth Client ID để bật nút đăng nhập thật:</p>
-            <ol class="mt-1 list-decimal space-y-0.5 pl-4">
-              <li>Tạo OAuth Client ID (Web application) trên Google Cloud Console và thêm <code>http://localhost:5173</code> vào Authorized JavaScript origins.</li>
-              <li>Chạy backend với biến môi trường <code>$env:GOOGLE_CLIENT_ID="...apps.googleusercontent.com"</code>.</li>
-            </ol>
+          <div class="relative my-4 flex items-center">
+            <div class="flex-1 border-t border-stone-200" />
+            <span class="px-3 text-[11px] font-medium text-stone-400">hoặc dùng Email</span>
+            <div class="flex-1 border-t border-stone-200" />
           </div>
-        </div>
-
-        <div class="relative my-4 flex items-center">
-          <div class="flex-1 border-t border-stone-200" />
-          <span class="px-3 text-[11px] font-medium text-stone-400">hoặc dùng Email</span>
-          <div class="flex-1 border-t border-stone-200" />
-        </div>
+        </template>
 
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div v-if="isRegisterMode">

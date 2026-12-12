@@ -93,7 +93,8 @@ async function goBackToRoadmap() {
     return
   }
   if (!placement.hasVisitedOnboarding) {
-    placement.skipOnboarding()
+    await router.push('/placement')
+    return
   }
   await router.push('/')
 }
