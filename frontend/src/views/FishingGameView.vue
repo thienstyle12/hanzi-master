@@ -1203,37 +1203,47 @@ async function sellCaughtImmediately() {
           <span>🪙 {{ catchResult.fish.sellPrice }} Xu</span>
         </div>
 
-        <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
-          <button class="holyy-btn holyy-btn-gold" @click="sellCaughtImmediately">
-            🪙 Bán ngay (+{{ catchResult.fish.sellPrice }} Xu)
+        <div class="pt-2 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            class="holyy-btn holyy-btn-gold w-full flex-col gap-0.5 py-3 px-3 rounded-2xl text-sm font-black"
+            @click="sellCaughtImmediately"
+          >
+            <span>🪙 Bán ngay</span>
+            <span class="text-xs font-extrabold opacity-85">(+{{ catchResult.fish.sellPrice }} Xu)</span>
           </button>
-          <button class="holyy-btn holyy-btn-primary" @click="phase = 'IDLE'">
-            🧺 Cất giỏ &amp; Câu tiếp
+          <button
+            type="button"
+            class="holyy-btn holyy-btn-primary w-full flex-col gap-0.5 py-3 px-3 rounded-2xl text-sm font-black"
+            @click="phase = 'IDLE'"
+          >
+            <span>🧺 Cất giỏ</span>
+            <span class="text-xs font-extrabold opacity-90">&amp; Câu tiếp</span>
           </button>
         </div>
       </div>
     </div>
 
     <!-- Shop / Basket / Codex Panel -->
-    <section class="holyy-card p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE3D2] pb-4">
-        <div class="flex flex-wrap gap-2">
+    <section class="holyy-card p-4 sm:p-6 space-y-5">
+      <div class="border-b border-[#EFE3D2] pb-4">
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 w-full">
           <button
-            class="holyy-tab"
+            class="holyy-tab w-full sm:w-auto justify-center text-sm py-2.5 px-4"
             :class="{ 'holyy-tab--active': activeTab === 'shop' }"
             @click="activeTab = 'shop'"
           >
             🪱 Cửa hàng Mồi câu
           </button>
           <button
-            class="holyy-tab"
+            class="holyy-tab w-full sm:w-auto justify-center text-sm py-2.5 px-4"
             :class="{ 'holyy-tab--active': activeTab === 'basket' }"
             @click="activeTab = 'basket'"
           >
             🧺 Giỏ cá &amp; Bán lấy Xu ({{ totalBasketCount }})
           </button>
           <button
-            class="holyy-tab"
+            class="holyy-tab w-full sm:w-auto justify-center text-sm py-2.5 px-4"
             :class="{ 'holyy-tab--active': activeTab === 'codex' }"
             @click="activeTab = 'codex'"
           >
@@ -1278,7 +1288,7 @@ async function sellCaughtImmediately() {
               </div>
             </div>
             <button
-              class="holyy-btn holyy-btn-gold w-full justify-center text-xs"
+              class="holyy-btn holyy-btn-gold w-full justify-center py-3 text-sm font-black rounded-xl"
               :disabled="busyAction || coins < pack.qty * baitPrice"
               @click="handleBuyBait(pack.qty)"
             >
@@ -1296,7 +1306,7 @@ async function sellCaughtImmediately() {
             <strong class="text-[#8F5300]">🪙 {{ totalBasketValue }} Xu</strong>
           </div>
           <button
-            class="holyy-btn holyy-btn-gold text-xs"
+            class="holyy-btn holyy-btn-gold w-full sm:w-auto justify-center py-2.5 text-xs sm:text-sm"
             :disabled="busyAction || totalBasketCount === 0"
             @click="handleSellAllFish"
           >
@@ -1338,7 +1348,7 @@ async function sellCaughtImmediately() {
 
             <div class="flex gap-2">
               <button
-                class="holyy-btn holyy-btn-soft flex-1 justify-center text-xs py-1.5"
+                class="holyy-btn holyy-btn-soft flex-1 justify-center text-xs sm:text-sm py-2.5"
                 :disabled="busyAction"
                 @click="handleSellFish(item, 1)"
               >
@@ -1346,7 +1356,7 @@ async function sellCaughtImmediately() {
               </button>
               <button
                 v-if="item.quantity > 1"
-                class="holyy-btn holyy-btn-gold flex-1 justify-center text-xs py-1.5"
+                class="holyy-btn holyy-btn-gold flex-1 justify-center text-xs sm:text-sm py-2.5"
                 :disabled="busyAction"
                 @click="handleSellFish(item, item.quantity)"
               >

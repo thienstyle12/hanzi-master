@@ -111,66 +111,88 @@ async function handleLogout() {
 <template>
   <div class="min-h-screen flex flex-col text-stone-900">
     <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-stone-50/90 backdrop-blur-md">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
-        <RouterLink to="/" class="group flex items-center gap-2.5 shrink-0">
-          <div class="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
-            <FoxLogo :size="40" />
-          </div>
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span class="holyy-gradient-text text-lg font-extrabold tracking-tight sm:text-xl">
-                Holyy
-              </span>
-              <span class="holyy-seal h-5 w-5 text-[11px]" title="Holyy Hán tự">狐</span>
+      <div class="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
+        <div class="flex w-full items-center justify-between gap-2 sm:w-auto">
+          <RouterLink to="/" class="group flex items-center gap-2.5 shrink-0">
+            <div class="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
+              <FoxLogo :size="40" />
             </div>
-            <div class="text-[11px] font-medium text-stone-500">Học chữ Hán · HSK 3.0</div>
-          </div>
-        </RouterLink>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="holyy-gradient-text text-lg font-extrabold tracking-tight sm:text-xl">
+                  Holyy
+                </span>
+                <span class="holyy-seal h-5 w-5 text-[11px]" title="Holyy Hán tự">狐</span>
+              </div>
+              <div class="text-[11px] font-medium text-stone-500">Học chữ Hán · HSK 3.0</div>
+            </div>
+          </RouterLink>
 
-        <!-- Clean Right Bar: Cai Pinyin + Xu + Tên người dùng + Menu 3 gạch -->
-        <div class="flex items-center justify-end gap-1.5 sm:gap-2.5">
+          <!-- Mobile Menu Button -->
+          <button
+            type="button"
+            @click="menuOpen = !menuOpen"
+            class="holyy-nav-pill holyy-nav-pill--parchment relative px-3 py-2 sm:hidden"
+            aria-label="Mở menu tính năng"
+            :aria-expanded="menuOpen"
+            title="Menu tính năng"
+          >
+            <X v-if="menuOpen" class="h-4 w-4 text-stone-800" />
+            <Menu v-else class="h-4 w-4 text-stone-800" />
+            <span
+              v-if="hasMenuBadge && !menuOpen"
+              class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white"
+            />
+          </button>
+        </div>
+
+        <!-- Mobile: stretched full-width row with labels; Desktop: single-row right bar -->
+        <div
+          class="grid w-full items-center gap-2 sm:flex sm:w-auto sm:justify-end sm:gap-2.5"
+          :class="auth.isAuthenticated ? 'grid-cols-3' : 'grid-cols-2'"
+        >
           <button
             type="button"
             @click="store.togglePinyin"
-            class="holyy-nav-pill"
+            class="holyy-nav-pill w-full justify-center py-2 sm:w-auto sm:py-1.5"
             :class="store.showPinyin ? 'holyy-nav-pill--amber' : 'holyy-nav-pill--jade'"
             title="Mặc định ẩn Pinyin giúp bạn tập phản xạ trực tiếp với mặt chữ Hán"
           >
-            <Eye v-if="store.showPinyin" class="h-3.5 w-3.5" />
-            <EyeOff v-else class="h-3.5 w-3.5" />
-            <span class="hidden sm:inline">
-              {{ store.showPinyin ? 'Đang hiện Pinyin' : 'Cai Pinyin' }}
+            <Eye v-if="store.showPinyin" class="h-3.5 w-3.5 shrink-0" />
+            <EyeOff v-else class="h-3.5 w-3.5 shrink-0" />
+            <span class="truncate">
+              {{ store.showPinyin ? 'Hiện Pinyin' : 'Cai Pinyin' }}
             </span>
           </button>
 
           <RouterLink
             v-if="auth.isAuthenticated"
             to="/arcade"
-            class="holyy-nav-pill holyy-nav-pill--gold"
+            class="holyy-nav-pill holyy-nav-pill--gold w-full justify-center py-2 sm:w-auto sm:py-1.5"
             title="Số Xu hiện có của bạn (dùng để mở bài học & mua mồi câu)"
           >
-            <Coins class="h-3.5 w-3.5 text-amber-900" />
-            <span>{{ economyStore.coins }} Xu</span>
+            <Coins class="h-3.5 w-3.5 shrink-0 text-amber-900" />
+            <span class="truncate">{{ economyStore.coins }} Xu</span>
           </RouterLink>
 
           <div
             v-if="auth.isAuthenticated"
-            class="flex items-center gap-1.5 rounded-full bg-white/80 px-2 py-1 ring-1 ring-stone-200/80"
+            class="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-white/90 px-2.5 py-1.5 ring-1 ring-stone-200/80 sm:w-auto sm:justify-start sm:rounded-full sm:py-1"
           >
             <img
               v-if="auth.user?.avatarUrl"
               :src="auth.user.avatarUrl"
               :alt="auth.user.displayName"
               referrerpolicy="no-referrer"
-              class="h-6 w-6 rounded-full object-cover ring-1 ring-rose-200"
+              class="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
             />
             <span
               v-else
-              class="flex h-6 w-6 items-center justify-center rounded-full bg-violet-600 text-xs font-extrabold text-white"
+              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-extrabold text-white"
             >
               {{ userInitial }}
             </span>
-            <span class="hidden sm:inline max-w-[120px] truncate pr-1 text-xs font-semibold text-stone-800">
+            <span class="max-w-[96px] truncate text-xs font-semibold text-stone-800 sm:max-w-[120px] sm:pr-1">
               {{ auth.user?.displayName }}
             </span>
           </div>
@@ -178,16 +200,17 @@ async function handleLogout() {
           <RouterLink
             v-else
             to="/login"
-            class="holyy-nav-pill holyy-nav-pill--ink px-3.5"
+            class="holyy-nav-pill holyy-nav-pill--ink w-full justify-center py-2 sm:w-auto sm:px-3.5 sm:py-1.5"
           >
-            <LogIn class="h-3.5 w-3.5 text-amber-300" />
+            <LogIn class="h-3.5 w-3.5 shrink-0 text-amber-300" />
             <span>Đăng nhập</span>
           </RouterLink>
 
+          <!-- Desktop Menu Button -->
           <button
             type="button"
             @click="menuOpen = !menuOpen"
-            class="holyy-nav-pill holyy-nav-pill--parchment relative px-2.5"
+            class="holyy-nav-pill holyy-nav-pill--parchment relative hidden px-2.5 sm:inline-flex"
             aria-label="Mở menu tính năng"
             :aria-expanded="menuOpen"
             title="Menu tính năng"
