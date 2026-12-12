@@ -25,14 +25,14 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 
 const BLUEPRINT_PARTS = [
-  { group: 'Nghe hiểu (20 câu · 12 phút)', code: 'Phần 1', desc: 'Câu 1–5: Nghe câu ngắn, chọn Đúng / Sai theo tình huống.' },
-  { group: 'Nghe hiểu (20 câu · 12 phút)', code: 'Phần 2', desc: 'Câu 6–10: Nghe câu đơn, chọn hình/ngữ cảnh A / B / C.' },
-  { group: 'Nghe hiểu (20 câu · 12 phút)', code: 'Phần 3', desc: 'Câu 11–15: Nghe hội thoại 2 người, chọn đáp án đúng.' },
-  { group: 'Nghe hiểu (20 câu · 12 phút)', code: 'Phần 4 (Mới 3.0)', desc: 'Câu 16–20: Nghe hội thoại & câu hỏi, chọn câu trả lời đúng.' },
-  { group: 'Đọc hiểu (20 câu · 18 phút)', code: 'Phần 1', desc: 'Câu 21–25: Nhìn hình & từ vựng chữ Hán, chọn Đúng / Sai.' },
-  { group: 'Đọc hiểu (20 câu · 18 phút)', code: 'Phần 2', desc: 'Câu 26–30: Đọc câu ngắn, ghép tình huống phù hợp.' },
-  { group: 'Đọc hiểu (20 câu · 18 phút)', code: 'Phần 3', desc: 'Câu 31–35: Đọc câu hỏi/nói, chọn câu đối đáp hợp lý.' },
-  { group: 'Đọc hiểu (20 câu · 18 phút)', code: 'Phần 4 (★ Mới 3.0)', desc: 'Câu 36–40: Đọc trả lời câu hỏi có dấu ★ & điền từ HSK 3.0.' },
+  { group: 'Nghe hiểu (20 câu · 15 phút)', code: 'Phần 1', desc: 'Câu 1–5: Nghe câu ngắn, chọn Đúng / Sai theo tình huống.' },
+  { group: 'Nghe hiểu (20 câu · 15 phút)', code: 'Phần 2', desc: 'Câu 6–10: Nghe câu đơn, chọn hình/ngữ cảnh A / B / C.' },
+  { group: 'Nghe hiểu (20 câu · 15 phút)', code: 'Phần 3', desc: 'Câu 11–15: Nghe hội thoại 2 người, chọn đáp án đúng.' },
+  { group: 'Nghe hiểu (20 câu · 15 phút)', code: 'Phần 4 (Mới 3.0)', desc: 'Câu 16–20: Nghe hội thoại & câu hỏi, chọn câu trả lời đúng.' },
+  { group: 'Đọc hiểu (20 câu · 25 phút)', code: 'Phần 1', desc: 'Câu 21–25: Nhìn hình & từ vựng chữ Hán, chọn Đúng / Sai.' },
+  { group: 'Đọc hiểu (20 câu · 25 phút)', code: 'Phần 2', desc: 'Câu 26–30: Đọc câu ngắn, ghép tình huống phù hợp.' },
+  { group: 'Đọc hiểu (20 câu · 25 phút)', code: 'Phần 3', desc: 'Câu 31–35: Đọc câu hỏi/nói, chọn câu đối đáp hợp lý.' },
+  { group: 'Đọc hiểu (20 câu · 25 phút)', code: 'Phần 4 (★ Mới 3.0)', desc: 'Câu 36–40: Đọc trả lời câu hỏi có dấu ★ & điền từ HSK 3.0.' },
 ]
 
 function formatDuration(sec: number) {
@@ -94,7 +94,7 @@ onMounted(loadAll)
               Thi thử tổng hợp HSK 1 phiên bản 3.0
             </h1>
             <p class="text-xs leading-relaxed text-amber-50/90 sm:text-sm">
-              Cấu trúc chuẩn <strong>40 câu · 8 dạng bài mới</strong> (gồm nghe câu hỏi chọn đáp án &amp; đọc hiểu câu hỏi có dấu ★), phần Nghe <strong>tự động đọc 2 lần</strong> trong 12 phút, phần Đọc 18 phút. Tổng điểm <strong>200 điểm</strong> (đạt từ <strong>120/200</strong>) kèm giải thích chi tiết tiếng Việt.
+              Cấu trúc chuẩn <strong>40 câu · 8 dạng bài mới</strong> (gồm nghe câu hỏi chọn đáp án &amp; đọc hiểu câu hỏi có dấu ★), phần Nghe <strong>tự động đọc 2 lần</strong> trong 15 phút, phần Đọc 25 phút (tổng 40 phút chuẩn HSK 1 3.0). Tổng điểm <strong>200 điểm</strong> (đạt từ <strong>120/200</strong>) kèm giải thích chi tiết tiếng Việt.
             </p>
           </div>
         </div>
@@ -102,11 +102,11 @@ onMounted(loadAll)
         <div class="flex shrink-0 flex-col gap-2 rounded-2xl bg-white/10 p-4 text-xs text-amber-100 ring-1 ring-white/20">
           <div class="flex items-center gap-2 font-bold text-white">
             <Headphones class="h-4 w-4 text-amber-300" />
-            <span>Nghe: 20 câu · 12 phút (2 lần/câu)</span>
+            <span>Nghe: 20 câu · 15 phút (2 lần/câu)</span>
           </div>
           <div class="flex items-center gap-2 font-bold text-white">
             <BookOpen class="h-4 w-4 text-amber-300" />
-            <span>Đọc: 20 câu · 18 phút (có câu ★)</span>
+            <span>Đọc: 20 câu · 25 phút (có câu ★)</span>
           </div>
           <div class="flex items-center gap-2 font-bold text-emerald-200">
             <Award class="h-4 w-4" />
@@ -191,7 +191,7 @@ onMounted(loadAll)
           <div class="flex flex-wrap gap-3 text-xs text-stone-500 pt-1">
             <span class="inline-flex items-center gap-1">
               <Clock class="h-3.5 w-3.5 text-rose-600" />
-              Nghe {{ Math.round(exam.listeningDurationSec / 60) }}p + Đọc {{ Math.round(exam.readingDurationSec / 60) }}p
+              Nghe {{ Math.round(exam.listeningDurationSec / 60) }}p + Đọc {{ Math.round(exam.readingDurationSec / 60) }}p (Tổng {{ Math.round((exam.listeningDurationSec + exam.readingDurationSec) / 60) }}p)
             </span>
             <span v-if="exam.attemptCount > 0">
               Đã làm <strong>{{ exam.attemptCount }}</strong> lần
@@ -205,7 +205,7 @@ onMounted(loadAll)
             class="holyy-btn holyy-btn-primary flex-1 px-4 py-2.5 text-xs"
           >
             <Clock class="h-4 w-4" />
-            Thi thử bấm giờ (30p)
+            Thi thử bấm giờ ({{ Math.round((exam.listeningDurationSec + exam.readingDurationSec) / 60) }}p)
             <ArrowRight class="h-3.5 w-3.5" />
           </RouterLink>
           <RouterLink

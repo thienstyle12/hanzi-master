@@ -31,10 +31,10 @@ public class MockExam {
     private String description;
 
     @Column(name = "listening_duration_sec", nullable = false)
-    private int listeningDurationSec = 720;
+    private int listeningDurationSec = 900;
 
     @Column(name = "reading_duration_sec", nullable = false)
-    private int readingDurationSec = 1080;
+    private int readingDurationSec = 1500;
 
     @Column(name = "total_questions", nullable = false)
     private int totalQuestions = 40;

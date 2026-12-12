@@ -54,7 +54,8 @@ const autoAdvanceAfterAudio = ref(true)
 const confirmUnansweredBanner = ref(false)
 
 // Timer state
-const phaseSecondsRemaining = ref(720)
+const phaseSecondsRemaining = ref(900)
+const readingTimerStarted = ref(false)
 const totalElapsedSeconds = ref(0)
 let clockInterval: number | null = null
 
@@ -265,13 +266,10 @@ function goToQuestion(num: number) {
 function switchSection(section: ExamSection, jumpToFirst = true) {
   stopAudioPlayback()
   activeSection.value = section
-  if (section === 'READING' && isTimedMode.value && exam.value) {
+  if (section === 'READING' && isTimedMode.value && exam.value && !readingTimerStarted.value) {
     // Once moving into Reading section during timed mode, start Reading countdown
-    if (currentQuestion.value?.section === 'LISTENING' || phaseSecondsRemaining.value > exam.value.readingDurationSec) {
-      phaseSecondsRemaining.value = exam.value.readingDurationSec
-    } else if (phaseSecondsRemaining.value === 0) {
-      phaseSecondsRemaining.value = exam.value.readingDurationSec
-    }
+    readingTimerStarted.value = true
+    phaseSecondsRemaining.value = exam.value.readingDurationSec
   }
   if (jumpToFirst) {
     const first = (section === 'LISTENING' ? listeningQuestions.value : readingQuestions.value)[0]
@@ -294,6 +292,7 @@ function startClock() {
     if (phaseSecondsRemaining.value === 0) {
       if (activeSection.value === 'LISTENING') {
         activeSection.value = 'READING'
+        readingTimerStarted.value = true
         phaseSecondsRemaining.value = exam.value.readingDurationSec
         const firstReading = readingQuestions.value[0]
         if (firstReading) {
@@ -356,6 +355,7 @@ function restartExam() {
   activeSection.value = 'LISTENING'
   currentNumber.value = allQuestions.value[0]?.questionNumber ?? 1
   totalElapsedSeconds.value = 0
+  readingTimerStarted.value = false
   phaseSecondsRemaining.value = exam.value.listeningDurationSec
   reviewFilter.value = 'all'
   startClock()
@@ -376,6 +376,7 @@ async function loadExam() {
     activeSection.value = 'LISTENING'
     currentNumber.value = loaded.questions[0]?.questionNumber ?? 1
     totalElapsedSeconds.value = 0
+    readingTimerStarted.value = false
     phaseSecondsRemaining.value = loaded.listeningDurationSec
     startClock()
   } catch (err) {
@@ -409,7 +410,11 @@ onBeforeUnmount(() => {
         class="rounded-full px-3 py-1 text-xs font-bold"
         :class="isTimedMode ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'"
       >
-        {{ isTimedMode ? 'Chế độ Thi thật (Bấm giờ 12p + 18p)' : 'Chế độ Luyện tập tự do' }}
+        {{
+          isTimedMode
+            ? `Chế độ Thi thật (Bấm giờ ${Math.round(exam.listeningDurationSec / 60)}p + ${Math.round(exam.readingDurationSec / 60)}p · Tổng ${Math.round((exam.listeningDurationSec + exam.readingDurationSec) / 60)}p)`
+            : 'Chế độ Luyện tập tự do'
+        }}
       </span>
     </div>
 

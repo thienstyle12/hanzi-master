@@ -49,8 +49,8 @@ class MockExamControllerTest {
         exam.setTitle("Đề thi thử HSK 1 Test");
         exam.setHskLevel("HSK1_V3");
         exam.setDescription("Đề kiểm tra tự động");
-        exam.setListeningDurationSec(720);
-        exam.setReadingDurationSec(1080);
+        exam.setListeningDurationSec(900);
+        exam.setReadingDurationSec(1500);
         exam.setTotalQuestions(3);
         exam.setPassScore(10);
         exam.setOrderIndex(1);
@@ -114,7 +114,9 @@ class MockExamControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].code").value("HSK1_TEST_01"))
-                .andExpect(jsonPath("$.data[0].totalQuestions").value(3));
+                .andExpect(jsonPath("$.data[0].totalQuestions").value(3))
+                .andExpect(jsonPath("$.data[0].listeningDurationSec").value(900))
+                .andExpect(jsonPath("$.data[0].readingDurationSec").value(1500));
 
         mockMvc.perform(get("/api/v1/exams/{examId}", exam.getId()))
                 .andExpect(status().isOk())

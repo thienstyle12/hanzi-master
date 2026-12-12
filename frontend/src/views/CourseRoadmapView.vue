@@ -642,14 +642,14 @@ watch(
                   Tổng kết HSK 1 chuẩn 3.0
                 </span>
                 <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
-                  40 câu · 8 dạng bài · 30 phút
+                  40 câu · 8 dạng bài · 40 phút
                 </span>
               </div>
               <h2 class="mt-2 text-lg font-extrabold tracking-tight text-stone-900 sm:text-xl">
                 Phòng thi thử tổng kết kiến thức HSK 1 — Holyy Mock Exam
               </h2>
               <p class="mt-1 max-w-2xl text-xs leading-relaxed text-stone-600 sm:text-sm">
-                Hoàn thành lộ trình từ vựng? Kiểm tra toàn diện Nghe hiểu (20 câu · 12 phút, đọc 2 lần mỗi câu) và Đọc hiểu (20 câu · 18 phút, có dạng câu hỏi ★ &amp; điền khuyết), chấm điểm thang 200 và giải thích chi tiết từng câu bằng tiếng Việt.
+                Hoàn thành lộ trình từ vựng? Kiểm tra toàn diện Nghe hiểu (20 câu · 15 phút, đọc 2 lần mỗi câu) và Đọc hiểu (20 câu · 25 phút, có dạng câu hỏi ★ &amp; điền khuyết), chấm điểm thang 200 và giải thích chi tiết từng câu bằng tiếng Việt.
               </p>
             </div>
           </div>
