@@ -398,7 +398,7 @@ function targetFontSize(label: string): string {
           <!-- Start Screen Overlay (with Audio Notice) -->
           <div
             v-if="!gameStarted"
-            class="absolute inset-0 z-30 flex items-center justify-center bg-[#1F1510]/55 p-5 backdrop-blur-[2px]"
+            class="absolute inset-0 z-30 flex items-center justify-center bg-[#1F1510]/60 p-5"
             @pointerdown.stop
             @click.stop
           >

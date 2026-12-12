@@ -677,7 +677,7 @@ async function sellCaughtImmediately() {
             <!-- One-time Dismissible Wooden Intro Banner -->
             <div
               v-if="!introDismissed"
-              class="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#F4C97A] bg-gradient-to-b from-[#B46E2F]/95 via-[#9E5B22]/95 to-[#7D4516]/95 px-2.5 py-1.5 text-xs text-[#FFF8E7] shadow-lg backdrop-blur-[2px]"
+              class="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#F4C97A] bg-gradient-to-b from-[#B46E2F] via-[#9E5B22] to-[#7D4516] px-2.5 py-1.5 text-xs text-[#FFF8E7] shadow-lg"
             >
               <div class="flex items-center gap-2 min-w-0 font-bold text-[#FFF2CF]">
                 <FoxLogo :size="24" class="shrink-0" />
@@ -698,7 +698,7 @@ async function sellCaughtImmediately() {
 
             <!-- Compact Translucent Cream Wallet, Music Toggle & Reel Strip -->
             <div class="flex items-center justify-between gap-2">
-              <div class="inline-flex items-center gap-3 rounded-xl bg-[#FFFDF7]/80 px-3 py-1.5 text-xs font-black text-[#4A2E14] shadow-xs backdrop-blur-[2px] ring-1 ring-[#D9B882]/60">
+              <div class="inline-flex items-center gap-3 rounded-xl bg-[#FFFDF7]/92 px-3 py-1.5 text-xs font-black text-[#4A2E14] shadow-xs ring-1 ring-[#D9B882]/70">
                 <span class="inline-flex items-center gap-1">
                   <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-b from-[#FFE57F] to-[#D97706] text-[10px] text-[#5B2E0A] ring-1 ring-[#92400E]/40">★</span>
                   <span>{{ coins }} Xu</span>
@@ -714,11 +714,11 @@ async function sellCaughtImmediately() {
                 <button
                   type="button"
                   @click="toggleMusic"
-                  class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold shadow-xs backdrop-blur-[2px] ring-1 transition cursor-pointer"
+                  class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold shadow-xs ring-1 transition cursor-pointer"
                   :class="
                     musicEnabled
-                      ? 'bg-[#FFFDF7]/85 text-[#5B2E0A] ring-[#D9B882]/70 hover:bg-[#FFFDF7]'
-                      : 'bg-[#3D220D]/80 text-[#E7D8C5] ring-white/20 hover:bg-[#3D220D]'
+                      ? 'bg-[#FFFDF7]/92 text-[#5B2E0A] ring-[#D9B882]/70 hover:bg-[#FFFDF7]'
+                      : 'bg-[#3D220D]/90 text-[#E7D8C5] ring-white/20 hover:bg-[#3D220D]'
                   "
                   :title="musicEnabled ? 'Tắt nhạc chill khi câu' : 'Bật nhạc chill khi câu'"
                 >
@@ -898,7 +898,7 @@ async function sellCaughtImmediately() {
 
             <!-- CASTING: Throwing bobber into water -->
             <template v-else-if="phase === 'CASTING'">
-              <div class="w-[82px] h-[82px] rounded-full bg-[#B46E2F]/90 backdrop-blur-sm border-[3.5px] border-[#FFE5A3] shadow-xl flex items-center justify-center text-[#FFF8E2] scale-95 transition-transform">
+              <div class="w-[82px] h-[82px] rounded-full bg-[#B46E2F] border-[3.5px] border-[#FFE5A3] shadow-xl flex items-center justify-center text-[#FFF8E2]">
                 <svg viewBox="0 0 48 48" class="w-10 h-10 opacity-95" fill="none">
                   <path d="M32 24C27 16 17 15 11 24C17 33 27 32 32 24Z" fill="currentColor" />
                   <polygon points="31,24 41,16 41,32" fill="currentColor" />
@@ -912,7 +912,7 @@ async function sellCaughtImmediately() {
 
             <!-- WAITING: Bobbing Waiting Fish Medallion -->
             <template v-else-if="phase === 'WAITING'">
-              <div class="w-[82px] h-[82px] rounded-full bg-[#0E6D82]/85 backdrop-blur-sm border-[3.5px] border-[#A5F3FC] shadow-xl flex items-center justify-center text-white holyy-bob">
+              <div class="w-[82px] h-[82px] rounded-full bg-[#0E6D82] border-[3.5px] border-[#A5F3FC] shadow-xl flex items-center justify-center text-white holyy-bob">
                 <svg viewBox="0 0 48 48" class="w-10 h-10 opacity-95" fill="none">
                   <path d="M32 24C27 16 17 15 11 24C17 33 27 32 32 24Z" fill="currentColor" />
                   <polygon points="31,24 41,16 41,32" fill="currentColor" />
@@ -926,7 +926,7 @@ async function sellCaughtImmediately() {
 
             <!-- TIMING: Precision Green-Zone Gauge + Circular Fish Strike Button -->
             <template v-else-if="phase === 'TIMING'">
-              <div class="w-full max-w-[310px] rounded-2xl bg-[#3D220D]/90 backdrop-blur-sm border-2 border-[#F4C97A] p-2.5 shadow-xl space-y-1.5">
+              <div class="w-full max-w-[310px] rounded-2xl bg-[#3D220D]/95 border-2 border-[#F4C97A] p-2.5 shadow-xl space-y-1.5">
                 <div class="flex items-center justify-between text-[11px] font-extrabold px-1">
                   <span :class="markerInSweetSpot ? 'text-[#86EFAC]' : 'text-[#FFE5A3]'">
                     {{ markerInSweetSpot ? '🎯 ĐÚNG VÙNG XANH — BẤM NGAY!' : 'Canh vạch chạy vào vùng xanh...' }}
@@ -1005,7 +1005,7 @@ async function sellCaughtImmediately() {
     <!-- Challenge Modal (Silent only!) -->
     <div
       v-if="phase === 'CHALLENGE' && challenge"
-      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
     >
       <div class="holyy-card w-full max-w-xl p-6 space-y-5 bg-[#FFFDF8] border-2 border-[#D97706]">
         <div class="flex items-center justify-between gap-3">
@@ -1173,7 +1173,7 @@ async function sellCaughtImmediately() {
     <!-- Catch Result Modal -->
     <div
       v-if="phase === 'RESULT' && catchResult?.caught && catchResult.fish"
-      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
     >
       <div
         class="holyy-card w-full max-w-md p-6 text-center space-y-4 border-2"
