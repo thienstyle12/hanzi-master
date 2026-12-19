@@ -99,7 +99,9 @@ public final class SocialDtos {
             int minLengthCm,
             int maxLengthCm,
             boolean fitsCurrentTank,
-            boolean shinyDiscovered
+            boolean shinyDiscovered,
+            int quantity,
+            int shinyQuantity
     ) {
     }
 

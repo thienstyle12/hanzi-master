@@ -242,6 +242,20 @@ public class ProfileAndSocialService {
             throw new IllegalArgumentException("Bạn cần câu được bản ✨ Shiny của " + fishSpec.nameVi() + " trước khi thả vào bể.");
         }
 
+        if ("ITEM".equals(slotType)) {
+            int ownedCount = wantShiny ? inv.getShinyQuantity() : inv.getQuantity();
+            int targetIndex = resolvedIndex;
+            long alreadyPlaced = allSlots.stream()
+                    .filter(s -> "ITEM".equals(s.getSlotType())
+                            && s.getSlotIndex() != targetIndex
+                            && fishSpec.code().equals(s.getFishCode())
+                            && s.isShiny() == wantShiny)
+                    .count();
+            if (alreadyPlaced >= ownedCount) {
+                throw new IllegalArgumentException("Bạn chỉ có thể đặt tối đa " + ownedCount + " vật phẩm " + fishSpec.nameVi() + (wantShiny ? " ✨ Shiny" : "") + " trong bể.");
+            }
+        }
+
         // Prevent duplicate creatures across different creature slots (items are unlimited & repeatable)
         if ("CREATURE".equals(slotType)) {
             for (UserAquariumSlot s : allSlots) {
@@ -521,7 +535,9 @@ public class ProfileAndSocialService {
                         effectiveMin,
                         effectiveMax,
                         fits,
-                        inv.getShinyTotalCaught() > 0
+                        inv.getShinyTotalCaught() > 0,
+                        inv.getQuantity(),
+                        inv.getShinyQuantity()
                 ));
             }
         }

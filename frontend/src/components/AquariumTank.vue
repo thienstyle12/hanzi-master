@@ -2,6 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowUpCircle, Fish, Plus, Trash2, X } from 'lucide-vue-next'
 import FishArtwork from './FishArtwork.vue'
+import { getSpriteDefaultFacing } from '../data/fishSpriteCatalog'
+import { getFishArtSpec } from '../data/fishArtworkCatalog'
 import type { AquariumSlotItem, AquariumState, UnlockedCatchOption } from '../api/social'
 
 const props = defineProps<{
@@ -19,6 +21,16 @@ const emit = defineEmits<{
 }>()
 
 const pickerTarget = ref<{ slotType: 'CREATURE' | 'ITEM'; slotIndex: number } | null>(null)
+
+function shouldWiggle(code: string): boolean {
+  const shape = getFishArtSpec(code).shape
+  return shape !== 'crab' && shape !== 'snail'
+}
+
+function isCrawler(code: string): boolean {
+  const shape = getFishArtSpec(code).shape
+  return shape === 'crab' || shape === 'snail'
+}
 
 const sizeCode = computed<'S' | 'M' | 'L'>(() => {
   if (props.aquarium.tier === 'LARGE') return 'L'
@@ -107,16 +119,23 @@ const activePickerOptions = computed<PickerEntry[]>(() => {
           .map((s) => `${s.fishCode}:${s.shiny ? '1' : '0'}`),
       )
   const list: PickerEntry[] = []
+  const placedItemCount = (code: string, shiny: boolean) =>
+    props.aquarium.slots.filter(
+      (s) => s.slotType === 'ITEM' && s.slotIndex !== pickerTarget.value!.slotIndex &&
+        s.fishCode === code && Boolean(s.shiny) === shiny,
+    ).length
   for (const c of props.catchOptions) {
     if (c.isItem !== wantsItem) continue
     if (c.shinyDiscovered) {
       const shinyKey = `${c.code}:1`
-      if (!placedCreatureKeys.has(shinyKey)) {
+      const hasShinyAvailable = !wantsItem || placedItemCount(c.code, true) < c.shinyQuantity
+      if (!placedCreatureKeys.has(shinyKey) && hasShinyAvailable) {
         list.push({ ...c, key: shinyKey, isShiny: true })
       }
     }
     const normalKey = `${c.code}:0`
-    if (!placedCreatureKeys.has(normalKey)) {
+    const hasNormalAvailable = !wantsItem || placedItemCount(c.code, false) < c.quantity
+    if (!placedCreatureKeys.has(normalKey) && hasNormalAvailable) {
       list.push({ ...c, key: normalKey, isShiny: false })
     }
   }
@@ -140,7 +159,13 @@ function creatureArtSize(lengthCm: number): number {
 }
 
 interface SwimPhysics {
+  crawler: boolean
   x: number
+  y: number
+  targetX: number
+  targetY: number
+  nextDecisionAt: number
+  pauseUntil: number
   baseY: number
   dir: 1 | -1
   speedPx: number
@@ -155,6 +180,7 @@ interface SwimRenderState {
   y: number
   dir: 1 | -1
   tiltDeg: number
+  rotationDeg: number
 }
 
 const swimStates = ref<Record<number, SwimRenderState>>({})
@@ -180,15 +206,25 @@ function rebuildSwimPhysics(preservePosition = false) {
     const baseY = Math.round(minY + waterTopMargin * 0.2 + band * laneRatios[idx % laneRatios.length]!)
 
     const prev = preservePosition ? swimPhysicsMap.get(idx) : undefined
-    const dir: 1 | -1 = prev ? prev.dir : idx % 2 === 0 ? 1 : -1
+    const crawler = isCrawler(slot.fishCode)
+    const dir: 1 | -1 = prev ? prev.dir : Math.random() < 0.5 ? 1 : -1
     const span = Math.max(12, maxX - minX)
     const initialX = prev
       ? Math.max(minX, Math.min(maxX, prev.x))
-      : minX + span * (dir === 1 ? 0.12 + idx * 0.18 : 0.75 - idx * 0.15)
-    const speedPx = Math.max(24, Math.min(62, 34 + (slot.fishCode.length % 5) * 4 + idx * 5))
+      : minX + span * (0.15 + Math.random() * 0.7)
+    const initialY = prev?.y ?? minY + Math.random() * band
+    const targetX = prev?.targetX ?? minX + Math.random() * span
+    const targetY = prev?.targetY ?? minY + Math.random() * band
+    const speedPx = 22 + Math.random() * 24
 
     swimPhysicsMap.set(idx, {
+      crawler,
       x: Math.max(minX, Math.min(maxX, initialX)),
+      y: Math.max(minY, Math.min(maxY, initialY)),
+      targetX,
+      targetY,
+      nextDecisionAt: prev?.nextDecisionAt ?? performance.now() + 1500 + Math.random() * 3000,
+      pauseUntil: prev?.pauseUntil ?? 0,
       baseY: Math.max(minY, Math.min(maxY, baseY)),
       dir,
       speedPx,
@@ -201,9 +237,10 @@ function rebuildSwimPhysics(preservePosition = false) {
     const phys = swimPhysicsMap.get(idx)!
     swimStates.value[idx] = {
       x: phys.x,
-      y: phys.baseY,
+      y: phys.y,
       dir: phys.dir,
       tiltDeg: 0,
+      rotationDeg: 0,
     }
   })
 
@@ -234,16 +271,49 @@ function startSwimLoop() {
       const minY = -Math.round(svgSize * 0.14)
       const maxY = Math.max(minY, tankInnerH.value - sandFloorHeight - Math.round(svgSize * 0.78))
 
-      phys.x += phys.dir * phys.speedPx * dt
-      if (phys.x >= maxX) {
-        phys.x = maxX
-        phys.dir = -1
-      } else if (phys.x <= minX) {
-        phys.x = minX
-        phys.dir = 1
+      if (phys.crawler) {
+        phys.targetY = maxY
+        const dx = phys.targetX - phys.x
+        const distance = Math.abs(dx)
+        if (now >= phys.nextDecisionAt && distance < 6) {
+          phys.pauseUntil = now + 650 + Math.random() * 1500
+          phys.nextDecisionAt = phys.pauseUntil + 1000 + Math.random() * 2400
+          phys.targetX = minX + Math.random() * Math.max(1, maxX - minX)
+        }
+        if (now >= phys.pauseUntil && distance > 1) {
+          phys.x += Math.sign(dx) * Math.min(distance, (10 + (idx % 3) * 3) * dt)
+          phys.dir = dx > 0 ? 1 : -1
+        }
+        nextRender[idx] = {
+          x: Number(phys.x.toFixed(1)),
+          y: Number((maxY + Math.sin(tSec * 1.8 + phys.wavePhase) * 0.5).toFixed(1)),
+          dir: phys.dir,
+          tiltDeg: 0,
+          rotationDeg: 0,
+        }
+        continue
       }
 
-      const rawY = phys.baseY + Math.sin(tSec * phys.waveSpeed + phys.wavePhase) * phys.waveAmp
+      phys.targetX = Math.max(minX, Math.min(maxX, phys.targetX))
+      phys.targetY = Math.max(minY, Math.min(maxY, phys.targetY))
+      const dx = phys.targetX - phys.x
+      const dy = phys.targetY - phys.y
+      const distance = Math.hypot(dx, dy)
+      if (now >= phys.nextDecisionAt && distance < 8) {
+        phys.pauseUntil = now + 500 + Math.random() * 1800
+        phys.nextDecisionAt = phys.pauseUntil + 1200 + Math.random() * 3200
+        phys.targetX = minX + Math.random() * Math.max(1, maxX - minX)
+        phys.targetY = minY + Math.random() * Math.max(1, maxY - minY)
+      }
+      const moving = now >= phys.pauseUntil && distance > 1
+      if (moving) {
+        const step = Math.min(distance, phys.speedPx * dt)
+        phys.x += (dx / distance) * step
+        phys.y += (dy / distance) * step
+        if (Math.abs(dx) > 1) phys.dir = dx > 0 ? 1 : -1
+      }
+
+      const rawY = phys.y + Math.sin(tSec * phys.waveSpeed + phys.wavePhase) * phys.waveAmp * 0.4
       const clampedY = Math.max(minY, Math.min(maxY, rawY))
       const tiltDeg = Number((Math.cos(tSec * phys.waveSpeed + phys.wavePhase) * 3.5).toFixed(2))
 
@@ -252,6 +322,7 @@ function startSwimLoop() {
         y: Number(clampedY.toFixed(1)),
         dir: phys.dir,
         tiltDeg,
+        rotationDeg: 0,
       }
     }
     swimStates.value = nextRender
@@ -261,7 +332,7 @@ function startSwimLoop() {
 }
 
 function getSwimRender(idx: number): SwimRenderState {
-  return swimStates.value[idx] ?? { x: 12, y: 20, dir: 1, tiltDeg: 0 }
+  return swimStates.value[idx] ?? { x: 12, y: 20, dir: 1, tiltDeg: 0, rotationDeg: 0 }
 }
 
 onMounted(async () => {
@@ -592,10 +663,15 @@ function chooseOption(fishCode: string | null, shiny = false) {
             >
               <div
                 style="transition: transform 0.32s ease"
-                :style="{ transform: `scaleX(${getSwimRender(idx).dir})` }"
+                :style="{ transform: `scaleX(${getSwimRender(idx).dir * getSpriteDefaultFacing(slot.fishCode)})` }"
               >
-                <div :style="{ transform: `rotate(${getSwimRender(idx).tiltDeg}deg)` }">
-                  <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="creatureArtSize(slot.lengthCm)" />
+                <div :style="{ transform: `rotate(${getSwimRender(idx).rotationDeg + getSwimRender(idx).tiltDeg}deg)` }">
+                  <div
+                    :class="{ 'aq-fish-waggle': shouldWiggle(slot.fishCode) }"
+                    :style="{ animationDelay: `${(idx % 4) * -0.17}s` }"
+                  >
+                    <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="creatureArtSize(slot.lengthCm)" />
+                  </div>
                 </div>
               </div>
               <div
@@ -847,6 +923,17 @@ function chooseOption(fishCode: string | null, shiny = false) {
 </template>
 
 <style scoped>
+@keyframes aq-fish-waggle {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  25% { transform: rotate(-1.7deg) scaleX(0.985); }
+  75% { transform: rotate(1.7deg) scaleX(1.015); }
+}
+
+.aq-fish-waggle {
+  transform-origin: 18% 50%;
+  animation: aq-fish-waggle 0.72s ease-in-out infinite;
+}
+
 @keyframes holyy-kelp-sway {
   0%,
   100% {

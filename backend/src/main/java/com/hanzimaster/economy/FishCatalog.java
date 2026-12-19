@@ -335,21 +335,9 @@ public final class FishCatalog {
                 minCm = 15;
                 maxCm = 55;
             }
-            case COMMON -> {
+            case COMMON, RARE, SUPER_RARE, MYTHIC -> {
                 minCm = 25;
-                maxCm = 120;
-            }
-            case RARE -> {
-                minCm = 60;
-                maxCm = 240;
-            }
-            case SUPER_RARE -> {
-                minCm = 140;
-                maxCm = 380;
-            }
-            case MYTHIC -> {
-                minCm = 260;
-                maxCm = 495;
+                maxCm = 360;
             }
             default -> {
                 minCm = 20;

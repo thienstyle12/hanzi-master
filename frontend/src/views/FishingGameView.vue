@@ -16,6 +16,7 @@ import { useMusicStore } from '../stores/music'
 import { usePlacementStore } from '../stores/placement'
 import FishArtwork from '../components/FishArtwork.vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
+import { getSpriteDefaultFacing } from '../data/fishSpriteCatalog'
 
 type Phase = 'IDLE' | 'CASTING' | 'WAITING' | 'TIMING' | 'LOADING_CHALLENGE' | 'CHALLENGE' | 'RESULT'
 type BottomTab = 'shop' | 'basket' | 'codex'
@@ -1087,7 +1088,7 @@ async function sellCaughtImmediately() {
             >
               <div
                 :style="{
-                  transform: `${fish.direction === 'rtl' ? 'scaleX(-1) ' : ''}rotate(${fish.tiltDeg}deg)`,
+                  transform: `scaleX(${(fish.direction === 'ltr' ? 1 : -1) * getSpriteDefaultFacing(fish.code)}) rotate(${fish.tiltDeg}deg)`,
                 }"
               >
                 <FishArtwork :code="fish.code" :size="fish.size" />

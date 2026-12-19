@@ -63,6 +63,8 @@ export interface UnlockedCatchOption {
   maxLengthCm: number
   fitsCurrentTank: boolean
   shinyDiscovered?: boolean
+  quantity: number
+  shinyQuantity: number
 }
 
 export interface PublicUserHeader {

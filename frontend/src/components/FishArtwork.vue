@@ -5,6 +5,7 @@ let svgUidSeq = 0
 <script setup lang="ts">
 import { computed } from 'vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
+import { getFishSpriteUrl } from '../data/fishSpriteCatalog'
 
 const props = withDefaults(
   defineProps<{
@@ -23,11 +24,36 @@ const props = withDefaults(
 const instanceUid = ++svgUidSeq
 const shinySpec = computed(() => (props.shiny ? getShinyArtSpec(props.code) : null))
 const spec = computed(() => shinySpec.value ?? getFishArtSpec(props.code))
+const spriteUrl = computed(() => getFishSpriteUrl(props.code))
 const uid = computed(() => `fa-${instanceUid}-${props.code.replace(/[^a-zA-Z0-9_-]/g, '')}`)
+
+const spriteStyle = computed(() => {
+  if (props.locked) {
+    return { filter: 'brightness(0) saturate(0) opacity(0.2)' }
+  }
+  if (props.shiny) {
+    return {
+      filter: 'hue-rotate(28deg) saturate(1.28) brightness(1.08) drop-shadow(0 0 6px rgba(253, 224, 71, 0.72))',
+    }
+  }
+  return undefined
+})
 </script>
 
 <template>
+  <img
+    v-if="spriteUrl"
+    :src="spriteUrl"
+    :alt="props.code"
+    :width="props.size"
+    :height="props.size"
+    draggable="false"
+    decoding="async"
+    class="select-none shrink-0 object-contain transition-transform duration-300 pointer-events-none"
+    :style="spriteStyle"
+  />
   <svg
+    v-else
     :width="props.size"
     :height="props.size"
     viewBox="0 0 120 120"
