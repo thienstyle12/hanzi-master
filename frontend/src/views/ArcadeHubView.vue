@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import archeryBg from '../assets/minigames/holyy-archery-bg.webp'
 import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
@@ -25,6 +25,7 @@ const showSkinModal = ref(false)
 const skinsCatalog = ref<SkinItem[]>([])
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
+let toastTimer: number | null = null
 
 const wheelSpunToday = computed(() => Boolean(economyStore.summary?.luckyWheel?.spunToday))
 
@@ -54,6 +55,10 @@ const weeklyCheckin = computed(() => economyStore.summary?.weeklyCheckin ?? null
 
 onMounted(async () => {
   await economyStore.loadSummary()
+})
+
+onBeforeUnmount(() => {
+  if (toastTimer !== null) window.clearTimeout(toastTimer)
 })
 
 async function openSkinRoulette() {
@@ -139,9 +144,11 @@ function progressPercent(quest: DailyQuestItem): number {
 function showToast(msg: string, type: 'success' | 'error' = 'success') {
   toastMessage.value = msg
   toastType.value = type
-  window.setTimeout(() => {
-    if (toastMessage.value === msg) toastMessage.value = null
-  }, 3500)
+  if (toastTimer !== null) window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    toastMessage.value = null
+    toastTimer = null
+  }, 5000)
 }
 
 async function handleClaim(quest: DailyQuestItem) {
@@ -191,18 +198,22 @@ async function handleWeeklyCheckin() {
 
 <template>
   <div class="space-y-7 pb-10">
-    <!-- Toast -->
-    <div
-      v-if="toastMessage"
-      class="fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-2xl shadow-xl font-bold text-sm border transition-all"
-      :class="
-        toastType === 'success'
-          ? 'bg-[#FFF9E2] border-[#D99B07] text-[#7A4B00]'
-          : 'bg-[#FFF0EE] border-[#D74B28] text-[#8F240D]'
-      "
-    >
-      {{ toastMessage }}
-    </div>
+    <!-- Keep reward notices above app overlays and route stacking contexts. -->
+    <Teleport to="body">
+      <div
+        v-if="toastMessage"
+        role="status"
+        aria-live="polite"
+        class="fixed bottom-5 right-5 z-[100] max-w-[calc(100vw-2.5rem)] rounded-2xl border px-5 py-3.5 text-sm font-bold shadow-2xl"
+        :class="
+          toastType === 'success'
+            ? 'bg-[#18392B] border-[#74C69A] text-white'
+            : 'bg-[#4A211D] border-[#E7846E] text-white'
+        "
+      >
+        {{ toastMessage }}
+      </div>
+    </Teleport>
 
     <!-- Hero -->
     <section class="holyy-hero p-6 sm:p-8">
