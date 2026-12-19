@@ -1823,6 +1823,23 @@ html.dark .xmas-header {
   display: none !important;
 }
 
+/* In the profile dialog, keep snow only along the large outer card's top edge. */
+.no-snow-cap .profile-modal-snow-card.profile-modal-snow-card::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, #fff 0%, #f7fbfc 66%, rgba(225, 237, 239, 0.82) 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 48%, 96% 58%, 92% 42%, 88% 68%, 84% 49%, 80% 64%, 76% 45%, 72% 70%, 68% 52%, 64% 61%, 60% 43%, 56% 68%, 52% 50%, 48% 66%, 44% 44%, 40% 63%, 36% 51%, 32% 70%, 28% 48%, 24% 61%, 20% 43%, 16% 65%, 12% 49%, 8% 68%, 4% 52%, 0 63%);
+  filter: drop-shadow(0 2px 2px rgba(31, 45, 47, 0.32));
+}
+
 /* Toasts must stay viewport-centered even though the global snow style
    positions rounded cards relatively. */
 .holyy-toast {

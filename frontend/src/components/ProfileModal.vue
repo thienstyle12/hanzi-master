@@ -12,7 +12,6 @@ import {
 } from 'lucide-vue-next'
 import AquariumTank from './AquariumTank.vue'
 import SkinRouletteModal from './SkinRouletteModal.vue'
-import SnowfallOverlay from './SnowfallOverlay.vue'
 import UserAvatar from './UserAvatar.vue'
 import {
   socialApi,
@@ -241,11 +240,6 @@ async function handleMoveAquariumItem(payload: {
         @click.self="profileModal.close()"
       >
         <div class="relative w-full max-w-4xl max-h-[90vh]">
-          <!-- Diagonal white snowfall inside Profile Modal -->
-          <div class="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true">
-            <SnowfallOverlay />
-          </div>
-
           <button
             type="button"
             @click="profileModal.close()"
@@ -256,7 +250,7 @@ async function handleMoveAquariumItem(payload: {
           </button>
 
           <div
-            class="relative z-10 max-h-[90vh] overflow-y-auto hide-scrollbar rounded-[32px] border-2 border-white/75 dark:border-[#8AB2C2]/35 bg-gradient-to-b from-[#F4F9F8] via-[#EEF4F2] to-[#E5EEEB] dark:from-[#16272B] dark:via-[#142226] dark:to-[#101B1E] p-5 sm:p-7 shadow-[0_28px_80px_rgba(12,26,30,0.5)] space-y-5"
+            class="profile-modal-snow-card relative z-10 max-h-[90vh] overflow-y-auto hide-scrollbar rounded-[32px] border-2 border-white/75 dark:border-[#8AB2C2]/35 bg-gradient-to-b from-[#F4F9F8] via-[#EEF4F2] to-[#E5EEEB] dark:from-[#16272B] dark:via-[#142226] dark:to-[#101B1E] p-5 sm:p-7 shadow-[0_28px_80px_rgba(12,26,30,0.5)] space-y-5"
           >
 
           <!-- Inner Toast -->
