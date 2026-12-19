@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <defs>
+    <linearGradient id="night" x1="40" y1="70" x2="1120" y2="850" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#12352c"/>
+      <stop offset=".48" stop-color="#211d1a"/>
+      <stop offset="1" stop-color="#4b201d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(500 0 0 390 600 430)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#191b18" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#191b18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#416b4d"/>
+      <stop offset="1" stop-color="#102c24"/>
+    </linearGradient>
+    <linearGradient id="redPine" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#8b3e30"/>
+      <stop offset="1" stop-color="#3c211c"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+    <g id="flake" stroke="#fff2d7" stroke-opacity=".58" stroke-width="2" stroke-linecap="round">
+      <path d="M0-12V12M-10-6 10 6M10-6-10 6"/>
+      <path d="m0-12-3 3m3-3 3 3M0 12l-3-3m3 3 3-3M-10-6l4 0m-4 0 2 4M10-6l-4 0m4 0-2 4"/>
+    </g>
+    <g id="pineBranch" fill="url(#pine)" stroke="#71916b" stroke-opacity=".26" stroke-width="1">
+      <path d="M0 14C110 6 206 24 330 10c-31 20-58 24-85 22 30 5 51 17 66 30-42-7-67-18-91-19 24 13 39 29 45 45-42-18-65-35-91-43 19 17 28 34 28 49-35-22-57-46-80-60 10 21 13 39 8 54-23-28-40-53-59-72C58 37 35 49 0 52c18-16 35-27 56-34C34 19 16 18 0 14Z"/>
+      <path d="M48 31c80-9 150-7 249-17" fill="none" stroke="#a6b887" stroke-opacity=".45" stroke-width="2"/>
+    </g>
+    <g id="bulb">
+      <path d="M0-8v9" stroke="#d8c69a" stroke-width="2"/>
+      <ellipse cy="6" rx="5" ry="7" fill="#ffd980" opacity=".3" filter="url(#soft)"/>
+      <ellipse cy="5" rx="3.3" ry="4.5" fill="#ffe7a4"/>
+    </g>
+  </defs>
+  <rect width="1200" height="900" fill="url(#night)"/>
+  <rect width="1200" height="900" fill="url(#glow)"/>
+  <path d="M0 47C192 62 327 8 505 35s332 30 695-2" stroke="#d7c49a" stroke-opacity=".65" stroke-width="2"/>
+  <path d="M0 51C192 66 327 12 505 39s332 30 695-2" stroke="#d7c49a" stroke-opacity=".22" stroke-width="7" filter="url(#soft)"/>
+  <use href="#bulb" x="85" y="48"/><use href="#bulb" x="205" y="48"/><use href="#bulb" x="327" y="44"/><use href="#bulb" x="447" y="39"/><use href="#bulb" x="565" y="39"/><use href="#bulb" x="686" y="39"/><use href="#bulb" x="806" y="41"/><use href="#bulb" x="930" y="39"/><use href="#bulb" x="1050" y="40"/><use href="#bulb" x="1140" y="38"/>
+  <use href="#pineBranch" x="-10" y="4" transform="rotate(3 -10 4) scale(1.2)"/>
+  <use href="#pineBranch" x="834" y="8" transform="rotate(178 834 8) scale(1.2)"/>
+  <g stroke="#e9ca85" stroke-opacity=".75" stroke-width="3">
+    <path d="M93 53v75m0 0c-19 0-22 13 0 22 22-9 19-22 0-22Z" fill="#a53c32"/>
+    <path d="M1101 43v95m0 0c-21 0-23 15 0 25 23-10 21-25 0-25Z" fill="#426b70"/>
+    <path d="M1058 42v56m0 0c-15 0-17 11 0 18 17-7 15-18 0-18Z" fill="#bd8d37"/>
+  </g>
+  <path d="M0 812c71-35 120-77 165-151 24 85 53 129 108 192-58-16-102-11-153 28H0Zm1200-25c-69-28-122-73-166-144-18 83-52 141-111 211 62-17 113-8 169 46h108Z" fill="url(#redPine)"/>
+  <path d="M0 856c83-56 144-113 193-196 17 89 53 163 111 240-57-22-108-20-165 0H0Zm1200-34c-85-47-148-108-195-191-22 87-59 159-123 231 65-17 115-10 168 38h150Z" fill="url(#pine)"/>
+  <g fill="#e7bd63" opacity=".8">
+    <circle cx="57" cy="809" r="5"/><circle cx="82" cy="835" r="4"/><circle cx="1124" cy="810" r="5"/><circle cx="1093" cy="842" r="4"/><circle cx="1148" cy="868" r="3"/>
+  </g>
+  <g stroke="#f4dfb4" stroke-width="5" stroke-linejoin="round">
+    <path d="M36 792h66v67H36z" fill="#a9352d"/><path d="M36 812h66M69 792v67"/>
+    <path d="M1096 784h67v72h-67z" fill="#a9352d"/><path d="M1096 805h67m-33-21v72"/>
+  </g>
+  <path d="M1062 842c-18 13-18 32 0 38 18-6 18-25 0-38Zm0 0v56m-1-26-15-8m17 19 14-8" stroke="#f1d7ab" stroke-width="6" stroke-linecap="round"/>
+  <use href="#flake" x="30" y="226"/><use href="#flake" x="1168" y="206"/><use href="#flake" x="33" y="611"/><use href="#flake" x="1161" y="592"/><use href="#flake" x="152" y="871"/><use href="#flake" x="1037" y="878"/>
+  <g fill="#fff2da" opacity=".62"><circle cx="55" cy="358" r="3"/><circle cx="1138" cy="356" r="3"/><circle cx="86" cy="719" r="2"/><circle cx="1120" cy="690" r="2"/><circle cx="318" cy="74" r="2"/><circle cx="905" cy="73" r="2"/></g>
+  <rect width="1200" height="900" fill="#151816" opacity=".12"/>
+</svg>

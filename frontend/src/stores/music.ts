@@ -69,6 +69,7 @@ export const useMusicStore = defineStore('music', () => {
 
   let audio: HTMLAudioElement | null = null
   let fadeTimer: number | null = null
+  let playbackRequest = 0
 
   function ensureAudio(): HTMLAudioElement | null {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null
@@ -123,7 +124,9 @@ export const useMusicStore = defineStore('music', () => {
       const el = ensureAudio()
       if (!el) return
       if (el.getAttribute('src') !== currentTrack.value.url) {
+        el.pause()
         el.src = currentTrack.value.url
+        el.load()
       }
       persistEnabled(true)
       const targetVol = volume.value > 0 ? volume.value : 0
@@ -137,13 +140,14 @@ export const useMusicStore = defineStore('music', () => {
         el.volume = targetVol
         return
       }
+      const request = ++playbackRequest
       playing.value = true
       const p = el.play()
       if (p && typeof p.then === 'function') {
         p.then(() => {
-          if (playing.value) fadeTo(targetVol, 650)
+          if (request === playbackRequest && playing.value) fadeTo(targetVol, 650)
         }).catch(() => {
-          playing.value = false
+          if (request === playbackRequest) playing.value = false
         })
       } else {
         fadeTo(targetVol, 650)
@@ -154,11 +158,12 @@ export const useMusicStore = defineStore('music', () => {
   }
 
   function stopMusic() {
+    const request = ++playbackRequest
     playing.value = false
     if (!audio) return
     const el = audio
     fadeTo(0, 280, () => {
-      if (!playing.value) el.pause()
+      if (request === playbackRequest && !playing.value) el.pause()
     })
   }
 
@@ -177,20 +182,25 @@ export const useMusicStore = defineStore('music', () => {
 
   function selectTrack(trackId: MusicTrack['id']) {
     if (currentTrackId.value === trackId && audio) return
+    const wasAudible = enabled.value && volume.value > 0
+    playbackRequest += 1
+    clearFade()
+    playing.value = false
+    const el = ensureAudio()
+    if (el) {
+      el.pause()
+      el.volume = 0
+    }
     currentTrackId.value = trackId
     try {
       localStorage.setItem(MUSIC_TRACK_KEY, trackId)
     } catch {
       // ignore
     }
-    const el = ensureAudio()
     if (!el) return
-    const wasAudible = enabled.value && volume.value > 0
-    el.pause()
     el.src = currentTrack.value.url
-    el.currentTime = 0
+    el.load()
     if (wasAudible) {
-      playing.value = false
       startMusic()
     }
   }
@@ -218,10 +228,7 @@ export const useMusicStore = defineStore('music', () => {
     }
     persistEnabled(true)
     if (el && el.paused) {
-      playing.value = true
-      void el.play().catch(() => {
-        playing.value = false
-      })
+      startMusic()
     }
   }
 

@@ -6,6 +6,7 @@ import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
 import fishingBg from '../assets/minigames/holyy-fishing-bg.webp'
 import skinCaseBg from '../assets/minigames/holyy-skin-thumb.jpg'
 import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
+import dailyQuestBackground from '../assets/daily-quests-winter-bg.svg'
 import FoxLogo from '../components/FoxLogo.vue'
 import LuckyWheelCard from '../components/LuckyWheelCard.vue'
 import SkinRouletteModal from '../components/SkinRouletteModal.vue'
@@ -450,12 +451,15 @@ async function handleWeeklyCheckin() {
     </section>
 
     <!-- Upgraded Gamified Daily Quests Board -->
-    <section class="no-snow-cap rounded-[28px] border-2 border-[#E2CCA9] bg-gradient-to-b from-[#FCF6EA] to-[#F7EEDC] p-5 sm:p-7 shadow-[0_8px_24px_rgba(120,82,36,0.08)] space-y-6">
+    <section
+      class="no-snow-cap daily-quest-board relative overflow-hidden rounded-[28px] border-2 border-[#C9B78F] p-5 sm:p-7 shadow-[0_12px_32px_rgba(12,20,16,0.4)] space-y-6"
+      :style="{ backgroundImage: `url(${dailyQuestBackground})`, backgroundPosition: 'center', backgroundSize: 'cover' }"
+    >
       <!-- Top Daily Progress & 4 Interactive Chests -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         <div class="lg:col-span-5 flex items-start gap-3.5">
           <!-- Custom Checklist Scroll SVG Icon -->
-          <div class="w-14 h-14 shrink-0 rounded-2xl bg-[#FFFDF8] border border-[#E2CCA9] shadow-2xs flex items-center justify-center">
+          <div class="w-14 h-14 shrink-0 rounded-2xl bg-[#2D2A23]/90 border border-[#D4C29B] shadow-2xs flex items-center justify-center">
             <svg viewBox="0 0 48 48" class="w-10 h-10" fill="none">
               <rect x="10" y="7" width="26" height="34" rx="4" fill="#FDE6B8" stroke="#9A6838" stroke-width="2" />
               <path d="M16 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2" fill="#E8BA6B" stroke="#9A6838" stroke-width="2" />
@@ -470,30 +474,30 @@ async function handleWeeklyCheckin() {
 
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl sm:text-2xl font-black text-[#2A1C12]">Nhiệm vụ hằng ngày</h2>
+              <h2 class="text-xl sm:text-2xl font-black text-[#FFF5E2] drop-shadow-md">Nhiệm vụ hằng ngày</h2>
               <button
                 type="button"
-                class="rounded-full bg-[#FFFDF8] border border-[#DFC9A6] px-2.5 py-0.5 text-[11px] font-bold text-[#7A5B3E] hover:bg-[#FFF3DC] dark:text-[#F5DFC4] dark:hover:bg-[#332720] transition"
+                class="rounded-full bg-[#29231E]/90 border border-[#BDA77F] px-2.5 py-0.5 text-[11px] font-bold text-[#F3E2C4] hover:bg-[#45352A] transition"
                 :disabled="economyStore.loading"
                 @click="economyStore.loadSummary()"
               >
                 {{ economyStore.loading ? 'Đang cập nhật...' : '↻ Làm mới' }}
               </button>
             </div>
-            <p class="text-xs sm:text-sm text-[#6E5540] leading-relaxed">
+            <p class="text-xs sm:text-sm text-[#E6D7BD] leading-relaxed drop-shadow-sm">
               Hoàn thành nhiệm vụ nhận thêm Xu &amp; mở Rương Báu mỗi ngày.
             </p>
           </div>
         </div>
 
         <div class="lg:col-span-7 space-y-3">
-          <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-[#4D3422] dark:text-[#F5EDE3]">
-            <span>Tiến độ ngày: <strong class="text-[#B45309] dark:text-[#FBBF24]">{{ completedQuestCount }} / {{ totalQuestCount }}</strong> nhiệm vụ</span>
-            <span class="text-[#8A6748] dark:text-[#E5C9A2]">{{ dailyProgressPercent }}%</span>
+          <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-[#FFF4DE] drop-shadow-sm">
+            <span>Tiến độ ngày: <strong class="text-[#FFD46B]">{{ completedQuestCount }} / {{ totalQuestCount }}</strong> nhiệm vụ</span>
+            <span class="text-[#F3DDB7]">{{ dailyProgressPercent }}%</span>
           </div>
 
           <!-- Glossy 3D Progress Track -->
-          <div class="w-full h-4 rounded-full bg-[#E8DAC2] border border-[#D4C0A0] p-0.5 shadow-inner overflow-hidden">
+          <div class="w-full h-4 rounded-full bg-[#211C18]/90 border border-[#A99774] p-0.5 shadow-inner overflow-hidden">
             <div
               class="h-full rounded-full bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#EA580C] shadow-[inset_0_2px_2px_rgba(255,255,255,0.45)] transition-all duration-500"
               :style="{ width: `${dailyProgressPercent}%` }"
@@ -511,10 +515,10 @@ async function handleWeeklyCheckin() {
               class="rounded-2xl border p-2.5 text-center transition-all flex flex-col items-center gap-0.5"
               :class="
                 ms.claimed
-                  ? 'bg-[#EAF8EF] border-[#9CD9B4] text-[#176847] dark:bg-[#162920] dark:border-[#34D399]/50 dark:text-[#A7F3D0]'
+                  ? 'bg-[#193B2C]/95 border-[#5EB883] text-[#D2F5D8]'
                   : ms.claimable
-                    ? 'bg-gradient-to-b from-[#FFF7D6] to-[#FDE68A] border-[#EAB308] text-[#7A4B00] shadow-md hover:-translate-y-0.5 cursor-pointer ring-2 ring-[#FACC15]/50 dark:text-[#FFE58F] dark:border-[#F59E0B]'
-                    : 'bg-[#FFFDF8]/80 border-[#E2CCA9] text-[#7D6550] opacity-80 cursor-default dark:bg-[#2A211C] dark:border-[#4D3C31] dark:text-[#DFD2C3] dark:opacity-100'
+                    ? 'bg-gradient-to-b from-[#795A27]/95 to-[#4D371D]/95 border-[#E9BA4E] text-[#FFF0BE] shadow-md hover:-translate-y-0.5 cursor-pointer ring-2 ring-[#FACC15]/35'
+                    : 'bg-[#211D1A]/90 border-[#6E5C43] text-[#E0D1B5] opacity-95 cursor-default'
               "
             >
               <span class="text-[11px] font-bold">{{ ms.requiredQuests }} nhiệm vụ</span>
@@ -535,12 +539,12 @@ async function handleWeeklyCheckin() {
       <!-- 7-Day Weekly Check-in Strip -->
       <div
         v-if="weeklyCheckin"
-        class="rounded-2xl border border-[#DFC9A6] bg-[#FFFBF2] p-4 shadow-[0_3px_0_#E6D3B3] ring-1 ring-inset ring-[#F6EAD6]"
+        class="rounded-2xl border border-[#C5B28E] bg-[#211D1A]/90 p-4 shadow-[0_3px_0_rgba(12,14,12,.65)] ring-1 ring-inset ring-white/10"
       >
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div class="shrink-0">
-            <h3 class="text-sm sm:text-base font-black text-[#2A1C12]">Chuỗi điểm danh tuần</h3>
-            <p class="text-xs text-[#7D6550]">(Nhận quà mỗi ngày · Ngày thứ {{ weeklyCheckin.currentDay }}/7)</p>
+            <h3 class="text-sm sm:text-base font-black text-[#FFF4DE]">Chuỗi điểm danh tuần</h3>
+            <p class="text-xs text-[#D9C8A9]">(Nhận quà mỗi ngày · Ngày thứ {{ weeklyCheckin.currentDay }}/7)</p>
           </div>
 
           <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 flex-1">
@@ -550,10 +554,10 @@ async function handleWeeklyCheckin() {
               class="relative rounded-xl border px-2 py-2 text-center transition-all"
               :class="
                 d.claimed
-                  ? 'bg-[#EEF9F1] border-[#9CD9B4] text-[#176847] dark:border-[#34D399]/40 dark:text-[#A7F3D0]'
+                  ? 'bg-[#193B2C]/90 border-[#4A9C6B] text-[#D2F5D8]'
                   : d.isToday
-                    ? 'bg-gradient-to-b from-[#FFF9E2] to-[#FCEBB6] border-2 border-[#D99B07] text-[#7A4B00] shadow-xs dark:border-[#F59E0B] dark:text-[#FFE58F]'
-                    : 'bg-[#FAF5EB] border-[#E5D5BA] text-[#5C4B41] dark:bg-[#2A211C] dark:border-[#4A3A30] dark:text-[#DFD2C3]'
+                    ? 'bg-gradient-to-b from-[#735426]/95 to-[#49341F]/95 border-2 border-[#D99B07] text-[#FFF0BE] shadow-xs'
+                    : 'bg-[#30271F]/90 border-[#66543F] text-[#E7D7BA]'
               "
             >
               <div class="text-[11px] font-bold opacity-85">Ngày {{ d.day }}</div>
@@ -598,13 +602,13 @@ async function handleWeeklyCheckin() {
         <div
           v-for="quest in visibleQuests"
           :key="quest.questCode"
-          class="rounded-2xl border border-[#DFC9A6] bg-[#FFFDF8] p-4 shadow-[0_3px_0_#E6D3B3] ring-1 ring-inset ring-[#F6EAD6] flex flex-col justify-between gap-3.5 transition-transform hover:-translate-y-0.5"
+          class="rounded-2xl border border-[#BBA984] bg-[#241F1C]/95 p-4 shadow-[0_3px_0_rgba(10,12,10,.72)] ring-1 ring-inset ring-white/10 flex flex-col justify-between gap-3.5 transition-transform hover:-translate-y-0.5"
         >
           <div class="space-y-2.5">
             <div class="flex items-start justify-between gap-2.5">
               <div class="flex items-start gap-3">
                 <!-- Illustrated Quest Icon -->
-                <div class="w-12 h-12 rounded-xl bg-[#FFF6E5] border border-[#EBD6B2] flex items-center justify-center shrink-0">
+                <div class="w-12 h-12 rounded-xl bg-[#352A20] border border-[#A78A61] flex items-center justify-center shrink-0">
                   <!-- Calendar + Cute Paw -->
                   <svg v-if="quest.questCode === 'DAILY_LOGIN'" viewBox="0 0 40 40" class="w-8 h-8" fill="none">
                     <rect x="6" y="8" width="28" height="26" rx="4" fill="#FFFDF8" stroke="#9A6838" stroke-width="2" />
@@ -652,7 +656,7 @@ async function handleWeeklyCheckin() {
                 </div>
 
                 <div>
-                  <h3 class="font-black text-[#2A1C12] text-[15px] leading-snug">{{ quest.titleVi }}</h3>
+                  <h3 class="font-black text-[#FFF4DF] text-[15px] leading-snug">{{ quest.titleVi }}</h3>
                   <span
                     class="mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-extrabold"
                     :class="questTagClass(quest.questCode)"
@@ -662,23 +666,23 @@ async function handleWeeklyCheckin() {
                 </div>
               </div>
 
-              <span class="shrink-0 rounded-full border border-[#E7C673] bg-[#FFF3CD] px-2.5 py-1 text-[11px] font-black text-[#8F5300]">
+              <span class="shrink-0 rounded-full border border-[#D8B65C] bg-[#59431E] px-2.5 py-1 text-[11px] font-black text-[#FFE5A3]">
                 +{{ quest.rewardCoins }} Xu{{ quest.rewardBait && quest.rewardBait > 0 ? ` · +${quest.rewardBait} Mồi` : '' }}
               </span>
             </div>
 
-            <p class="text-xs text-[#6B5A4E] leading-relaxed">
+            <p class="text-xs text-[#DDCFB8] leading-relaxed">
               {{ quest.descriptionVi }}
             </p>
           </div>
 
           <div class="pt-1 flex items-end justify-between gap-3">
             <div class="flex-1 space-y-1.5">
-              <div class="flex items-center justify-between text-[11px] font-extrabold text-[#5C4B41]">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-[#EEE0C7]">
                 <span>Tiến độ: {{ quest.progress }} / {{ quest.target }}</span>
-                <span class="text-[#8A6748] dark:text-[#E5C9A2]">({{ progressPercent(quest) }}%)</span>
+                <span class="text-[#D8C39E]">({{ progressPercent(quest) }}%)</span>
               </div>
-              <div class="w-full h-2.5 rounded-full bg-[#EFE3CE] border border-[#E0CEAF] overflow-hidden">
+              <div class="w-full h-2.5 rounded-full bg-[#171512] border border-[#6E5C43] overflow-hidden">
                 <div
                   class="h-full rounded-full transition-all duration-300"
                   :class="
@@ -726,7 +730,7 @@ async function handleWeeklyCheckin() {
 
       <!-- Bottom Tip Pill -->
       <div class="flex justify-center pt-1">
-        <div class="inline-flex items-center gap-2 rounded-2xl border border-[#E5CFA9] bg-[#FFF8E6] px-4 py-2.5 text-xs font-bold text-[#7A5520] dark:border-[#5C452B] dark:text-[#FDE68A] shadow-2xs text-center">
+        <div class="inline-flex items-center gap-2 rounded-2xl border border-[#9F855A] bg-[#211D1A]/95 px-4 py-2.5 text-xs font-bold text-[#F5DDAE] shadow-2xs text-center">
           <span>💡 Mẹo: Hoàn thành cả 5 nhiệm vụ hằng ngày để mở <strong>Rương Vàng</strong> nhận thêm <strong>+50 Xu &amp; +3 Mồi câu</strong>!</span>
         </div>
       </div>
