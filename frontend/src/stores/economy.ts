@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { economyApi, type EconomySummary } from '../api/economy'
 
@@ -9,6 +9,11 @@ export const useEconomyStore = defineStore('economy', () => {
 
   const coins = computed(() => summary.value?.coins ?? 0)
   const fishingBait = computed(() => summary.value?.fishingBait ?? 0)
+  const premiumBait = computed(() => summary.value?.premiumBait ?? 0)
+  const skinKeys = computed(() => summary.value?.skinKeys ?? 0)
+  const luckPotions = computed(() => summary.value?.luckPotions ?? 0)
+  const luckBuffExpiresAt = computed(() => summary.value?.luckBuffExpiresAt ?? null)
+  const luckBuffRemainingSeconds = computed(() => summary.value?.luckBuffRemainingSeconds ?? 0)
   const freeLessonLimit = computed(() => summary.value?.freeLessonLimit ?? 5)
   const lessonUnlockCost = computed(() => summary.value?.lessonUnlockCost ?? 100)
   const unlockedSet = computed(() => new Set(summary.value?.unlockedLessonIds ?? []))
@@ -16,7 +21,8 @@ export const useEconomyStore = defineStore('economy', () => {
     const quests = (summary.value?.dailyQuests ?? []).filter((q) => q.claimable && !q.claimed).length
     const milestones = (summary.value?.dailyMilestones ?? []).filter((m) => m.claimable && !m.claimed).length
     const checkin = summary.value?.weeklyCheckin && !summary.value.weeklyCheckin.checkedInToday ? 1 : 0
-    return quests + milestones + checkin
+    const wheel = summary.value?.luckyWheel && !summary.value.luckyWheel.spunToday ? 1 : 0
+    return quests + milestones + checkin + wheel
   })
 
   function getLessonUnlockCost(lessonNumber: number, courseCodeOrTitle?: string | null): number {
@@ -81,6 +87,15 @@ export const useEconomyStore = defineStore('economy', () => {
     return summary.value
   }
 
+  async function spinLuckyWheel() {
+    const res = await economyApi.spinLuckyWheel()
+    return res
+  }
+
+  function applySummary(next: EconomySummary) {
+    summary.value = next
+  }
+
   function updateWallet(newCoins?: number, newBait?: number) {
     if (!summary.value) return
     if (typeof newCoins === 'number') {
@@ -89,6 +104,13 @@ export const useEconomyStore = defineStore('economy', () => {
     if (typeof newBait === 'number') {
       summary.value.fishingBait = newBait
     }
+  }
+
+  function applyLuckBuff(nextPotions: number, expiresAt: string | null, remainingSeconds: number) {
+    if (!summary.value) return
+    summary.value.luckPotions = nextPotions
+    summary.value.luckBuffExpiresAt = expiresAt
+    summary.value.luckBuffRemainingSeconds = remainingSeconds
   }
 
   function reset() {
@@ -102,6 +124,11 @@ export const useEconomyStore = defineStore('economy', () => {
     error,
     coins,
     fishingBait,
+    premiumBait,
+    skinKeys,
+    luckPotions,
+    luckBuffExpiresAt,
+    luckBuffRemainingSeconds,
     freeLessonLimit,
     lessonUnlockCost,
     unclaimedQuestCount,
@@ -112,7 +139,14 @@ export const useEconomyStore = defineStore('economy', () => {
     claimQuest,
     claimMilestone,
     claimWeeklyCheckin,
+    spinLuckyWheel,
+    applySummary,
     updateWallet,
+    applyLuckBuff,
     reset,
   }
 })
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useEconomyStore, import.meta.hot))
+}

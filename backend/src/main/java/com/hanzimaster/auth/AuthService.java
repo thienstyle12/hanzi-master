@@ -3,6 +3,7 @@ package com.hanzimaster.auth;
 import com.hanzimaster.auth.dto.AuthDtos.*;
 import com.hanzimaster.common.DuplicateResourceException;
 import com.hanzimaster.common.ResourceNotFoundException;
+import com.hanzimaster.social.SkinCatalog;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
@@ -133,6 +134,7 @@ public class AuthService {
     }
 
     private static UserProfileDto toProfile(User user) {
+        var skin = SkinCatalog.findByCode(user.getEquippedSkinCode()).orElse(null);
         return new UserProfileDto(
                 user.getId(),
                 user.getEmail(),
@@ -140,7 +142,13 @@ public class AuthService {
                 user.getRole(),
                 user.getStreakDays(),
                 user.getAvatarUrl(),
-                user.getAuthProvider()
+                user.getAuthProvider(),
+                skin != null ? skin.code() : null,
+                skin != null ? skin.imageUrl() : null,
+                skin != null ? skin.rarity().name() : null,
+                user.getSkinKeys(),
+                user.getPremiumBait(),
+                user.getAquariumTier() != null ? user.getAquariumTier() : "SMALL"
         );
     }
 }

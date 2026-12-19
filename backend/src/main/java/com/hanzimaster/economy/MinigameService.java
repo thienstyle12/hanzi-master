@@ -29,12 +29,11 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class MinigameService {
 
-    private record ActiveChallenge(String id, Long userId, Instant createdAt, int timeLimitSeconds) {
+    private record ActiveChallenge(String id, Long userId, String hskZone, Instant createdAt, int timeLimitSeconds) {
     }
 
     private final Map<String, ActiveChallenge> activeChallenges = new ConcurrentHashMap<>();
     private final Map<Long, Instant> lastArcheryHitByUser = new ConcurrentHashMap<>();
-    private final Map<String, Integer> archeryDailyCoins = new ConcurrentHashMap<>();
 
     @Value("${app.minigames.anti-cheat-enabled:true}")
     private boolean antiCheatEnabled;
@@ -42,7 +41,7 @@ public class MinigameService {
     @Value("${app.minigames.archery-cooldown-ms:1200}")
     private long archeryCooldownMs;
 
-    @Value("${app.minigames.archery-daily-coin-cap:400}")
+    @Value("${app.minigames.archery-daily-coin-cap:100}")
     private int archeryDailyCoinCap;
 
     private final EconomyService economyService;
@@ -68,6 +67,8 @@ public class MinigameService {
             UserFishingInventory inv = byCode.get(spec.code());
             int qty = inv != null ? inv.getQuantity() : 0;
             int totalCaught = inv != null ? inv.getTotalCaught() : 0;
+            int shinyQty = inv != null ? inv.getShinyQuantity() : 0;
+            int shinyTotal = inv != null ? inv.getShinyTotalCaught() : 0;
             boolean discovered = totalCaught > 0;
             FishInventoryItemDto dto = new FishInventoryItemDto(
                     spec.code(),
@@ -78,22 +79,64 @@ public class MinigameService {
                     spec.rarity().getRateLabel(),
                     spec.sellPrice(),
                     spec.loreVi(),
+                    spec.zoneCode(),
+                    spec.zoneNameVi(),
                     qty,
                     totalCaught,
-                    discovered
+                    discovered,
+                    FishCatalog.isItem(spec.code()),
+                    inv != null ? inv.getMinLengthCm() : 0,
+                    inv != null ? inv.getMaxLengthCm() : 0,
+                    shinyQty,
+                    shinyTotal,
+                    shinyTotal > 0,
+                    FishCatalog.shinySellPrice(spec)
             );
             catalog.add(dto);
-            if (qty > 0) {
+            if (qty > 0 || shinyQty > 0) {
                 inventory.add(dto);
             }
         }
 
+        Instant now = Instant.now();
+        Instant activeBuffExpiry = (user.getLuckBuffExpiresAt() != null && user.getLuckBuffExpiresAt().isAfter(now))
+                ? user.getLuckBuffExpiresAt()
+                : null;
+        long buffRemainingSeconds = EconomyService.computeRemainingSeconds(activeBuffExpiry);
+
         return new FishingStateDto(
                 user.getCoins(),
                 user.getFishingBait(),
+                user.getPremiumBait(),
+                user.getLuckPotions(),
+                activeBuffExpiry,
+                buffRemainingSeconds,
                 FishCatalog.BAIT_PRICE,
                 inventory,
                 catalog
+        );
+    }
+
+    @Transactional
+    public UseLuckPotionResponse useLuckPotion(String email) {
+        User user = economyService.findUser(email);
+        if (user.getLuckPotions() < 1) {
+            throw new IllegalArgumentException("Bạn chưa có Lọ thuốc may mắn nào! Hãy quay Vòng quay may mắn để nhận.");
+        }
+        Instant now = Instant.now();
+        Instant base = (user.getLuckBuffExpiresAt() != null && user.getLuckBuffExpiresAt().isAfter(now))
+                ? user.getLuckBuffExpiresAt()
+                : now;
+        Instant nextExpiry = base.plus(Duration.ofMinutes(FishCatalog.LUCK_POTION_DURATION_MINUTES));
+        user.setLuckPotions(user.getLuckPotions() - 1);
+        user.setLuckBuffExpiresAt(nextExpiry);
+        user.setUpdatedAt(now);
+        userRepository.save(user);
+
+        return new UseLuckPotionResponse(
+                user.getLuckPotions(),
+                nextExpiry,
+                EconomyService.computeRemainingSeconds(nextExpiry)
         );
     }
 
@@ -118,23 +161,51 @@ public class MinigameService {
     @Transactional(readOnly = true)
     public FishingChallengeDto generateFishingChallenge(String email, String hskLevelRaw) {
         User user = economyService.findUser(email);
-        if (user.getFishingBait() < 1) {
+        if (user.getFishingBait() < 1 && user.getPremiumBait() < 1) {
             throw new IllegalArgumentException("Bạn đã hết mồi câu! Hãy vào Cửa hàng mua thêm mồi hoặc làm nhiệm vụ ngày.");
         }
 
         pruneExpiredChallenges();
+        FishingChallengeDto dto = buildScopedChallenge(hskLevelRaw, false, false);
+        activeChallenges.put(dto.challengeId(), new ActiveChallenge(dto.challengeId(), user.getId(), dto.hskScope(), Instant.now(), dto.timeLimitSeconds()));
+        return dto;
+    }
 
-        String normalizedLevel = normalizeHskLevel(hskLevelRaw);
-        List<String> courseCodes = "HSK1".equals(normalizedLevel)
-                ? List.of("HANYU_1A")
-                : List.of("HANYU_1A", "HSK2_V3");
+    @Transactional(readOnly = true)
+    public FishingChallengeDto buildChallengeForDungeon(String hskLevelRaw, boolean isFinalBoss) {
+        return buildScopedChallenge(hskLevelRaw, !isFinalBoss, isFinalBoss);
+    }
+
+    private FishingChallengeDto buildScopedChallenge(String hskLevelRaw, boolean shortMiniboss, boolean hardFinalBoss) {
+        String normalizedLevel = FishCatalog.normalizeZone(hskLevelRaw);
+        List<String> courseCodes = switch (normalizedLevel) {
+            case FishCatalog.ZONE_HSK3 -> List.of("HSK3_V3");
+            case FishCatalog.ZONE_HSK2 -> List.of("HSK2_V3");
+            default -> List.of("HANYU_1A");
+        };
 
         List<Vocabulary> vocabs = vocabularyRepository.findByLessonCourseCodeIn(courseCodes);
         List<HanziCharacter> hanzis = hanziCharacterRepository.findByFirstLessonCourseCodeIn(courseCodes);
         List<Exercise> exercises = exerciseRepository.findByLessonCourseCodeInAndTypeIn(
                 courseCodes, List.of(ExerciseType.CLOZE, ExerciseType.REORDER));
 
-        // Fallback if test dataset uses custom course code
+        if (vocabs.size() < 4 || ("HSK2".equals(normalizedLevel) && ThreadLocalRandom.current().nextInt(100) < 25)) {
+            List<String> wider = List.of("HANYU_1A", "HSK2_V3");
+            if (vocabs.size() < 4 || hanzis.isEmpty() || exercises.isEmpty()) {
+                vocabs = vocabularyRepository.findByLessonCourseCodeIn(wider);
+                hanzis = hanziCharacterRepository.findByFirstLessonCourseCodeIn(wider);
+                exercises = exerciseRepository.findByLessonCourseCodeInAndTypeIn(wider, List.of(ExerciseType.CLOZE, ExerciseType.REORDER));
+            }
+        }
+        if ("HSK3".equals(normalizedLevel) && (vocabs.size() < 4 || ThreadLocalRandom.current().nextInt(100) < 25)) {
+            List<String> wider = List.of("HANYU_1A", "HSK2_V3", "HSK3_V3");
+            if (vocabs.size() < 4 || hanzis.isEmpty() || exercises.isEmpty()) {
+                vocabs = vocabularyRepository.findByLessonCourseCodeIn(wider);
+                hanzis = hanziCharacterRepository.findByFirstLessonCourseCodeIn(wider);
+                exercises = exerciseRepository.findByLessonCourseCodeInAndTypeIn(wider, List.of(ExerciseType.CLOZE, ExerciseType.REORDER));
+            }
+        }
+
         if (vocabs.isEmpty()) {
             vocabs = vocabularyRepository.findAll();
         }
@@ -147,24 +218,59 @@ public class MinigameService {
                     .toList();
         }
 
-        List<String> availableTypes = new ArrayList<>();
-        if (vocabs.size() >= 4) {
-            availableTypes.add("TRANSLATE_ZH_VI");
-            availableTypes.add("TRANSLATE_VI_ZH");
-        }
         List<Exercise> clozePool = exercises.stream().filter(e -> e.getType() == ExerciseType.CLOZE).toList();
         List<Exercise> reorderPool = exercises.stream().filter(e -> e.getType() == ExerciseType.REORDER).toList();
-        if (!clozePool.isEmpty()) {
-            availableTypes.add("CLOZE");
+
+        List<String> availableTypes = new ArrayList<>();
+        if (shortMiniboss) {
+            if (vocabs.size() >= 4) {
+                availableTypes.add("TRANSLATE_ZH_VI");
+                availableTypes.add("TRANSLATE_VI_ZH");
+            }
+            if (!clozePool.isEmpty()) {
+                availableTypes.add("CLOZE");
+            }
+            if (!hanzis.isEmpty()) {
+                availableTypes.add("BLIND_WRITE");
+            }
+        } else if (hardFinalBoss) {
+            if (!reorderPool.isEmpty()) {
+                availableTypes.add("REORDER");
+                availableTypes.add("REORDER");
+            }
+            if (!clozePool.isEmpty()) {
+                availableTypes.add("CLOZE");
+            }
+            boolean hasMultiChar = vocabs.stream()
+                    .anyMatch(v -> v.getSimplified() != null
+                            && v.getSimplified().matches("^[\\u4E00-\\u9FFF]{2,3}$")
+                            && v.getMeaningVi() != null && !v.getMeaningVi().isBlank()
+                            && v.getPinyin() != null && !v.getPinyin().isBlank());
+            if (hasMultiChar || !hanzis.isEmpty()) {
+                availableTypes.add("BLIND_WRITE");
+            }
+            if (availableTypes.isEmpty() && vocabs.size() >= 4) {
+                availableTypes.add("TRANSLATE_VI_ZH");
+                availableTypes.add("TRANSLATE_ZH_VI");
+            }
+        } else {
+            if (vocabs.size() >= 4) {
+                availableTypes.add("TRANSLATE_ZH_VI");
+                availableTypes.add("TRANSLATE_VI_ZH");
+            }
+            if (!clozePool.isEmpty()) {
+                availableTypes.add("CLOZE");
+            }
+            if (!reorderPool.isEmpty()) {
+                availableTypes.add("REORDER");
+            }
+            if (!hanzis.isEmpty()) {
+                availableTypes.add("BLIND_WRITE");
+            }
         }
-        if (!reorderPool.isEmpty()) {
-            availableTypes.add("REORDER");
-        }
-        if (!hanzis.isEmpty()) {
-            availableTypes.add("BLIND_WRITE");
-        }
+
         if (availableTypes.isEmpty()) {
-            throw new IllegalStateException("Chưa có dữ liệu bài học để tạo thử thách câu cá.");
+            throw new IllegalStateException("Chưa có dữ liệu bài học để tạo thử thách.");
         }
 
         String chosenType = availableTypes.get(ThreadLocalRandom.current().nextInt(availableTypes.size()));
@@ -175,29 +281,57 @@ public class MinigameService {
             case "TRANSLATE_VI_ZH" -> buildTranslateViZh(challengeId, normalizedLevel, vocabs);
             case "CLOZE" -> buildClozeChallenge(challengeId, normalizedLevel, clozePool);
             case "REORDER" -> buildReorderChallenge(challengeId, normalizedLevel, reorderPool);
-            default -> buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis, vocabs);
+            default -> buildBlindWriteChallenge(challengeId, normalizedLevel,
+                    hardFinalBoss ? hanzis : hanzis,
+                    shortMiniboss ? List.of() : vocabs);
         };
         if (dto == null && vocabs.size() >= 4) {
             dto = buildTranslateZhVi(challengeId, normalizedLevel, vocabs);
         }
         if (dto == null) {
-            dto = buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis, vocabs);
+            dto = buildBlindWriteChallenge(challengeId, normalizedLevel, hanzis, shortMiniboss ? List.of() : vocabs);
         }
-        activeChallenges.put(challengeId, new ActiveChallenge(challengeId, user.getId(), Instant.now(), dto.timeLimitSeconds()));
         return dto;
     }
 
     @Transactional
-    public FishingCatchResponse resolveCatch(String email, String challengeId, boolean success) {
+    public FishingCatchResponse consumeBaitOnMiss(String email, Boolean usePremiumBait) {
+        User user = economyService.findUser(email);
+        boolean premium = Boolean.TRUE.equals(usePremiumBait) && user.getPremiumBait() > 0;
+        if (premium) {
+            user.setPremiumBait(user.getPremiumBait() - 1);
+            user.setUpdatedAt(Instant.now());
+            userRepository.save(user);
+        } else if (user.getFishingBait() > 0) {
+            user.setFishingBait(user.getFishingBait() - 1);
+            user.setUpdatedAt(Instant.now());
+            userRepository.save(user);
+        }
+        return new FishingCatchResponse(false, user.getFishingBait(), user.getPremiumBait(), user.getCoins(), null, false, null, false);
+    }
+
+    @Transactional
+    public FishingCatchResponse resolveCatch(String email, String challengeId, boolean success, Boolean usePremiumBait) {
         User user = economyService.findUser(email);
         ActiveChallenge active = activeChallenges.remove(challengeId);
         if (active == null || !active.userId().equals(user.getId())) {
             throw new IllegalArgumentException("Phiên thử thách câu cá không hợp lệ hoặc đã hết hạn.");
         }
 
+        boolean wantsPremium = Boolean.TRUE.equals(usePremiumBait);
+
         if (!success) {
-            // Never deduct bait when canceled, timed out, or answered wrong
-            return new FishingCatchResponse(false, user.getFishingBait(), user.getCoins(), null, false);
+            // Deduct 1 bait when failing, timing out, or canceling the challenge
+            if (wantsPremium && user.getPremiumBait() > 0) {
+                user.setPremiumBait(user.getPremiumBait() - 1);
+                user.setUpdatedAt(Instant.now());
+                userRepository.save(user);
+            } else if (user.getFishingBait() > 0) {
+                user.setFishingBait(user.getFishingBait() - 1);
+                user.setUpdatedAt(Instant.now());
+                userRepository.save(user);
+            }
+            return new FishingCatchResponse(false, user.getFishingBait(), user.getPremiumBait(), user.getCoins(), null, false, null, false);
         }
 
         int maxAllowedSeconds = active.timeLimitSeconds() + 12;
@@ -206,16 +340,25 @@ public class MinigameService {
                     "Thử thách câu cá đã quá thời gian hợp lệ (tối đa " + active.timeLimitSeconds() + " giây).");
         }
 
-        if (user.getFishingBait() < 1) {
-            throw new IllegalArgumentException("Bạn đã hết mồi câu!");
+        if (wantsPremium) {
+            if (user.getPremiumBait() < 1) {
+                throw new IllegalArgumentException("Bạn đã hết Mồi câu xịn!");
+            }
+            user.setPremiumBait(user.getPremiumBait() - 1);
+        } else {
+            if (user.getFishingBait() < 1) {
+                throw new IllegalArgumentException("Bạn đã hết mồi câu!");
+            }
+            user.setFishingBait(user.getFishingBait() - 1);
         }
-
-        user.setFishingBait(user.getFishingBait() - 1);
-        user.setUpdatedAt(Instant.now());
+        Instant now = Instant.now();
+        user.setUpdatedAt(now);
         userRepository.save(user);
 
-        FishSpec caught = FishCatalog.rollRandomFish();
-        Instant now = Instant.now();
+        boolean luckBuffActive = user.getLuckBuffExpiresAt() != null && user.getLuckBuffExpiresAt().isAfter(now);
+        FishSpec caught = FishCatalog.rollRandomFish(active.hskZone(), wantsPremium, luckBuffActive);
+        boolean isShiny = FishCatalog.rollShiny();
+        int caughtLengthCm = FishCatalog.rollLengthCm(caught);
         UserFishingInventory inv = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), caught.code())
                 .orElseGet(() -> {
                     UserFishingInventory created = new UserFishingInventory();
@@ -223,18 +366,30 @@ public class MinigameService {
                     created.setFishCode(caught.code());
                     created.setQuantity(0);
                     created.setTotalCaught(0);
+                    created.setShinyQuantity(0);
+                    created.setShinyTotalCaught(0);
+                    created.setMinLengthCm(0);
+                    created.setMaxLengthCm(0);
                     created.setFirstCaughtAt(now);
                     return created;
                 });
 
         boolean isNewDiscovery = inv.getTotalCaught() == 0;
-        inv.setQuantity(inv.getQuantity() + 1);
         inv.setTotalCaught(inv.getTotalCaught() + 1);
+        if (isShiny) {
+            inv.setShinyQuantity(inv.getShinyQuantity() + 1);
+            inv.setShinyTotalCaught(inv.getShinyTotalCaught() + 1);
+        } else {
+            inv.setQuantity(inv.getQuantity() + 1);
+        }
+        inv.setMinLengthCm(inv.getMinLengthCm() == 0 ? caughtLengthCm : Math.min(inv.getMinLengthCm(), caughtLengthCm));
+        inv.setMaxLengthCm(Math.max(inv.getMaxLengthCm(), caughtLengthCm));
         inv.setLastCaughtAt(now);
         fishingInventoryRepository.save(inv);
 
         economyService.incrementQuestProgress(user, EconomyService.QUEST_FISHING_CATCH_3, 1);
 
+        int shinyPrice = FishCatalog.shinySellPrice(caught);
         FishInventoryItemDto fishDto = new FishInventoryItemDto(
                 caught.code(),
                 caught.nameVi(),
@@ -242,14 +397,32 @@ public class MinigameService {
                 caught.rarity(),
                 caught.rarity().getLabelVi(),
                 caught.rarity().getRateLabel(),
-                caught.sellPrice(),
+                isShiny ? shinyPrice : caught.sellPrice(),
                 caught.loreVi(),
+                caught.zoneCode(),
+                caught.zoneNameVi(),
                 inv.getQuantity(),
                 inv.getTotalCaught(),
-                true
+                true,
+                FishCatalog.isItem(caught.code()),
+                inv.getMinLengthCm(),
+                inv.getMaxLengthCm(),
+                inv.getShinyQuantity(),
+                inv.getShinyTotalCaught(),
+                inv.getShinyTotalCaught() > 0,
+                shinyPrice
         );
 
-        return new FishingCatchResponse(true, user.getFishingBait(), user.getCoins(), fishDto, isNewDiscovery);
+        return new FishingCatchResponse(
+                true,
+                user.getFishingBait(),
+                user.getPremiumBait(),
+                user.getCoins(),
+                fishDto,
+                isNewDiscovery,
+                caughtLengthCm,
+                isShiny
+        );
     }
 
     @Transactional
@@ -262,12 +435,14 @@ public class MinigameService {
 
         if (Boolean.TRUE.equals(request.sellAll())) {
             for (UserFishingInventory row : rows) {
-                if (row.getQuantity() <= 0) continue;
+                if (row.getQuantity() <= 0 && row.getShinyQuantity() <= 0) continue;
                 FishSpec spec = FishCatalog.findByCode(row.getFishCode()).orElse(null);
                 if (spec == null) continue;
-                totalSold += row.getQuantity();
-                totalEarned += row.getQuantity() * spec.sellPrice();
+                totalSold += row.getQuantity() + row.getShinyQuantity();
+                totalEarned += row.getQuantity() * spec.sellPrice()
+                        + row.getShinyQuantity() * FishCatalog.shinySellPrice(spec);
                 row.setQuantity(0);
+                row.setShinyQuantity(0);
                 fishingInventoryRepository.save(row);
             }
             if (totalSold == 0) {
@@ -283,15 +458,23 @@ public class MinigameService {
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loài cá: " + code));
             UserFishingInventory row = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), spec.code())
                     .orElseThrow(() -> new IllegalArgumentException("Bạn không có " + spec.nameVi() + " trong giỏ."));
+            boolean sellShiny = Boolean.TRUE.equals(request.shiny());
+            int available = sellShiny ? row.getShinyQuantity() : row.getQuantity();
             int qtyToSell = request.quantity() != null ? request.quantity() : 1;
-            if (qtyToSell < 1 || qtyToSell > row.getQuantity()) {
-                throw new IllegalArgumentException("Số lượng bán không hợp lệ (đang có " + row.getQuantity() + ").");
+            if (qtyToSell < 1 || qtyToSell > available) {
+                throw new IllegalArgumentException("Số lượng bán không hợp lệ (đang có " + available + ").");
             }
-            row.setQuantity(row.getQuantity() - qtyToSell);
+            if (sellShiny) {
+                row.setShinyQuantity(row.getShinyQuantity() - qtyToSell);
+                totalEarned = qtyToSell * FishCatalog.shinySellPrice(spec);
+                economyService.adjustCoins(user, totalEarned, "SELL_FISH", "Bán " + qtyToSell + "x ✨ Shiny " + spec.nameVi());
+            } else {
+                row.setQuantity(row.getQuantity() - qtyToSell);
+                totalEarned = qtyToSell * spec.sellPrice();
+                economyService.adjustCoins(user, totalEarned, "SELL_FISH", "Bán " + qtyToSell + "x " + spec.nameVi());
+            }
             fishingInventoryRepository.save(row);
             totalSold = qtyToSell;
-            totalEarned = qtyToSell * spec.sellPrice();
-            economyService.adjustCoins(user, totalEarned, "SELL_FISH", "Bán " + qtyToSell + "x " + spec.nameVi());
         }
 
         FishingStateDto state = getFishingState(email);
@@ -304,7 +487,6 @@ public class MinigameService {
             throw new IllegalArgumentException("Cấp độ số đếm phải nằm trong khoảng 0 đến 7.");
         }
         User user = economyService.findUser(email);
-        int coinsEarned = 3 + tierIndex; // 3 Xu at 0-100 up to 10 Xu at 100M-1B
 
         if (antiCheatEnabled) {
             Instant now = Instant.now();
@@ -312,23 +494,20 @@ public class MinigameService {
             if (prev != null && Duration.between(prev, now).toMillis() < archeryCooldownMs) {
                 throw new TooManyRequestsException("Nhịp bắn quá nhanh, hãy ngắm chuẩn trước khi bắn tiếp!");
             }
-            String dayKey = user.getId() + ":" + LocalDate.now(StudyProgressService.VN_ZONE);
-            int earnedToday = archeryDailyCoins.getOrDefault(dayKey, 0);
-            if (earnedToday >= archeryDailyCoinCap) {
-                throw new IllegalArgumentException(
-                        "Bạn đã đạt giới hạn thưởng Xu Bắn Cung hôm nay (" + archeryDailyCoinCap + " Xu/ngày). Hãy quay lại vào ngày mai hoặc chơi Câu Cá!");
-            }
             lastArcheryHitByUser.put(user.getId(), now);
-            archeryDailyCoins.put(dayKey, earnedToday + coinsEarned);
-            if (archeryDailyCoins.size() > 5000) {
-                archeryDailyCoins.clear();
-            }
         }
 
-        economyService.adjustCoins(user, coinsEarned, "ARCHERY_HIT", "Bắn trúng bia số đếm bậc " + (tierIndex + 1));
+        int earnedToday = economyService.getTodayArcheryCoinsEarned(user.getId());
+        int remainingCap = Math.max(0, archeryDailyCoinCap - earnedToday);
+        int baseReward = 3 + tierIndex; // 3 Xu at 0-100 up to 10 Xu at 100M-1B
+        int coinsEarned = Math.min(baseReward, remainingCap);
+
+        if (coinsEarned > 0) {
+            economyService.adjustCoins(user, coinsEarned, "ARCHERY_HIT", "Bắn trúng bia số đếm bậc " + (tierIndex + 1));
+        }
         economyService.incrementQuestProgress(user, EconomyService.QUEST_ARCHERY_HIT_10, 1);
 
-        return new ArcheryHitResponse(tierIndex, coinsEarned, user.getCoins());
+        return new ArcheryHitResponse(tierIndex, coinsEarned, user.getCoins(), earnedToday + coinsEarned, archeryDailyCoinCap);
     }
 
     private FishingChallengeDto buildTranslateZhVi(String challengeId, String hskScope, List<Vocabulary> vocabs) {
@@ -531,15 +710,6 @@ public class MinigameService {
                 target.getRadical(),
                 target.getStrokeCount()
         );
-    }
-
-    private String normalizeHskLevel(String raw) {
-        if (raw == null) return "HSK1";
-        String upper = raw.trim().toUpperCase(Locale.ROOT);
-        if ("HSK2".equals(upper) || "HSK3".equals(upper) || "HSK4".equals(upper)) {
-            return upper;
-        }
-        return "HSK1";
     }
 
     private void pruneExpiredChallenges() {

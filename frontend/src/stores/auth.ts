@@ -107,6 +107,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function refreshProfile() {
+    if (!accessToken.value) return null
+    try {
+      const profile = await authApi.me()
+      user.value = profile
+      localStorage.setItem(TOKEN_KEYS.user, JSON.stringify(profile))
+      return profile
+    } catch {
+      return null
+    }
+  }
+
   return {
     accessToken,
     refreshToken,
@@ -120,5 +132,6 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     logout,
     init,
+    refreshProfile,
   }
 })

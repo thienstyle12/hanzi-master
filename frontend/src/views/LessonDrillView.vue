@@ -197,10 +197,7 @@ onBeforeUnmount(stopSpeech)
     <!-- Active Question -->
     <div v-else-if="currentQuestion" class="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-6">
       <div>
-        <span class="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
-          {{ currentQuestion.drillType }}
-        </span>
-        <p class="mt-3 text-xs font-medium text-stone-500">{{ currentQuestion.promptSubtext }}</p>
+        <p class="text-xs font-semibold text-stone-600">{{ currentQuestion.promptSubtext }}</p>
 
         <div class="mt-4 flex flex-col items-center justify-center rounded-2xl bg-stone-50 p-6 text-center">
           <div

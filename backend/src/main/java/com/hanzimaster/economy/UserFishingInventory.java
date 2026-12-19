@@ -32,6 +32,18 @@ public class UserFishingInventory {
     @Column(name = "total_caught", nullable = false)
     private int totalCaught = 0;
 
+    @Column(name = "shiny_quantity", nullable = false)
+    private int shinyQuantity = 0;
+
+    @Column(name = "shiny_total_caught", nullable = false)
+    private int shinyTotalCaught = 0;
+
+    @Column(name = "min_length_cm", nullable = false)
+    private int minLengthCm = 0;
+
+    @Column(name = "max_length_cm", nullable = false)
+    private int maxLengthCm = 0;
+
     @Column(name = "first_caught_at", nullable = false)
     private Instant firstCaughtAt = Instant.now();
 

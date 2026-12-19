@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
     class="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-xs"
     @click.self="emit('close')"
   >
-    <div class="w-full max-w-md rounded-3xl border border-stone-200 bg-[#fffdf8] p-5 shadow-xl">
+    <div class="holyy-card w-full max-w-md rounded-3xl p-5 shadow-xl">
       <div class="flex items-start justify-between border-b border-stone-100 pb-3">
         <div>
           <div class="flex items-baseline gap-2.5">
@@ -148,7 +148,8 @@ onBeforeUnmount(() => {
 
       <div class="my-4 flex flex-col items-center">
         <div
-          class="relative flex h-[228px] w-[228px] items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50"
+          class="relative flex h-[228px] w-[228px] items-center justify-center rounded-xl border-2 border-dashed border-stone-300"
+          style="background-color: #fff8eb"
         >
           <!-- 米字格 crosshair guide -->
           <div class="pointer-events-none absolute inset-0 border border-stone-200/60">
@@ -201,7 +202,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div v-if="character.mnemonicVi" class="mt-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+      <div v-if="character.mnemonicVi" class="mt-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:text-amber-100">
         <strong>Mẹo nhớ:</strong> {{ character.mnemonicVi }}
       </div>
 

@@ -32,12 +32,62 @@ public final class ExerciseDtos {
     ) {
     }
 
+    public record SentenceUsageExplanationDto(
+            String fullSentenceZh,
+            String structureVi,
+            String contextVi,
+            String notesVi,
+            List<String> vocabHighlights
+    ) {
+    }
+
     public record CheckAnswerResponse(
             boolean correct,
             String normalizedUserAnswer,
             List<String> acceptedAnswers,
             String explanationPinyin,
             String explanationVi,
+            int streakDays,
+            SentenceUsageExplanationDto usageExplanation
+    ) {
+    }
+
+    public record DialogueLineDto(
+            int turnIndex,
+            String speakerLabel,
+            String sentenceZh,
+            String pinyin,
+            String meaningVi,
+            String situationTipVi
+    ) {
+    }
+
+    public record DialoguePracticeDto(
+            Long lessonId,
+            int lessonNumber,
+            String lessonTitle,
+            String scenarioTitleVi,
+            String scenarioDescVi,
+            List<DialogueLineDto> lines
+    ) {
+    }
+
+    public record DialogueCharResultDto(
+            String charValue,
+            String status,
+            String tipVi
+    ) {
+    }
+
+    public record DialogueEvaluateResponse(
+            int score,
+            String verdict,
+            String recognizedZh,
+            String pronunciationNoteVi,
+            String intonationNoteVi,
+            String encouragementVi,
+            List<DialogueCharResultDto> charResults,
+            String evaluationEngine,
             int streakDays
     ) {
     }

@@ -2,17 +2,30 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import archeryBg from '../assets/minigames/holyy-archery-bg.webp'
+import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
 import fishingBg from '../assets/minigames/holyy-fishing-bg.webp'
+import skinCaseBg from '../assets/minigames/holyy-skin-thumb.jpg'
+import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
 import FoxLogo from '../components/FoxLogo.vue'
+import LuckyWheelCard from '../components/LuckyWheelCard.vue'
+import SkinRouletteModal from '../components/SkinRouletteModal.vue'
+import { socialApi, type SkinItem, type SkinSpinResponse } from '../api/social'
+import { useAuthStore } from '../stores/auth'
 import { useEconomyStore } from '../stores/economy'
 import type { DailyMilestoneItem, DailyQuestItem } from '../api/economy'
 
+const authStore = useAuthStore()
 const economyStore = useEconomyStore()
 const claimingCode = ref<string | null>(null)
 const claimingMilestone = ref<string | null>(null)
 const claimingWeekly = ref(false)
+const showWheelModal = ref(false)
+const showSkinModal = ref(false)
+const skinsCatalog = ref<SkinItem[]>([])
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
+
+const wheelSpunToday = computed(() => Boolean(economyStore.summary?.luckyWheel?.spunToday))
 
 const visibleQuests = computed(() =>
   (economyStore.summary?.dailyQuests ?? []).filter(
@@ -41,6 +54,34 @@ const weeklyCheckin = computed(() => economyStore.summary?.weeklyCheckin ?? null
 onMounted(async () => {
   await economyStore.loadSummary()
 })
+
+async function openSkinRoulette() {
+  if (skinsCatalog.value.length === 0) {
+    try {
+      const prof = await socialApi.getOwnProfile()
+      skinsCatalog.value = prof.skins
+    } catch {
+      // ignore if loading lazily
+    }
+  }
+  showSkinModal.value = true
+}
+
+async function handleSkinSpun(res: SkinSpinResponse) {
+  await Promise.all([economyStore.loadSummary(), authStore.refreshProfile()])
+  showToast(
+    res.isNew
+      ? `Mở khóa Skin ${res.wonSkin.nameVi}!`
+      : `Nhận ${res.wonSkin.nameVi} (trùng +${res.duplicateBonusCoins} Xu)!`,
+    'success',
+  )
+}
+
+async function handleSkinEquipped() {
+  await authStore.refreshProfile()
+  showSkinModal.value = false
+  showToast('Đã trang bị Skin làm Avatar!', 'success')
+}
 
 function questTagClass(code: string): string {
   switch (code) {
@@ -268,12 +309,142 @@ async function handleWeeklyCheckin() {
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="text-xs font-bold text-[#5C4B41]">
-              Chơi không giới hạn · Free 100%
+              Tối đa 100 Xu/ngày · Bắn không giới hạn
             </div>
             <RouterLink to="/games/archery" class="holyy-btn holyy-btn-gold">
               🏹 Vào trường bắn →
             </RouterLink>
           </div>
+        </div>
+      </div>
+
+      <!-- Thám hiểm cùng Holyy + Vòng Quay May Mắn + Quay Skin Holyy -->
+      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Dungeon Explorer Card (Warm Holyy Theme matching Fishing & Archery) -->
+        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px]">
+          <img
+            :src="dungeonBg"
+            alt=""
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
+          />
+          <div
+            class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/76 to-[#FFF6E5]/20"
+            aria-hidden="true"
+          />
+          <div
+            class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
+            aria-hidden="true"
+          />
+
+          <div class="relative z-10 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2E9E68] to-[#147451] text-white flex items-center justify-center text-3xl shadow-md">
+              🧭
+            </div>
+            <h3 class="text-xl font-black text-[#1E1612] drop-shadow-[0_1px_4px_rgba(255,253,248,0.95)]">Thám hiểm cùng Holyy</h3>
+          </div>
+
+          <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
+            <div class="inline-flex items-center gap-1 rounded-full bg-[#FFFDF8]/88 px-2.5 py-1 text-xs font-extrabold text-[#4A2E14] shadow-2xs">
+              🔑 Săn Chìa &amp; 🌟 Mồi câu xịn
+            </div>
+            <RouterLink to="/games/dungeon" class="holyy-btn holyy-btn-primary shrink-0">
+              🧭 Thám hiểm →
+            </RouterLink>
+          </div>
+        </div>
+
+        <!-- Lucky Wheel Thumbnail Card -->
+        <div
+          role="button"
+          tabindex="0"
+          @click="showWheelModal = true"
+          @keydown.enter="showWheelModal = true"
+          class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px] cursor-pointer"
+        >
+          <img
+            :src="wheelBg"
+            alt=""
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
+          />
+          <div
+            class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/75 to-[#FFF6E5]/15"
+            aria-hidden="true"
+          />
+          <div
+            class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
+            aria-hidden="true"
+          />
+
+          <div class="relative z-10 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FBBF24] to-[#EA580C] text-white flex items-center justify-center text-3xl shadow-md">
+              🎡
+            </div>
+            <h3 class="text-xl font-black text-[#1E1612]">Vòng Quay May Mắn</h3>
+          </div>
+
+          <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
+            <div class="text-xs font-bold text-[#5C4B41]">
+              <template v-if="wheelSpunToday">
+                <span class="text-[#176847] font-black">✓ Đã dùng lượt miễn phí</span> · Quay thêm 30 Xu/lượt
+              </template>
+              <template v-else>
+                <span class="text-[#C8431D] font-black">✨ Còn 1 lượt quay miễn phí hôm nay</span>
+              </template>
+            </div>
+            <button
+              type="button"
+              class="holyy-btn holyy-btn-gold shrink-0"
+              @click.stop="showWheelModal = true"
+            >
+              🎡 Mở vòng quay →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quay Skin Holyy Thumbnail Card (Same warm thumbnail format as other minigames) -->
+      <div
+        role="button"
+        tabindex="0"
+        @click="openSkinRoulette"
+        @keydown.enter="openSkinRoulette"
+        class="mt-5 group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[210px] cursor-pointer"
+      >
+        <img
+          :src="skinCaseBg"
+          alt=""
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
+        />
+        <div
+          class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/75 to-[#FFF6E5]/15"
+          aria-hidden="true"
+        />
+        <div
+          class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
+          aria-hidden="true"
+        />
+
+        <div class="relative z-10 flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#C8431D] text-white flex items-center justify-center text-3xl shadow-md">
+            🦊
+          </div>
+          <h3 class="text-xl font-black text-[#1E1612]">Quay Skin Holyy</h3>
+        </div>
+
+        <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
+          <div class="text-xs font-bold text-[#5C4B41]">
+            Chìa hiện có: <span class="text-[#C8431D] text-sm font-black">{{ economyStore.summary?.skinKeys ?? 0 }} chìa</span>
+          </div>
+          <button
+            type="button"
+            class="holyy-btn holyy-btn-gold shrink-0"
+            @click.stop="openSkinRoulette"
+          >
+            🔑 Mở vòng quay →
+          </button>
         </div>
       </div>
     </section>
@@ -310,7 +481,7 @@ async function handleWeeklyCheckin() {
               </button>
             </div>
             <p class="text-xs sm:text-sm text-[#6E5540] leading-relaxed">
-              Hoàn thành nhiệm vụ nhận thêm Xu, Mồi câu &amp; mở Rương Báu mỗi ngày.
+              Hoàn thành nhiệm vụ nhận thêm Xu &amp; mở Rương Báu mỗi ngày.
             </p>
           </div>
         </div>
@@ -560,5 +731,23 @@ async function handleWeeklyCheckin() {
         </div>
       </div>
     </section>
+
+    <!-- Lucky Wheel Modal Popup -->
+    <LuckyWheelCard
+      :open="showWheelModal"
+      @close="showWheelModal = false"
+      @spun="(msg) => showToast(msg, 'success')"
+      @error="(msg) => showToast(msg, 'error')"
+    />
+
+    <!-- Holyy Skin CS:GO Roulette Popup -->
+    <SkinRouletteModal
+      :open="showSkinModal"
+      :skin-keys="economyStore.summary?.skinKeys ?? 0"
+      :skins-catalog="skinsCatalog"
+      @close="showSkinModal = false"
+      @spun="handleSkinSpun"
+      @equipped="handleSkinEquipped"
+    />
   </div>
 </template>

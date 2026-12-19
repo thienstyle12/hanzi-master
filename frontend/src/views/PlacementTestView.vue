@@ -69,10 +69,10 @@ const computedAssessment = computed(() => {
 
   if (total >= 16) {
     level = 'HSK3'
-    startLesson = 16
+    startLesson = 1
     titleVi = 'Nền tảng vững (tương đương HSK 2–3)'
     adviceVi =
-      'Bạn đã nắm chắc Hán tự và ngữ pháp sơ trung cấp! Holyy đề xuất bạn chọn mục tiêu HSK 3 hoặc vào thẳng chặng nâng cao HSK 2 (Bài 16–27) để hoàn tất trọn bộ 277 mục từ vựng 3.0 và câu bổ ngữ.'
+      'Bạn đã nắm chắc Hán tự và ngữ pháp sơ trung cấp! Holyy đã mở đầy đủ trọn bộ HSK 3 (30 bài học · 507 từ vựng chuẩn 3.0, câu chữ 把/被 & 10 cột mốc đọc hiểu) — hãy bắt đầu HSK 3 ngay nhé!'
   } else if (total >= 11) {
     level = 'HSK2'
     startLesson = 1
@@ -520,13 +520,6 @@ async function skipForNow() {
               />
             </div>
           </button>
-        </div>
-
-        <div
-          v-if="draftSelectedLevel !== 'HSK1' && draftSelectedLevel !== 'HSK2'"
-          class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
-        >
-          <strong>Lưu ý từ Holyy:</strong> Các bài học chi tiết của {{ draftSelectedLevel }} đang được đội ngũ biên soạn. Trong lúc đó, bạn có thể vào học trọn bộ <strong>HSK 2 (27 bài học · trọn bộ 277 mục 3.0)</strong> đã mở đầy đủ để luyện bổ ngữ xu hướng, câu phức, viết tay và 9 cột mốc đọc dịch!
         </div>
       </section>
 

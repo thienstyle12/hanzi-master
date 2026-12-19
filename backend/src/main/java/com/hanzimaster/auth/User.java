@@ -66,6 +66,27 @@ public class User {
     @Column(name = "last_weekly_checkin_date")
     private LocalDate lastWeeklyCheckinDate;
 
+    @Column(name = "last_lucky_wheel_date")
+    private LocalDate lastLuckyWheelDate;
+
+    @Column(name = "skin_keys", nullable = false)
+    private int skinKeys = 0;
+
+    @Column(name = "premium_bait", nullable = false)
+    private int premiumBait = 0;
+
+    @Column(name = "equipped_skin_code", length = 64)
+    private String equippedSkinCode;
+
+    @Column(name = "aquarium_tier", nullable = false, length = 20)
+    private String aquariumTier = "SMALL";
+
+    @Column(name = "luck_potions", nullable = false)
+    private int luckPotions = 0;
+
+    @Column(name = "luck_buff_expires_at")
+    private Instant luckBuffExpiresAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 

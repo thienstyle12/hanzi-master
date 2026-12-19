@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -116,12 +117,38 @@ class ExerciseControllerTest {
                 .andExpect(jsonPath("$.data.length()").value(1))
                 .andExpect(jsonPath("$.data[0].sentenceZh").value("我学习汉语。"));
 
-        // Accepts alternate answer without 的 and ignores Chinese punctuation
+        // Accepts alternate answer without 的, ignores Chinese punctuation, and returns rich usage explanation
         mockMvc.perform(post("/api/v1/exercises/{exerciseId}/check", reorderExercise.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("answer", "我老师很好。"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.correct").value(true));
+                .andExpect(jsonPath("$.data.correct").value(true))
+                .andExpect(jsonPath("$.data.usageExplanation.fullSentenceZh").value("我的老师很好"))
+                .andExpect(jsonPath("$.data.usageExplanation.structureVi").isNotEmpty())
+                .andExpect(jsonPath("$.data.usageExplanation.contextVi").isNotEmpty())
+                .andExpect(jsonPath("$.data.usageExplanation.notesVi").isNotEmpty());
+
+        // Generates dialogue shadowing lines for the lesson
+        mockMvc.perform(get("/api/v1/exercises/lessons/{lessonId}/dialogue-practice", lesson.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.lessonId").value(lesson.getId()))
+                .andExpect(jsonPath("$.data.lines").isArray())
+                .andExpect(jsonPath("$.data.lines.length()").value(2))
+                .andExpect(jsonPath("$.data.lines[0].sentenceZh").isNotEmpty());
+
+        // Evaluates spoken repetition via transcript fallback
+        mockMvc.perform(multipart("/api/v1/exercises/dialogue/evaluate")
+                        .param("expectedZh", "我的老师很好")
+                        .param("expectedPinyin", "Wǒ de lǎoshī hěn hǎo.")
+                        .param("meaningVi", "Thầy giáo của tôi rất tốt.")
+                        .param("spokenTranscript", "我的老师很好")
+                        .param("lessonId", String.valueOf(lesson.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.score").value(100))
+                .andExpect(jsonPath("$.data.verdict").value("EXCELLENT"))
+                .andExpect(jsonPath("$.data.charResults.length()").value(6))
+                .andExpect(jsonPath("$.data.pronunciationNoteVi").isNotEmpty())
+                .andExpect(jsonPath("$.data.encouragementVi").isNotEmpty());
 
         // Register user & submit hand-written sentence practice
         MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")

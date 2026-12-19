@@ -27,6 +27,11 @@ public class MinigameController {
         return ApiResponse.ok(minigameService.buyBait(authentication.getName(), request.quantity()));
     }
 
+    @PostMapping("/fishing/use-luck-potion")
+    public ApiResponse<UseLuckPotionResponse> useLuckPotion(Authentication authentication) {
+        return ApiResponse.ok(minigameService.useLuckPotion(authentication.getName()));
+    }
+
     @PostMapping("/fishing/challenge")
     public ApiResponse<FishingChallengeDto> startChallenge(
             Authentication authentication,
@@ -41,7 +46,15 @@ public class MinigameController {
             @Valid @RequestBody ResolveCatchRequest request
     ) {
         return ApiResponse.ok(minigameService.resolveCatch(
-                authentication.getName(), request.challengeId(), request.success()));
+                authentication.getName(), request.challengeId(), request.success(), request.usePremiumBait()));
+    }
+
+    @PostMapping("/fishing/miss")
+    public ApiResponse<FishingCatchResponse> consumeBaitOnMiss(
+            Authentication authentication,
+            @RequestParam(defaultValue = "false") boolean usePremiumBait
+    ) {
+        return ApiResponse.ok(minigameService.consumeBaitOnMiss(authentication.getName(), usePremiumBait));
     }
 
     @PostMapping("/fishing/sell")

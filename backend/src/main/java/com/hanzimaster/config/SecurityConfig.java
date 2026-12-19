@@ -77,6 +77,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/exercises/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/exercises/*/check").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/exercises/*/grade-passage").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/exercises/dialogue/evaluate").permitAll()
                         .requestMatchers("/api/v1/translate/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/exams", "/api/v1/exams/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/exams/*/submit").permitAll()

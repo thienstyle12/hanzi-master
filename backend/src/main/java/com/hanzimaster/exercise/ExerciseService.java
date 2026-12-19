@@ -30,6 +30,7 @@ public class ExerciseService {
     private final SrsService srsService;
     private final StudyProgressService studyProgressService;
     private final GeminiEssayGrader geminiEssayGrader;
+    private final DialogueAndUsageAssistant dialogueAndUsageAssistant;
 
     @Transactional(readOnly = true)
     public List<ExerciseDto> getLessonExercises(Long lessonId) {
@@ -141,14 +142,106 @@ public class ExerciseService {
         }
 
         Map<String, Object> prompt = exercise.getPrompt();
+        Lesson lesson = exercise.getLesson();
+        String acceptedPrimary = accepted.isEmpty() ? "" : accepted.get(0);
+        String fullSentenceZh = resolveFullSentenceZh(exercise.getType(), prompt, acceptedPrimary);
+
+        List<GrammarPoint> lessonGrammar = grammarPointRepository.findByLessonIdOrderByOrderIndexAsc(lesson.getId());
+        List<Vocabulary> scopedVocab = vocabularyRepository.findByLessonCourseIdAndLessonOrderIndexLessThanEqual(
+                lesson.getCourse().getId(),
+                lesson.getOrderIndex()
+        );
+        SentenceUsageExplanationDto usageExplanation = dialogueAndUsageAssistant.explainSentenceUsage(
+                exercise.getId(),
+                exercise.getType(),
+                fullSentenceZh,
+                acceptedPrimary,
+                stringVal(prompt.get("pinyin")),
+                stringVal(prompt.get("meaningVi")),
+                lessonGrammar,
+                scopedVocab
+        );
+
         return new CheckAnswerResponse(
                 correct,
                 normalizedUser,
                 accepted,
                 stringVal(prompt.get("pinyin")),
                 stringVal(prompt.get("meaningVi")),
+                streakDays,
+                usageExplanation
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public DialoguePracticeDto getDialoguePractice(Long lessonId) {
+        Lesson lesson = lessonRepository.findById(lessonId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bài học id=" + lessonId));
+        List<Vocabulary> lessonVocab = vocabularyRepository.findByLessonIdOrderByOrderIndexAsc(lessonId);
+        List<GrammarPoint> lessonGrammar = grammarPointRepository.findByLessonIdOrderByOrderIndexAsc(lessonId);
+        List<Exercise> lessonExercises = exerciseRepository.findByLessonIdOrderByOrderIndexAsc(lessonId);
+        return dialogueAndUsageAssistant.buildLessonDialogue(lesson, lessonVocab, lessonGrammar, lessonExercises);
+    }
+
+    @Transactional
+    public DialogueEvaluateResponse evaluateDialogueLine(
+            Long lessonId,
+            String expectedZh,
+            String expectedPinyin,
+            String meaningVi,
+            byte[] audioBytes,
+            String audioMimeType,
+            String spokenTranscript,
+            String optionalEmail
+    ) {
+        if (expectedZh == null || expectedZh.isBlank()) {
+            throw new IllegalArgumentException("Câu hội thoại mẫu không được để trống");
+        }
+        if (audioBytes != null && audioBytes.length > 5 * 1024 * 1024) {
+            throw new IllegalArgumentException("File ghi âm vượt quá giới hạn 5MB");
+        }
+
+        DialogueEvaluateResponse eval = dialogueAndUsageAssistant.evaluateSpokenLine(
+                expectedZh,
+                expectedPinyin,
+                meaningVi,
+                audioBytes,
+                audioMimeType,
+                spokenTranscript
+        );
+
+        int streakDays = 0;
+        if (optionalEmail != null && !optionalEmail.isBlank()) {
+            User user = userRepository.findByEmailIgnoreCase(optionalEmail).orElse(null);
+            if (user != null) {
+                streakDays = studyProgressService.recordStudyActivity(user);
+            }
+        }
+
+        return new DialogueEvaluateResponse(
+                eval.score(),
+                eval.verdict(),
+                eval.recognizedZh(),
+                eval.pronunciationNoteVi(),
+                eval.intonationNoteVi(),
+                eval.encouragementVi(),
+                eval.charResults(),
+                eval.evaluationEngine(),
                 streakDays
         );
+    }
+
+    private static String resolveFullSentenceZh(ExerciseType type, Map<String, Object> prompt, String acceptedPrimary) {
+        if (type == ExerciseType.CLOZE) {
+            String template = stringVal(prompt.get("sentenceTemplate"));
+            if (template != null && !template.isBlank()) {
+                if (acceptedPrimary != null && !acceptedPrimary.isBlank()) {
+                    return template.replaceAll("[_＿]{2,}", acceptedPrimary);
+                }
+                return template;
+            }
+        }
+        return acceptedPrimary != null ? acceptedPrimary : "";
     }
 
     @Transactional

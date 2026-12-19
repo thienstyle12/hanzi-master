@@ -9,12 +9,15 @@ import com.hanzimaster.curriculum.LessonRepository;
 import com.hanzimaster.economy.EconomyDtos.*;
 import com.hanzimaster.srs.StudyProgressService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +25,7 @@ public class EconomyService {
 
     public static final int FREE_LESSON_LIMIT = 5;
     public static final int LESSON_UNLOCK_COST = 100;
+    public static final int LUCKY_WHEEL_EXTRA_SPIN_COST = 30;
 
     public static final String QUEST_DAILY_LOGIN = "DAILY_LOGIN";
     public static final String QUEST_FISHING_CATCH_3 = "FISHING_CATCH_3";
@@ -53,35 +57,49 @@ public class EconomyService {
     }
 
     private static final List<QuestSpec> QUEST_SPECS = List.of(
-            new QuestSpec(QUEST_DAILY_LOGIN, "Điểm danh hằng ngày", "Đăng nhập Holyy nhận thưởng chuyên cần hằng ngày.", "Dễ", 1, 30, 0),
-            new QuestSpec(QUEST_FISHING_CATCH_3, "Thử thách Câu cá Holyy", "Câu thành công 3 sinh vật dưới hồ nước.", "Mini Game", 3, 40, 2),
-            new QuestSpec(QUEST_ARCHERY_HIT_10, "Xạ thủ Số đếm", "Bắn trúng 10 bia số tiếng Trung trong trò Bắn Cung.", "Luyện nghe", 10, 40, 1),
-            new QuestSpec(QUEST_STUDY_REVIEW_5, "Ôn tập Hán tự FSRS", "Hoàn thành 5 lượt ôn thẻ hoặc luyện viết nét chữ Hán.", "Học tập", 5, 50, 0),
-            new QuestSpec(QUEST_STUDY_VOCAB_5, "Học từ vựng mới", "Ghi nhớ 5 từ vựng HSK mới trong ngày.", "HSK 3.0", 5, 35, 0)
+            new QuestSpec(QUEST_DAILY_LOGIN, "Điểm danh hằng ngày", "Đăng nhập Holyy nhận thưởng chuyên cần hằng ngày.", "Dễ", 1, 10, 0),
+            new QuestSpec(QUEST_FISHING_CATCH_3, "Thử thách Câu cá Holyy", "Câu thành công 3 sinh vật dưới hồ nước.", "Mini Game", 3, 20, 0),
+            new QuestSpec(QUEST_ARCHERY_HIT_10, "Xạ thủ Số đếm", "Bắn trúng 10 bia số tiếng Trung trong trò Bắn Cung.", "Luyện nghe", 10, 20, 0),
+            new QuestSpec(QUEST_STUDY_REVIEW_5, "Ôn tập Hán tự FSRS", "Hoàn thành 5 lượt ôn thẻ hoặc luyện viết nét chữ Hán.", "Học tập", 5, 25, 0),
+            new QuestSpec(QUEST_STUDY_VOCAB_5, "Học từ vựng mới", "Ghi nhớ 5 từ vựng HSK mới trong ngày.", "HSK 3.0", 5, 20, 0)
     );
 
     private static final Map<String, QuestSpec> SPEC_BY_CODE = QUEST_SPECS.stream()
             .collect(LinkedHashMap::new, (m, s) -> m.put(s.code(), s), Map::putAll);
 
     private static final List<MilestoneSpec> MILESTONE_SPECS = List.of(
-            new MilestoneSpec("MILESTONE_1", "Quà nhỏ", 1, 10, 0),
-            new MilestoneSpec("MILESTONE_3", "Rương Gỗ", 3, 20, 1),
-            new MilestoneSpec("MILESTONE_4", "Rương Bạc", 4, 30, 2),
-            new MilestoneSpec("MILESTONE_5", "Rương Vàng", 5, 50, 3)
+            new MilestoneSpec("MILESTONE_1", "Quà nhỏ", 1, 5, 0),
+            new MilestoneSpec("MILESTONE_3", "Rương Gỗ", 3, 10, 0),
+            new MilestoneSpec("MILESTONE_4", "Rương Bạc", 4, 15, 0),
+            new MilestoneSpec("MILESTONE_5", "Rương Vàng", 5, 25, 0)
     );
 
     private static final Map<String, MilestoneSpec> MILESTONE_BY_CODE = MILESTONE_SPECS.stream()
             .collect(LinkedHashMap::new, (m, s) -> m.put(s.code(), s), Map::putAll);
 
     private static final List<WeeklyDaySpec> WEEKLY_DAYS = List.of(
-            new WeeklyDaySpec(1, 10, 0),
-            new WeeklyDaySpec(2, 15, 0),
-            new WeeklyDaySpec(3, 20, 0),
-            new WeeklyDaySpec(4, 25, 0),
-            new WeeklyDaySpec(5, 30, 0),
-            new WeeklyDaySpec(6, 35, 0),
-            new WeeklyDaySpec(7, 50, 2)
+            new WeeklyDaySpec(1, 5, 0),
+            new WeeklyDaySpec(2, 8, 0),
+            new WeeklyDaySpec(3, 10, 0),
+            new WeeklyDaySpec(4, 12, 0),
+            new WeeklyDaySpec(5, 15, 0),
+            new WeeklyDaySpec(6, 20, 0),
+            new WeeklyDaySpec(7, 30, 0)
     );
+
+    private static final List<LuckyWheelSliceDto> WHEEL_SLICES = List.of(
+            new LuckyWheelSliceDto(0, "COIN_10", "10 Xu", "COIN", 10, 28),
+            new LuckyWheelSliceDto(1, "BAIT_1", "1 Mồi", "BAIT", 1, 22),
+            new LuckyWheelSliceDto(2, "COIN_20", "20 Xu", "COIN", 20, 16),
+            new LuckyWheelSliceDto(3, "BAIT_2", "2 Mồi", "BAIT", 2, 11),
+            new LuckyWheelSliceDto(4, "COIN_50", "50 Xu", "COIN", 50, 8),
+            new LuckyWheelSliceDto(5, "LUCK_POTION_1", "Thuốc MM", "LUCK_POTION", 1, 7),
+            new LuckyWheelSliceDto(6, "BAIT_3", "3 Mồi", "BAIT", 3, 5),
+            new LuckyWheelSliceDto(7, "COIN_100", "100 Xu", "COIN", 100, 3)
+    );
+
+    @Value("${app.minigames.archery-daily-coin-cap:100}")
+    private int archeryDailyCoinCap;
 
     private final UserRepository userRepository;
     private final LessonRepository lessonRepository;
@@ -142,6 +160,12 @@ public class EconomyService {
         }
 
         WeeklyCheckinDto weeklyDto = buildWeeklyCheckinDto(user, today);
+        LuckyWheelStateDto luckyWheelDto = new LuckyWheelStateDto(
+                today.equals(user.getLastLuckyWheelDate()),
+                LUCKY_WHEEL_EXTRA_SPIN_COST,
+                WHEEL_SLICES
+        );
+        int archeryDailyEarned = getTodayArcheryCoinsEarned(user.getId());
 
         List<Long> unlockedIds = unlockedLessonRepository.findByUserId(user.getId()).stream()
                 .map(u -> u.getLesson().getId())
@@ -152,9 +176,20 @@ public class EconomyService {
                 .map(tx -> new CoinTransactionDto(tx.getId(), tx.getDelta(), tx.getReason(), tx.getNote(), tx.getCreatedAt()))
                 .toList();
 
+        Instant now = Instant.now();
+        Instant activeBuffExpiry = (user.getLuckBuffExpiresAt() != null && user.getLuckBuffExpiresAt().isAfter(now))
+                ? user.getLuckBuffExpiresAt()
+                : null;
+        long buffRemainingSeconds = computeRemainingSeconds(activeBuffExpiry);
+
         return new EconomySummaryDto(
                 user.getCoins(),
                 user.getFishingBait(),
+                user.getPremiumBait(),
+                user.getSkinKeys(),
+                user.getLuckPotions(),
+                activeBuffExpiry,
+                buffRemainingSeconds,
                 FishCatalog.BAIT_PRICE,
                 FREE_LESSON_LIMIT,
                 LESSON_UNLOCK_COST,
@@ -164,6 +199,9 @@ public class EconomyService {
                 questDtos,
                 milestoneDtos,
                 weeklyDto,
+                luckyWheelDto,
+                archeryDailyEarned,
+                archeryDailyCoinCap,
                 recentTx
         );
     }
@@ -301,7 +339,7 @@ public class EconomyService {
             throw new IllegalArgumentException("Bạn đã điểm danh tuần hôm nay rồi.");
         }
 
-        int current = user.getWeeklyCheckinDay();
+        int current = streakBeforeToday(user, today);
         int nextDay = (current >= 7 || current < 0) ? 1 : current + 1;
         WeeklyDaySpec spec = WEEKLY_DAYS.get(nextDay - 1);
 
@@ -316,6 +354,65 @@ public class EconomyService {
         adjustCoins(user, spec.rewardCoins(), "WEEKLY_CHECKIN", note);
 
         return getSummary(email);
+    }
+
+    @Transactional
+    public LuckyWheelSpinResponse spinLuckyWheel(String email) {
+        User user = findUser(email);
+        LocalDate today = todayVn();
+        boolean freeSpin = !today.equals(user.getLastLuckyWheelDate());
+        int costPaid = freeSpin ? 0 : LUCKY_WHEEL_EXTRA_SPIN_COST;
+
+        if (freeSpin) {
+            user.setLastLuckyWheelDate(today);
+        } else {
+            if (user.getCoins() < LUCKY_WHEEL_EXTRA_SPIN_COST) {
+                throw new IllegalArgumentException(
+                        "Bạn cần " + LUCKY_WHEEL_EXTRA_SPIN_COST + " Xu để quay thêm lượt (hiện có " + user.getCoins() + " Xu).");
+            }
+            adjustCoins(user, -LUCKY_WHEEL_EXTRA_SPIN_COST, "LUCKY_WHEEL_COST", "Quay thêm Vòng quay may mắn (-" + LUCKY_WHEEL_EXTRA_SPIN_COST + " Xu)");
+        }
+
+        int roll = ThreadLocalRandom.current().nextInt(100);
+        int cumulative = 0;
+        LuckyWheelSliceDto chosen = WHEEL_SLICES.get(0);
+        for (LuckyWheelSliceDto slice : WHEEL_SLICES) {
+            cumulative += slice.weightPercent();
+            if (roll < cumulative) {
+                chosen = slice;
+                break;
+            }
+        }
+
+        if ("COIN".equals(chosen.rewardType())) {
+            adjustCoins(user, chosen.amount(), "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Xu");
+        } else if ("LUCK_POTION".equals(chosen.rewardType())) {
+            user.setLuckPotions(user.getLuckPotions() + chosen.amount());
+            adjustCoins(user, 0, "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Thuốc may mắn");
+        } else {
+            user.setFishingBait(user.getFishingBait() + chosen.amount());
+            adjustCoins(user, 0, "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Mồi câu");
+        }
+
+        EconomySummaryDto summary = getSummary(email);
+        return new LuckyWheelSpinResponse(
+                chosen.index(),
+                chosen.code(),
+                chosen.label(),
+                chosen.rewardType(),
+                chosen.amount(),
+                freeSpin,
+                costPaid,
+                summary.coins(),
+                summary.fishingBait(),
+                summary.luckPotions(),
+                summary
+        );
+    }
+
+    public int getTodayArcheryCoinsEarned(Long userId) {
+        Instant startOfTodayVn = todayVn().atStartOfDay(StudyProgressService.VN_ZONE).toInstant();
+        return coinTransactionRepository.sumDeltaByUserIdAndReasonSince(userId, "ARCHERY_HIT", startOfTodayVn);
     }
 
     @Transactional
@@ -349,9 +446,18 @@ public class EconomyService {
         coinTransactionRepository.save(tx);
     }
 
+    /** Chuỗi điểm danh hiện tại; về 0 nếu hôm qua không điểm danh (bỏ lỡ ngày). */
+    private int streakBeforeToday(User user, LocalDate today) {
+        LocalDate last = user.getLastWeeklyCheckinDate();
+        if (last == null || last.isBefore(today.minusDays(1))) {
+            return 0;
+        }
+        return user.getWeeklyCheckinDay();
+    }
+
     private WeeklyCheckinDto buildWeeklyCheckinDto(User user, LocalDate today) {
         boolean checkedInToday = today.equals(user.getLastWeeklyCheckinDate());
-        int rawDay = user.getWeeklyCheckinDay();
+        int rawDay = checkedInToday ? user.getWeeklyCheckinDay() : streakBeforeToday(user, today);
         int effectiveDay;
         if (checkedInToday) {
             effectiveDay = Math.max(1, Math.min(7, rawDay));
@@ -384,7 +490,8 @@ public class EconomyService {
 
         boolean createdAny = false;
         for (QuestSpec spec : QUEST_SPECS) {
-            if (!byCode.containsKey(spec.code())) {
+            UserDailyQuest current = byCode.get(spec.code());
+            if (current == null) {
                 UserDailyQuest q = new UserDailyQuest();
                 q.setUser(user);
                 q.setQuestDate(today);
@@ -395,12 +502,27 @@ public class EconomyService {
                 q.setClaimed(false);
                 dailyQuestRepository.save(q);
                 createdAny = true;
+            } else if (!current.isClaimed() && current.getRewardCoins() != spec.rewardCoins()) {
+                current.setRewardCoins(spec.rewardCoins());
+                dailyQuestRepository.save(current);
+                createdAny = true;
             }
         }
         if (createdAny) {
             return dailyQuestRepository.findByUserIdAndQuestDateOrderByIdAsc(user.getId(), today);
         }
         return existing;
+    }
+
+    public static long computeRemainingSeconds(Instant expiresAt) {
+        if (expiresAt == null) {
+            return 0L;
+        }
+        Instant now = Instant.now();
+        if (!expiresAt.isAfter(now)) {
+            return 0L;
+        }
+        return Math.max(0L, Duration.between(now, expiresAt).getSeconds());
     }
 
     private LocalDate todayVn() {

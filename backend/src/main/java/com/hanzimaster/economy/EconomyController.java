@@ -2,6 +2,7 @@ package com.hanzimaster.economy;
 
 import com.hanzimaster.common.ApiResponse;
 import com.hanzimaster.economy.EconomyDtos.EconomySummaryDto;
+import com.hanzimaster.economy.EconomyDtos.LuckyWheelSpinResponse;
 import com.hanzimaster.economy.EconomyDtos.UnlockLessonResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -46,5 +47,10 @@ public class EconomyController {
     @PostMapping("/weekly-checkin")
     public ApiResponse<EconomySummaryDto> claimWeeklyCheckin(Authentication authentication) {
         return ApiResponse.ok(economyService.claimWeeklyCheckin(authentication.getName()));
+    }
+
+    @PostMapping("/wheel/spin")
+    public ApiResponse<LuckyWheelSpinResponse> spinLuckyWheel(Authentication authentication) {
+        return ApiResponse.ok(economyService.spinLuckyWheel(authentication.getName()));
     }
 }

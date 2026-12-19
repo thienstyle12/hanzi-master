@@ -22,12 +22,57 @@ export interface ExerciseItem {
   orderIndex: number
 }
 
+export interface SentenceUsageExplanation {
+  fullSentenceZh: string
+  structureVi: string
+  contextVi: string
+  notesVi: string
+  vocabHighlights: string[]
+}
+
 export interface CheckAnswerResponse {
   correct: boolean
   normalizedUserAnswer: string
   acceptedAnswers: string[]
   explanationPinyin: string | null
   explanationVi: string | null
+  streakDays: number
+  usageExplanation?: SentenceUsageExplanation | null
+}
+
+export interface DialogueLine {
+  turnIndex: number
+  speakerLabel: string
+  sentenceZh: string
+  pinyin: string
+  meaningVi: string
+  situationTipVi: string
+}
+
+export interface DialoguePractice {
+  lessonId: number
+  lessonNumber: number
+  lessonTitle: string
+  scenarioTitleVi: string
+  scenarioDescVi: string
+  lines: DialogueLine[]
+}
+
+export interface DialogueCharResult {
+  charValue: string
+  status: 'CORRECT' | 'NEAR' | 'MISSED' | string
+  tipVi: string
+}
+
+export interface DialogueEvaluateResponse {
+  score: number
+  verdict: 'EXCELLENT' | 'GOOD' | 'NEEDS_PRACTICE' | string
+  recognizedZh: string
+  pronunciationNoteVi: string
+  intonationNoteVi: string
+  encouragementVi: string
+  charResults: DialogueCharResult[]
+  evaluationEngine: string
   streakDays: number
 }
 
@@ -93,5 +138,14 @@ export const exercisesApi = {
     apiFetch<SentenceWriteSubmitResponse>('/api/v1/exercises/sentence-write/submit', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  getDialoguePractice: (lessonId: number) =>
+    apiFetch<DialoguePractice>(`/api/v1/exercises/lessons/${lessonId}/dialogue-practice`),
+
+  evaluateDialogueLine: (formData: FormData) =>
+    apiFetch<DialogueEvaluateResponse>('/api/v1/exercises/dialogue/evaluate', {
+      method: 'POST',
+      body: formData,
     }),
 }

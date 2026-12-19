@@ -44,63 +44,203 @@ public final class FishCatalog {
             String emoji,
             FishRarity rarity,
             int sellPrice,
-            String loreVi
+            String loreVi,
+            String zoneCode,
+            String zoneNameVi
     ) {
     }
 
-    public static final int BAIT_PRICE = 10;
+    public static final int BAIT_PRICE = 20;
+    public static final int SHINY_SELL_MULTIPLIER = 3;
+    public static final int LUCK_POTION_DURATION_MINUTES = 5;
+    public static final String ZONE_HSK1 = "HSK1";
+    public static final String ZONE_HSK2 = "HSK2";
+    public static final String ZONE_HSK3 = "HSK3";
+
+    private static final String ZONE_NAME_HSK1 = "Ao Làng Hoàng Hôn";
+    private static final String ZONE_NAME_HSK2 = "Suối Rừng Bích Ngọc";
+    private static final String ZONE_NAME_HSK3 = "Đảo Biển San Hô";
+
+    private static final Set<String> ITEM_CODES = Set.of(
+            "SEAWEED", "EMPTY_SHELL", "OLD_SANDAL", "WHITE_CLAM", "JADE_ABALONE",
+            "MOON_PEARL", "NINE_TAIL_ORB", "HOLYY_PEARL",
+            "RUBBER_DUCK", "CATTAIL_REED", "SUNSET_CRYSTAL_CLAM",
+            "H2_MOSS_BRANCH", "H2_RIVER_PEBBLE", "H2_DRIFT_LEAF", "H2_RIVER_MUSSEL",
+            "H2_EMERALD_PEARL", "H2_HOLYY_JADE_SEAL",
+            "H2_RAIN_BOOT", "H2_WOODEN_CUP", "H2_MOSS_AMMONITE",
+            "H3_KELP_RIBBON", "H3_CORAL_SHARD", "H3_CONCH_EMPTY", "H3_ANCHOR_RUSTY",
+            "H3_PEARL_OYSTER", "H3_TRIDENT_PEARL", "H3_HOLYY_OCEAN_CROWN",
+            "H3_SHIP_WHEEL", "H3_SUNKEN_BARREL", "H3_SNORKEL_MASK", "H3_DIVING_HELMET"
+    );
 
     private static final List<FishSpec> ALL_FISH = List.of(
+            // =====================================================================
+            // HSK 1 ZONE: Ao Làng Hoàng Hôn (36 species)
+            // =====================================================================
             // JUNK (55%) - Sell price equals 10 Xu bait price!
-            new FishSpec("SEAWEED", "Rong biển xanh", "🌿", FishRarity.JUNK, 10, "Một bó rong hồ mềm mại quấn vào lưỡi câu."),
-            new FishSpec("EMPTY_SHELL", "Vỏ sò rỗng", "🐚", FishRarity.JUNK, 10, "Vỏ sò trắng phát ra tiếng sóng hồ rì rào."),
-            new FishSpec("OLD_SANDAL", "Dép rơm cổ", "🩴", FishRarity.JUNK, 10, "Chiếc dép thất lạc dưới đáy hồ tự bao giờ."),
-            new FishSpec("MUD_SNAIL", "Ốc bùn nhỏ", "🐌", FishRarity.JUNK, 10, "Chú ốc nhỏ chậm rãi bám lên phao câu."),
-            new FishSpec("GOBY_FISH", "Cá bống nhí", "🐟", FishRarity.JUNK, 10, "Chú cá bống bé xíu hay đi lạc vào ổ mồi."),
-            new FishSpec("GRASS_SHRIMP", "Tép đồng", "🦐", FishRarity.JUNK, 10, "Chú tép nhỏ trong suốt nhảy tanh tách."),
+            new FishSpec("SEAWEED", "Rong biển xanh", "🌿", FishRarity.JUNK, 10, "Một bó rong hồ mềm mại quấn vào lưỡi câu.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("EMPTY_SHELL", "Vỏ sò rỗng", "🐚", FishRarity.JUNK, 10, "Vỏ sò trắng phát ra tiếng sóng hồ rì rào.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("OLD_SANDAL", "Dép rơm cổ", "🩴", FishRarity.JUNK, 10, "Chiếc dép thất lạc dưới đáy hồ tự bao giờ.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("MUD_SNAIL", "Ốc bùn nhỏ", "🐌", FishRarity.JUNK, 10, "Chú ốc nhỏ chậm rãi bám lên phao câu.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("GOBY_FISH", "Cá bống nhí", "🐟", FishRarity.JUNK, 10, "Chú cá bống bé xíu hay đi lạc vào ổ mồi.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("GRASS_SHRIMP", "Tép đồng", "🦐", FishRarity.JUNK, 10, "Chú tép nhỏ trong suốt nhảy tanh tách.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("RUBBER_DUCK", "Vịt cao su vàng", "🦆", FishRarity.JUNK, 10, "Chú vịt cao su trôi từ đâu tới, bóp nhẹ kêu chút chít.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("CATTAIL_REED", "Bông cỏ nến ven ao", "🌾", FishRarity.JUNK, 10, "Khóm cỏ nến nâu mọc um tùm sát mép ao làng.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("TINY_TADPOLE", "Nòng nọc tinh nghịch", "🐟", FishRarity.JUNK, 10, "Bé nòng nọc đen nhỏ xíu quẫy đuôi cực nhanh.", ZONE_HSK1, ZONE_NAME_HSK1),
 
             // COMMON (30%)
-            new FishSpec("RIVER_CARP", "Cá chép bạc", "🐟", FishRarity.COMMON, 22, "Cá chép khỏe khoắn vảy bạc lấp lánh dưới nắng chiều."),
-            new FishSpec("TIGER_PRAWN", "Tôm sú vằn", "🦐", FishRarity.COMMON, 24, "Tôm sú tươi rói với những đường vằn đen rõ nét."),
-            new FishSpec("FIELD_CRAB", "Cua đồng càng đỏ", "🦀", FishRarity.COMMON, 25, "Chú cua đồng khỏe khoắn giơ đôi càng kẹp mồi."),
-            new FishSpec("WHITE_CLAM", "Nghêu trắng", "🦪", FishRarity.COMMON, 22, "Con nghêu mập mạp nằm im dưới lớp cát mịn."),
-            new FishSpec("SQUID_MINI", "Mực ống non", "🦑", FishRarity.COMMON, 26, "Chú mực ống phun nhẹ bọt nước khi lên bờ."),
-            new FishSpec("TILAPIA", "Cá rô phi vàng", "🐠", FishRarity.COMMON, 24, "Cá rô phi thân tròn béo múp quen thuộc."),
+            new FishSpec("RIVER_CARP", "Cá chép bạc", "🐟", FishRarity.COMMON, 22, "Cá chép khỏe khoắn vảy bạc lấp lánh dưới nắng chiều.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("TIGER_PRAWN", "Tôm sú vằn", "🦐", FishRarity.COMMON, 24, "Tôm sú tươi rói với những đường vằn đen rõ nét.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("FIELD_CRAB", "Cua đồng càng đỏ", "🦀", FishRarity.COMMON, 25, "Chú cua đồng khỏe khoắn giơ đôi càng kẹp mồi.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("WHITE_CLAM", "Nghêu trắng", "🦪", FishRarity.COMMON, 22, "Con nghêu mập mạp nằm im dưới lớp cát mịn.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("SQUID_MINI", "Mực ống non", "🦑", FishRarity.COMMON, 26, "Chú mực ống phun nhẹ bọt nước khi lên bờ.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("TILAPIA", "Cá rô phi vàng", "🐠", FishRarity.COMMON, 24, "Cá rô phi thân tròn béo múp quen thuộc.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("POND_CATFISH", "Cá trê đồng râu dài", "🐟", FishRarity.COMMON, 25, "Cá trê da trơn râu dài, hay rúc dưới lớp bùn mát.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("SNAKEHEAD_FISH", "Cá lóc bông đồng quê", "🐟", FishRarity.COMMON, 27, "Cá lóc khỏe khoắn, thân lốm đốm vân đen nâu đặc trưng.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("APPLE_SNAIL_GOLD", "Ốc bươu vàng óng", "🐌", FishRarity.COMMON, 23, "Ốc vỏ tròn màu hổ phách bám dưới lá sen.", ZONE_HSK1, ZONE_NAME_HSK1),
 
             // RARE (10%)
-            new FishSpec("KOI_LOTUS", "Cá Koi Liên Hoa", "🐠", FishRarity.RARE, 55, "Cá Koi đỏ trắng tượng trưng cho sự kiên trì học tập."),
-            new FishSpec("BLUE_CRAYFISH", "Tôm hùm đất xanh", "🦞", FishRarity.RARE, 60, "Lớp vỏ xanh lam hiếm gặp ánh lên sắc ngọc."),
-            new FishSpec("KING_CRAB_MINI", "Cua hoàng đế nhỏ", "🦀", FishRarity.RARE, 65, "Chiến lợi phẩm quý giá từ vùng nước sâu."),
-            new FishSpec("JADE_ABALONE", "Bào ngư ngọc", "🐚", FishRarity.RARE, 58, "Lớp xà cừ bên trong óng ánh bảy sắc cầu vồng."),
-            new FishSpec("GOLD_SEAHORSE", "Cá ngựa vàng", "🐡", FishRarity.RARE, 62, "Sinh vật nhỏ duyên dáng hiếm khi lộ diện."),
+            new FishSpec("KOI_LOTUS", "Cá Koi Liên Hoa", "🐠", FishRarity.RARE, 55, "Cá Koi đỏ trắng tượng trưng cho sự kiên trì học tập.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("BLUE_CRAYFISH", "Tôm hùm đất xanh", "🦞", FishRarity.RARE, 60, "Lớp vỏ xanh lam hiếm gặp ánh lên sắc ngọc.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("KING_CRAB_MINI", "Cua hoàng đế nhỏ", "🦀", FishRarity.RARE, 65, "Chiến lợi phẩm quý giá từ vùng nước sâu.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("JADE_ABALONE", "Bào ngư ngọc", "🐚", FishRarity.RARE, 58, "Lớp xà cừ bên trong óng ánh bảy sắc cầu vồng.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("GOLD_SEAHORSE", "Cá ngựa vàng", "🐡", FishRarity.RARE, 62, "Sinh vật nhỏ duyên dáng hiếm khi lộ diện.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("BETTA_LOTUS", "Cá xiêm đuôi lụa", "🐠", FishRarity.RARE, 64, "Đuôi cá xòe rộng như dải lụa xanh tím óng ả.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("SUNSET_GOLDFISH", "Cá vàng hoàng hôn", "🐠", FishRarity.RARE, 58, "Thân tròn cam đỏ rực rỡ như ánh chiều tà trên ao.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("LOTUS_FROG", "Ếch xanh lá sen", "🐸", FishRarity.RARE, 66, "Chú ếch xanh biếc thích ngồi trên lá sen nghe Holyy đọc Hán tự.", ZONE_HSK1, ZONE_NAME_HSK1),
 
             // SUPER_RARE (4.9%)
-            new FishSpec("MOON_PEARL", "Ngọc trai ánh trăng", "🫧", FishRarity.SUPER_RARE, 150, "Viên ngọc trai tự nhiên tỏa sáng dịu mắt trong đêm."),
-            new FishSpec("DRAGON_CARP", "Cá chép hóa rồng", "🐉", FishRarity.SUPER_RARE, 165, "Vảy vàng rực rỡ — biểu tượng vượt vũ môn thành công."),
-            new FishSpec("JADE_TURTLE", "Rùa ngọc bích", "🐢", FishRarity.SUPER_RARE, 160, "Cụ rùa mai ngọc mang lại may mắn trường thọ."),
-            new FishSpec("PHOENIX_LOBSTER", "Tôm hùm phượng hoàng", "🦞", FishRarity.SUPER_RARE, 180, "Sắc đỏ cam rực như ngọn lửa của Holyy."),
+            new FishSpec("MOON_PEARL", "Ngọc trai ánh trăng", "🫧", FishRarity.SUPER_RARE, 150, "Viên ngọc trai tự nhiên tỏa sáng dịu mắt trong đêm.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("DRAGON_CARP", "Cá chép hóa rồng", "🐉", FishRarity.SUPER_RARE, 165, "Vảy vàng rực rỡ — biểu tượng vượt vũ môn thành công.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("JADE_TURTLE", "Rùa ngọc bích", "🐢", FishRarity.SUPER_RARE, 160, "Cụ rùa mai ngọc mang lại may mắn trường thọ.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("PHOENIX_LOBSTER", "Tôm hùm phượng hoàng", "🦞", FishRarity.SUPER_RARE, 180, "Sắc đỏ cam rực như ngọn lửa của Holyy.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("GOLDEN_EEL", "Lươn vàng cổ tích", "🐉", FishRarity.SUPER_RARE, 170, "Thân dài ánh kim lấp lánh, cực khó bắt gặp ban ngày.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("SUNSET_CRYSTAL_CLAM", "Trai hoàng hôn ngũ sắc", "🦪", FishRarity.SUPER_RARE, 175, "Vỏ trai ánh sắc cầu vồng giấu viên châu ấm áp bên trong.", ZONE_HSK1, ZONE_NAME_HSK1),
 
             // MYTHIC (0.1%)
-            new FishSpec("NINE_TAIL_ORB", "Long Châu Cửu Vĩ", "🔮", FishRarity.MYTHIC, 888, "Bảo vật truyền thuyết kết tinh linh khí hồ thiêng suốt nghìn năm."),
-            new FishSpec("ANCIENT_LEVIATHAN", "Thủy Long Cổ Đại", "🐲", FishRarity.MYTHIC, 999, "Thần thú trấn giữ đáy hồ sâu, chỉ người cực kỳ tinh thông mới câu được."),
-            new FishSpec("HOLYY_PEARL", "Ngọc Trai Hồ Ly Huyền Thoại", "🦊", FishRarity.MYTHIC, 1200, "Báu vật tối thượng mang ấn triện hồ ly Holyy phát sáng rực rỡ!")
+            new FishSpec("NINE_TAIL_ORB", "Long Châu Cửu Vĩ", "🔮", FishRarity.MYTHIC, 888, "Bảo vật truyền thuyết kết tinh linh khí hồ thiêng suốt nghìn năm.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("ANCIENT_LEVIATHAN", "Thủy Long Cổ Đại", "🐲", FishRarity.MYTHIC, 999, "Thần thú trấn giữ đáy hồ sâu, chỉ người cực kỳ tinh thông mới câu được.", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("HOLYY_PEARL", "Ngọc Trai Hồ Ly Huyền Thoại", "🦊", FishRarity.MYTHIC, 1200, "Báu vật tối thượng mang ấn triện hồ ly Holyy phát sáng rực rỡ!", ZONE_HSK1, ZONE_NAME_HSK1),
+            new FishSpec("AURORA_LOTUS_KOI", "Cẩm Lý Liên Hoa Thần", "🏮", FishRarity.MYTHIC, 1100, "Cá Koi huyền thoại mang hoa văn cánh sen phát sáng dưới đáy ao.", ZONE_HSK1, ZONE_NAME_HSK1),
+
+            // =====================================================================
+            // HSK 2 ZONE: Suối Rừng Bích Ngọc (36 species)
+            // =====================================================================
+            // JUNK (55%)
+            new FishSpec("H2_MOSS_BRANCH", "Nhánh rêu suối", "🌿", FishRarity.JUNK, 12, "Nhánh rêu xanh mướt trôi theo dòng suối rừng.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_RIVER_PEBBLE", "Cuội trắng lòng suối", "🪨", FishRarity.JUNK, 12, "Viên đá cuội tròn nhẵn lấp lánh dưới làn nước mát.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_DRIFT_LEAF", "Lá trúc rụng", "🎋", FishRarity.JUNK, 12, "Chiếc lá trúc xanh từ rừng vương lên lưỡi câu.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_STREAM_SNAIL", "Ốc đá khe suối", "🐚", FishRarity.JUNK, 12, "Chú ốc đá bám chặt vào khe đá rêu phong.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_MINNOW", "Cá đòng đong suối", "🐟", FishRarity.JUNK, 12, "Chú cá nhỏ bơi thành đàn dọc bờ suối cạn.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_MOUNTAIN_SHRIMP", "Tép suối trong", "🦐", FishRarity.JUNK, 12, "Tép suối nhảy tanh tách trong làn nước ngọt.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_RAIN_BOOT", "Ủng đi mưa lạc dòng", "👢", FishRarity.JUNK, 12, "Chiếc ủng chấm bi ai đó đánh rơi bên bờ suối rừng.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_WOODEN_CUP", "Chén gỗ rừng trúc", "🪵", FishRarity.JUNK, 12, "Chiếc cốc gỗ nhỏ trôi từ lán trà thượng nguồn.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_WATER_STRIDER", "Bọ gọng vó lướt suối", "🕷️", FishRarity.JUNK, 12, "Vũ công chân dài trượt nhẹ trên mặt nước trong vắt.", ZONE_HSK2, ZONE_NAME_HSK2),
+
+            // COMMON (30%)
+            new FishSpec("H2_STREAM_LOACH", "Cá chạch suối", "🐟", FishRarity.COMMON, 26, "Thân thon dài lanh lẹ luồn lách qua các kẽ đá.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_JADE_CRAB", "Cua đá càng xanh", "🦀", FishRarity.COMMON, 28, "Chú cua suối khỏe khoắn nấp dưới tảng đá lớn.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_ROCK_PRAWN", "Tôm càng suối", "🦐", FishRarity.COMMON, 28, "Đôi càng dài ánh xanh sống nơi đầu nguồn.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_SILVER_MULLET", "Cá đối suối bạc", "🐟", FishRarity.COMMON, 27, "Bơi ngược dòng thác nhẹ với lớp vảy ánh bạc.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_RIVER_MUSSEL", "Trai suối ngọc", "🦪", FishRarity.COMMON, 30, "Loài trai nước ngọt vỏ sẫm giấu lớp xà cừ dịu.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_RED_TAIL_CARP", "Cá chép đuôi đỏ", "🐠", FishRarity.COMMON, 32, "Chiếc đuôi đỏ rực uốn lượn duyên dáng giữa dòng.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_NEON_TETRA", "Cá Neon suối ngọc", "🐠", FishRarity.COMMON, 29, "Sọc xanh đỏ phát sáng lấp lánh giữa khe suối râm mát.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_BAMBOO_SHRIMP", "Tôm trúc vân xanh", "🦐", FishRarity.COMMON, 30, "Tôm suối vỏ trong ánh lục, lẩn rất khéo dưới rễ trúc.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_CREEK_PERCH", "Cá vược khe đá", "🐟", FishRarity.COMMON, 31, "Cá vược sọc nâu khỏe mạnh bơi ngược dòng thác nhỏ.", ZONE_HSK2, ZONE_NAME_HSK2),
+
+            // RARE (10%)
+            new FishSpec("H2_JADE_TROUT", "Cá hồi suối ngọc", "🐠", FishRarity.RARE, 65, "Loài cá hồi quý ưa dòng nước chảy xiết mát lạnh.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_GOLD_BARBEL", "Cá anh vũ vảy vàng", "🐟", FishRarity.RARE, 70, "Đặc sản quý hiếm vùng thượng nguồn khe đá.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_MOSS_TORTOISE", "Rùa suối mai rêu", "🐢", FishRarity.RARE, 72, "Lớp rêu xanh phủ trên mai giúp cụ ẩn mình rất khéo.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_CRYSTAL_CRAB", "Cua pha lê suối thiêng", "🦀", FishRarity.RARE, 75, "Lớp mai trong suốt lấp lánh như giọt sương rừng.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_GIANT_RIVER_LOBSTER", "Tôm càng xanh khổng lồ", "🦞", FishRarity.RARE, 78, "Tôm càng đại lực với lớp vỏ ngọc bích rực rỡ.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_ANGEL_DISCUS", "Cá dĩa thiên thần", "🐠", FishRarity.RARE, 74, "Thân tròn dẹt sọc ngọc lam uyển chuyển như cánh bướm nước.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_VIOLET_BETTA", "Cá chọi tím suối mây", "🐠", FishRarity.RARE, 76, "Vây dài tím thẫm nổi bật giữa làn sương sớm rừng trúc.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_MOSS_AMMONITE", "Hóa thạch ốc cổ", "🐚", FishRarity.RARE, 72, "Hóa thạch xoắn ốc phủ rêu xanh từ ngàn năm trước.", ZONE_HSK2, ZONE_NAME_HSK2),
+
+            // SUPER_RARE (4.9%)
+            new FishSpec("H2_WATERFALL_KOI", "Cá chép vượt thác", "🐉", FishRarity.SUPER_RARE, 175, "Bơi ngược dòng thác dữ — biểu tượng bứt phá HSK 2.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_BAMBOO_SALAMANDER", "Kỳ giông rừng trúc", "🦎", FishRarity.SUPER_RARE, 185, "Sinh vật hiền lành sống ẩn dật cạnh hồ thác bí mật.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_EMERALD_PEARL", "Ngọc Bích Đáy Suối", "💚", FishRarity.SUPER_RARE, 195, "Viên ngọc xanh lục kết tụ từ dòng suối ngàn năm.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_SPIRIT_STURGEON", "Cá tầm thượng nguồn", "🐋", FishRarity.SUPER_RARE, 210, "Loài cá cổ kính hiếm gặp nơi vùng nước sâu nhất.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_SILVER_AROWANA", "Ngân Long thượng nguồn", "🐟", FishRarity.SUPER_RARE, 200, "Vảy bạc lấp lánh như gương nước, tượng trưng cho tài lộc.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_BAMBOO_CROWN_TURTLE", "Kim Quy rừng trúc", "🐢", FishRarity.SUPER_RARE, 205, "Rùa mai vàng lục mang hoa văn trúc cổ linh thiêng.", ZONE_HSK2, ZONE_NAME_HSK2),
+
+            // MYTHIC (0.1%)
+            new FishSpec("H2_WATERFALL_SPIRIT_KOI", "Linh Ngư Thác Bạc", "🎏", FishRarity.MYTHIC, 980, "Thần ngư giữ nguồn nước suối rừng, tỏa hào quang ngọc bích.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_JADE_FOREST_DRAGON", "Thanh Long Suối Trúc", "🐲", FishRarity.MYTHIC, 1150, "Rồng nước ẩn mình sau màn sương thác núi thiêng.", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_HOLYY_JADE_SEAL", "Ấn Ngọc Hồ Ly Thượng Nguồn", "🦊", FishRarity.MYTHIC, 1350, "Báu vật ngọc bích khắc linh ấn Holyy của rừng sâu!", ZONE_HSK2, ZONE_NAME_HSK2),
+            new FishSpec("H2_MIST_PHOENIX_FISH", "Phượng Ngư Sương Mù", "🕊️", FishRarity.MYTHIC, 1250, "Loài cá thần có đôi vây cánh phượng rực sáng giữa thác mây.", ZONE_HSK2, ZONE_NAME_HSK2),
+
+            // =====================================================================
+            // HSK 3 ZONE: Đảo Biển San Hô (36 species)
+            // =====================================================================
+            // JUNK (55%)
+            new FishSpec("H3_KELP_RIBBON", "Rong nho đại dương", "🌿", FishRarity.JUNK, 14, "Chùm rong nho xanh mướt dập dềnh theo sóng biển.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_CORAL_SHARD", "Mảnh san hô trắng", "🪸", FishRarity.JUNK, 14, "Nhánh san hô nhỏ bị sóng đánh dạt vào vịnh.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_STARFISH_MINI", "Sao biển cát", "⭐", FishRarity.JUNK, 14, "Chú sao biển nhỏ nằm phơi nắng trên bãi cát san hô.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_CONCH_EMPTY", "Vỏ ốc tù và", "🐚", FishRarity.JUNK, 14, "Vỏ ốc xoắn áp lên tai nghe tiếng sóng biển vỗ.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_ANCHOR_RUSTY", "Mỏ neo tí hon", "⚓", FishRarity.JUNK, 14, "Chiếc mỏ neo đồ chơi rơi từ con tàu gỗ cổ.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SEA_URCHIN", "Cầu gai nhí", "🫧", FishRarity.JUNK, 14, "Chú nhím biển tròn vo ẩn mình trong hốc đá ngầm.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SHIP_WHEEL", "Bánh lái tàu cổ", "☸️", FishRarity.JUNK, 14, "Bánh lái gỗ bám rong biển trôi dạt từ con tàu thám hiểm xưa.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SUNKEN_BARREL", "Thùng gỗ đắm tàu", "🛢️", FishRarity.JUNK, 14, "Thùng gỗ sồi nẹp sắt nằm yên dưới bãi san hô.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SNORKEL_MASK", "Kính lặn san hô", "🤿", FishRarity.JUNK, 14, "Bộ kính và ống thở của du khách đánh rơi khi ngắm san hô.", ZONE_HSK3, ZONE_NAME_HSK3),
+
+            // COMMON (30%)
+            new FishSpec("H3_CLOWNFISH", "Cá hề rạn san hô", "🐠", FishRarity.COMMON, 30, "Chú cá cam sọc trắng tinh nghịch bơi quanh hải quỳ.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_FLYING_FISH", "Cá chuồn lướt sóng", "🐟", FishRarity.COMMON, 32, "Đôi vây rộng giúp cá lướt bay trên mặt biển xanh.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_BLUE_SWIM_CRAB", "Ghẹ xanh đại dương", "🦀", FishRarity.COMMON, 34, "Chú ghẹ càng xanh khỏe khoắn vùng vịnh san hô.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_CORAL_SQUID", "Mực nang rực rỡ", "🦑", FishRarity.COMMON, 35, "Thay đổi sắc màu óng ánh theo từng rạn san hô.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_TROPICAL_PUFFER", "Cá nóc gai tròn", "🐡", FishRarity.COMMON, 36, "Phồng to như quả bóng mỗi khi giật mình mắc câu.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_MACKEREL_SILVER", "Cá thu vịnh xanh", "🐟", FishRarity.COMMON, 38, "Loài cá biển lanh lẹ với những vệt sọc óng ánh.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_BUTTERFLY_FISH", "Cá bướm sọc vàng", "🐠", FishRarity.COMMON, 34, "Thân dẹt vàng trắng kẻ sọc rất dễ nhận ra ở rạn san hô.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_BLUE_TANG", "Cá đuôi gai xanh", "🐟", FishRarity.COMMON, 36, "Xanh coban rực rỡ với chiếc đuôi vàng chanh nổi bật.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_HERMIT_CRAB", "Ốc mượn hồn bãi cát", "🐚", FishRarity.COMMON, 33, "Chú cua nhỏ hay tìm vỏ ốc đẹp để làm ngôi nhà di động.", ZONE_HSK3, ZONE_NAME_HSK3),
+
+            // RARE (10%)
+            new FishSpec("H3_OCTOPUS_REEF", "Bạch tuộc thông thái", "🐙", FishRarity.RARE, 78, "Bạch tuộc đỏ khéo léo biết mở nắp lọ mồi.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SEA_TURTLE_AZURE", "Rùa biển vịnh ngọc", "🐢", FishRarity.RARE, 82, "Chú rùa biển hiền hậu lướt nhẹ giữa ánh nắng đại dương.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_RAINBOW_LOBSTER", "Tôm hùm bông san hô", "🦞", FishRarity.RARE, 86, "Chiếc vỏ hoa văn sặc sỡ quý giá từ đảo xa.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_PEARL_OYSTER", "Sò điệp ngọc biếc", "🦪", FishRarity.RARE, 90, "Lớp vỏ sò rực rỡ ấp ủ viên ngọc đại dương.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_BOTTLENOSE_MINI", "Cá heo con thân thiện", "🐬", FishRarity.RARE, 95, "Chú cá heo tinh nghịch nhảy vọt chào đón Holyy.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_DIVING_HELMET", "Mũ thợ lặn đồng cổ", "🪖", FishRarity.RARE, 88, "Mũ lặn bằng đồng nặng trịch, bên trong còn có cá nhỏ trú ngụ.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SWORDFISH_BLUE", "Cá kiếm đại dương", "🐟", FishRarity.RARE, 94, "Mũi kiếm dài sắc bén, lao vút qua mặt biển với tốc độ kinh ngạc.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_LIONFISH_CORAL", "Cá sư tử san hô", "🐠", FishRarity.RARE, 92, "Bộ vây sọc đỏ trắng xòe rộng kiêu hãnh như bờm sư tử.", ZONE_HSK3, ZONE_NAME_HSK3),
+
+            // SUPER_RARE (4.9%)
+            new FishSpec("H3_MANTA_RAY", "Cá đuối sao đại dương", "🦈", FishRarity.SUPER_RARE, 210, "Sải cánh uy nghi lướt như bay dưới đáy biển sâu.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_CROWN_JELLYFISH", "Sứa vương miện phát sáng", "🪼", FishRarity.SUPER_RARE, 225, "Tỏa ánh sáng xanh tím huyền ảo giữa vùng biển đêm.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_GOLDEN_SEAHORSE", "Hải mã hoàng kim", "🐉", FishRarity.SUPER_RARE, 240, "Loài hải mã vàng ròng ẩn náu nơi rạn san hô cổ.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SHARK_WHALE", "Cá nhám voi hiền lành", "🐋", FishRarity.SUPER_RARE, 260, "Người khổng lồ hiền hòa mang đốm sao trên lưng.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_GREAT_WHITE_MINI", "Cá mập trắng vịnh sâu", "🦈", FishRarity.SUPER_RARE, 245, "Thợ săn oai vệ với bộ vây lưng sắc lẹm tuần tra vùng biển sâu.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_SUNFISH_OCEAN", "Cá mặt trăng khổng lồ", "🐟", FishRarity.SUPER_RARE, 250, "Loài cá biển kỳ lạ thích phơi mình gần mặt nước đón nắng.", ZONE_HSK3, ZONE_NAME_HSK3),
+
+            // MYTHIC (0.1%)
+            new FishSpec("H3_TRIDENT_PEARL", "Minh Châu Hải Thần", "💎", FishRarity.MYTHIC, 1200, "Viên hải châu xanh thẳm phản chiếu ánh sáng ngàn trùng.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_ABYSSAL_LEVIATHAN", "Hải Long Đảo San Hô", "🐲", FishRarity.MYTHIC, 1400, "Thủy long rực rỡ ngự trị vùng biển khơi HSK 3.", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_HOLYY_OCEAN_CROWN", "Vương Miện Hồ Ly Đại Dương", "🦊", FishRarity.MYTHIC, 1600, "Thánh vật tối thượng của đảo san hô mang ấn triện Holyy!", ZONE_HSK3, ZONE_NAME_HSK3),
+            new FishSpec("H3_CELESTIAL_UNICORN_SEAHORSE", "Kỳ Lân Hải Mã Tinh Tú", "🦄", FishRarity.MYTHIC, 1550, "Hải mã hồng ngọc mang chiếc sừng kỳ lân tỏa ánh sao biển đêm.", ZONE_HSK3, ZONE_NAME_HSK3)
     );
 
     private static final Map<String, FishSpec> BY_CODE;
-    private static final Map<FishRarity, List<FishSpec>> BY_RARITY;
+    private static final Map<String, Map<FishRarity, List<FishSpec>>> BY_ZONE_AND_RARITY;
 
     static {
         Map<String, FishSpec> byCode = new LinkedHashMap<>();
-        Map<FishRarity, List<FishSpec>> byRarity = new EnumMap<>(FishRarity.class);
-        for (FishRarity r : FishRarity.values()) {
-            byRarity.put(r, new ArrayList<>());
+        Map<String, Map<FishRarity, List<FishSpec>>> byZone = new LinkedHashMap<>();
+        for (String zone : List.of(ZONE_HSK1, ZONE_HSK2, ZONE_HSK3)) {
+            Map<FishRarity, List<FishSpec>> byRarity = new EnumMap<>(FishRarity.class);
+            for (FishRarity r : FishRarity.values()) {
+                byRarity.put(r, new ArrayList<>());
+            }
+            byZone.put(zone, byRarity);
         }
         for (FishSpec spec : ALL_FISH) {
             byCode.put(spec.code(), spec);
-            byRarity.get(spec.rarity()).add(spec);
+            byZone.get(spec.zoneCode()).get(spec.rarity()).add(spec);
         }
         BY_CODE = Collections.unmodifiableMap(byCode);
-        BY_RARITY = Collections.unmodifiableMap(byRarity);
+        BY_ZONE_AND_RARITY = Collections.unmodifiableMap(byZone);
     }
 
     public static List<FishSpec> all() {
@@ -111,29 +251,111 @@ public final class FishCatalog {
         return Optional.ofNullable(BY_CODE.get(code));
     }
 
-    /**
-     * Exact probability roll out of 1000:
-     * 0       -> MYTHIC (0.1%)
-     * 1..49   -> SUPER_RARE (4.9%)
-     * 50..149 -> RARE (10.0%)
-     * 150..449-> COMMON (30.0%)
-     * 450..999-> JUNK (55.0%)
-     */
+    public static String normalizeZone(String raw) {
+        if (raw == null) return ZONE_HSK1;
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        if ("HSK2".equals(upper)) {
+            return ZONE_HSK2;
+        }
+        if ("HSK3".equals(upper) || "HSK4".equals(upper)) {
+            return ZONE_HSK3;
+        }
+        return ZONE_HSK1;
+    }
+
+    public static boolean isItem(String fishCode) {
+        return fishCode != null && ITEM_CODES.contains(fishCode);
+    }
+
+    /** Exact 1% chance (1/100) for any caught species to be Shiny. */
+    public static boolean rollShiny() {
+        return ThreadLocalRandom.current().nextInt(100) == 0;
+    }
+
+    public static int shinySellPrice(FishSpec spec) {
+        return spec.sellPrice() * SHINY_SELL_MULTIPLIER;
+    }
+
     public static FishSpec rollRandomFish() {
+        return rollRandomFish(ZONE_HSK1, false, false);
+    }
+
+    public static FishSpec rollRandomFish(String zoneCode) {
+        return rollRandomFish(zoneCode, false, false);
+    }
+
+    public static FishSpec rollRandomFish(String zoneCode, boolean usePremiumBait) {
+        return rollRandomFish(zoneCode, usePremiumBait, false);
+    }
+
+    /**
+     * Exact probability roll out of 1000 scoped by fishing zone (HSK1 / HSK2 / HSK3):
+     * Standard bait:
+     *   0       -> MYTHIC (0.1%)
+     *   1..49   -> SUPER_RARE (4.9%)
+     *   50..149 -> RARE (10.0%)
+     *   150..449-> COMMON (30.0%)
+     *   450..999-> JUNK (55.0%)
+     * Premium bait (10x Mythic chance -> 1.0%).
+     * Luck Potion buff (2x MYTHIC & 2x SUPER_RARE for 5 minutes).
+     */
+    public static FishSpec rollRandomFish(String zoneCode, boolean usePremiumBait, boolean luckBuffActive) {
+        String zone = normalizeZone(zoneCode);
+        Map<FishRarity, List<FishSpec>> zonePools = BY_ZONE_AND_RARITY.getOrDefault(zone, BY_ZONE_AND_RARITY.get(ZONE_HSK1));
         int roll = ThreadLocalRandom.current().nextInt(1000);
+        int mythicWeight = (usePremiumBait ? 10 : 1) * (luckBuffActive ? 2 : 1);
+        int superRareWeight = 49 * (luckBuffActive ? 2 : 1);
+        int rareWeight = 100;
+        int commonWeight = 300;
         FishRarity rarity;
-        if (roll == 0) {
+        if (roll < mythicWeight) {
             rarity = FishRarity.MYTHIC;
-        } else if (roll < 50) {
+        } else if (roll < mythicWeight + superRareWeight) {
             rarity = FishRarity.SUPER_RARE;
-        } else if (roll < 150) {
+        } else if (roll < mythicWeight + superRareWeight + rareWeight) {
             rarity = FishRarity.RARE;
-        } else if (roll < 450) {
+        } else if (roll < mythicWeight + superRareWeight + rareWeight + commonWeight) {
             rarity = FishRarity.COMMON;
         } else {
             rarity = FishRarity.JUNK;
         }
-        List<FishSpec> pool = BY_RARITY.get(rarity);
+        List<FishSpec> pool = zonePools.get(rarity);
         return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+    }
+
+    /**
+     * Roll chieu dai ngau nhien (cm) cho moi sinh vat / vat pham:
+     * Be ca nho: 1m (100cm), Be vua: 3m (300cm), Be lon: 5m (500cm).
+     */
+    public static int rollLengthCm(FishSpec spec) {
+        int minCm;
+        int maxCm;
+        switch (spec.rarity()) {
+            case JUNK -> {
+                minCm = 15;
+                maxCm = 55;
+            }
+            case COMMON -> {
+                minCm = 25;
+                maxCm = 120;
+            }
+            case RARE -> {
+                minCm = 60;
+                maxCm = 240;
+            }
+            case SUPER_RARE -> {
+                minCm = 140;
+                maxCm = 380;
+            }
+            case MYTHIC -> {
+                minCm = 260;
+                maxCm = 495;
+            }
+            default -> {
+                minCm = 20;
+                maxCm = 80;
+            }
+        }
+        return ThreadLocalRandom.current().nextInt(minCm, maxCm + 1);
     }
 }

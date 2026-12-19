@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" fill="none">
+  <defs>
+    <linearGradient id="bg-skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8" />
+      <stop offset="60%" stop-color="#FFF2DC" />
+      <stop offset="100%" stop-color="#FDE8C8" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="280" fill="url(#bg-skin)" />
+  <circle cx="520" cy="135" r="105" fill="#FDE68A" opacity="0.42" />
+  <circle cx="520" cy="135" r="72" fill="#FBBF24" opacity="0.22" />
+
+  <!-- Decorative Skin Cards Fanning Behind -->
+  <g transform="translate(382, 72) rotate(-10)">
+    <rect x="0" y="0" width="74" height="98" rx="12" fill="#FFFDF8" stroke="#E2CCA9" stroke-width="2.5" />
+    <rect x="8" y="10" width="58" height="62" rx="8" fill="#E0F2FE" />
+    <rect x="0" y="90" width="74" height="8" rx="3" fill="#3B82F6" />
+  </g>
+  <g transform="translate(495, 58) rotate(11)">
+    <rect x="0" y="0" width="76" height="100" rx="12" fill="#FFFDF8" stroke="#E2CCA9" stroke-width="2.5" />
+    <rect x="8" y="10" width="60" height="64" rx="8" fill="#FEE2E2" />
+    <rect x="0" y="92" width="76" height="8" rx="3" fill="#EF4444" />
+  </g>
+  <g transform="translate(435, 64)">
+    <rect x="0" y="0" width="84" height="112" rx="14" fill="#FFFDF8" stroke="#D97706" stroke-width="3" />
+    <rect x="9" y="10" width="66" height="72" rx="10" fill="#F3E8FF" />
+    <!-- Mini Fox Silhouette -->
+    <circle cx="42" cy="48" r="18" fill="#F5914E" />
+    <path d="M26 36 L24 21 L35 32 Z M58 36 L60 21 L49 32 Z" fill="#EA6A2B" />
+    <ellipse cx="42" cy="54" rx="13" ry="9" fill="#FFF7ED" />
+    <circle cx="36" cy="46" r="2.2" fill="#1E1612" />
+    <circle cx="48" cy="46" r="2.2" fill="#1E1612" />
+    <ellipse cx="42" cy="51" rx="2.5" ry="1.8" fill="#1E1612" />
+    <rect x="0" y="103" width="84" height="9" rx="3" fill="#A855F7" />
+  </g>
+
+  <!-- Golden Key Emblem -->
+  <g transform="translate(536, 178) rotate(-25)">
+    <circle cx="14" cy="14" r="12" fill="#FDE047" stroke="#92400E" stroke-width="2.5" />
+    <circle cx="14" cy="14" r="4.5" fill="#FFFDF8" />
+    <rect x="24" y="11" width="32" height="6" rx="3" fill="#FACC15" stroke="#92400E" stroke-width="2" />
+    <rect x="44" y="17" width="5" height="8" rx="1.5" fill="#FACC15" stroke="#92400E" stroke-width="1.5" />
+    <rect x="51" y="17" width="5" height="6" rx="1.5" fill="#FACC15" stroke="#92400E" stroke-width="1.5" />
+  </g>
+</svg>

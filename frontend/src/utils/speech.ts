@@ -6,6 +6,7 @@ export interface SpeakOptions {
   lang?: string
   rate?: number
   pitch?: number
+  onEnd?: () => void
 }
 
 const activeKey = ref<string | null>(null)
@@ -16,6 +17,7 @@ let chunkIndex = 0
 let currentLang = 'zh-CN'
 let currentRate = 0.85
 let currentPitch = 1.0
+let currentOnEnd: (() => void) | null = null
 let playbackToken = 0
 let pagehideRegistered = false
 
@@ -44,6 +46,7 @@ function resetInternalState() {
   status.value = 'idle'
   chunks = []
   chunkIndex = 0
+  currentOnEnd = null
 }
 
 function speakFromCurrentChunk(token: number) {
@@ -54,7 +57,9 @@ function speakFromCurrentChunk(token: number) {
   }
 
   if (chunkIndex >= chunks.length) {
+    const onDone = currentOnEnd
     resetInternalState()
+    onDone?.()
     return
   }
 
@@ -108,6 +113,7 @@ export function toggleSpeak(
   currentLang = options?.lang ?? 'zh-CN'
   currentRate = options?.rate ?? 0.85
   currentPitch = options?.pitch ?? 1.0
+  currentOnEnd = options?.onEnd ?? null
   activeKey.value = key
   status.value = 'playing'
   playbackToken++

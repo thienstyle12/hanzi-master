@@ -7,6 +7,7 @@ import {
   EyeOff,
   FileText,
   ListOrdered,
+  Mic,
   PenTool,
   RotateCcw,
   Sparkles,
@@ -22,8 +23,7 @@ import {
   type ExerciseItem,
   type PassageTranslationGradeResponse,
 } from '../api/exercises'
-import { gradingApi, type SubmissionItem } from '../api/grading'
-import { useAuthStore } from '../stores/auth'
+import DialogueShadowingPanel from '../components/DialogueShadowingPanel.vue'
 import { useCurriculumStore } from '../stores/curriculum'
 import { useHolyySpeech } from '../utils/speech'
 
@@ -31,22 +31,23 @@ const props = defineProps<{
   lessonId: number
 }>()
 
-const auth = useAuthStore()
 const curriculumStore = useCurriculumStore()
 const route = useRoute()
 
-type PracticeTab = 'reorder' | 'cloze_trans' | 'passage' | 'essay'
+type PracticeTab = 'reorder' | 'cloze_trans' | 'passage' | 'dialogue'
 
 function resolveTabParam(raw: unknown): PracticeTab {
-  if (raw === 'cloze_trans' || raw === 'passage' || raw === 'essay' || raw === 'reorder') {
+  if (raw === 'cloze_trans' || raw === 'passage' || raw === 'reorder') {
     return raw
+  }
+  if (raw === 'dialogue' || raw === 'essay') {
+    return 'dialogue'
   }
   return 'reorder'
 }
 
 const activeTab = ref<PracticeTab>(resolveTabParam(route.query.tab))
 const exercises = ref<ExerciseItem[]>([])
-const submissions = ref<SubmissionItem[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
@@ -70,12 +71,6 @@ const passageShowPinyin = ref<Record<number, boolean>>({})
 const passageShowBreakdown = ref<Record<number, boolean>>({})
 const passageErrors = ref<Record<number, string>>({})
 
-// Essay state
-const essayText = ref('')
-const grading = ref(false)
-const latestSubmission = ref<SubmissionItem | null>(null)
-const essayError = ref<string | null>(null)
-
 const reorderExercises = computed(() => exercises.value.filter((e) => e.type === 'REORDER'))
 const clozeAndTransExercises = computed(() =>
   exercises.value.filter((e) => e.type === 'CLOZE' || e.type === 'TRANSLATION'),
@@ -83,16 +78,6 @@ const clozeAndTransExercises = computed(() =>
 const passageExercises = computed(() =>
   exercises.value.filter((e) => e.type === 'PASSAGE_TRANSLATION'),
 )
-const essayExercise = computed(() => exercises.value.find((e) => e.type === 'ESSAY') ?? null)
-
-const requiredWords = computed<string[]>(() => {
-  if (!essayExercise.value) return []
-  return essayExercise.value.requiredVocabWords || []
-})
-
-function isWordUsedInEssay(word: string) {
-  return essayText.value.includes(word)
-}
 
 const { toggleSpeak, stopSpeech, isPlaying, getLabel, getTitle } = useHolyySpeech()
 
@@ -176,26 +161,6 @@ async function checkTextExercise(ex: ExerciseItem, customValue?: string) {
   checkResults.value[ex.id] = await exercisesApi.checkAnswer(ex.id, val)
 }
 
-async function submitEssay() {
-  if (!essayText.value.trim()) return
-  grading.value = true
-  essayError.value = null
-  try {
-    const sub = await gradingApi.submitEssay({
-      lessonId: props.lessonId,
-      exerciseId: essayExercise.value?.id ?? null,
-      content: essayText.value,
-      requiredVocab: requiredWords.value,
-    })
-    latestSubmission.value = sub
-    submissions.value = [sub, ...submissions.value]
-  } catch (err) {
-    essayError.value = err instanceof Error ? err.message : 'Chấm bài thất bại'
-  } finally {
-    grading.value = false
-  }
-}
-
 async function loadAll() {
   stopSpeech()
   loading.value = true
@@ -203,15 +168,8 @@ async function loadAll() {
   try {
     await curriculumStore.loadLessonDetail(props.lessonId)
     exercises.value = await exercisesApi.getLessonExercises(props.lessonId)
-    if (auth.isAuthenticated) {
-      submissions.value = await gradingApi.getSubmissions(props.lessonId)
-      latestSubmission.value = submissions.value[0] ?? null
-    } else {
-      submissions.value = []
-      latestSubmission.value = null
-    }
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Không thể tải bài tập câu và đoạn văn'
+    error.value = err instanceof Error ? err.message : 'Không thể tải bài tập câu và hội thoại'
   } finally {
     loading.value = false
   }
@@ -261,7 +219,7 @@ watch(passageExercises, (list) => {
     </div>
 
     <div v-if="loading" class="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-      Đang tải bài tập câu &amp; đoạn văn...
+      Đang tải bài tập câu &amp; hội thoại...
     </div>
 
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
@@ -271,7 +229,7 @@ watch(passageExercises, (list) => {
     <template v-else>
       <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
         <h1 class="text-lg font-bold text-stone-900">
-          Luyện câu &amp; Viết đoạn văn — {{ curriculumStore.currentLesson?.title }}
+          Luyện câu &amp; Hội thoại — {{ curriculumStore.currentLesson?.title }}
         </h1>
         <p class="mt-1 text-xs text-stone-600">
           Tất cả câu hỏi được giới hạn đúng trong phạm vi từ vựng Bài 1–{{ curriculumStore.currentLesson?.lessonNumber }}.
@@ -317,12 +275,12 @@ watch(passageExercises, (list) => {
 
           <button
             type="button"
-            @click="activeTab = 'essay'"
+            @click="activeTab = 'dialogue'"
             class="holyy-tab text-xs whitespace-nowrap"
-            :class="{ 'holyy-tab--active': activeTab === 'essay' }"
+            :class="{ 'holyy-tab--active': activeTab === 'dialogue' }"
           >
-            <Sparkles class="h-4 w-4" />
-            Viết đoạn văn (AI chấm)
+            <Mic class="h-4 w-4" />
+            Đọc hội thoại cùng Holyy
           </button>
         </div>
       </section>
@@ -408,23 +366,23 @@ watch(passageExercises, (list) => {
 
           <div
             v-if="ex.id != null && checkResults[ex.id]"
-            class="rounded-xl border p-3 text-xs space-y-1"
+            class="rounded-xl border p-4 text-xs space-y-2.5"
             :class="
               checkResults[ex.id].correct
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-rose-200 bg-rose-50 text-rose-900'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:text-emerald-100'
+                : 'border-rose-200 bg-rose-50 text-rose-900 dark:text-rose-100'
             "
           >
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 font-bold">
                 <CheckCircle2 v-if="checkResults[ex.id].correct" class="h-4 w-4" />
                 <XCircle v-else class="h-4 w-4" />
                 {{ checkResults[ex.id].correct ? 'Chính xác!' : 'Chưa chính xác' }}
               </span>
               <button
-                v-if="checkResults[ex.id].acceptedAnswers[0]"
+                v-if="checkResults[ex.id].usageExplanation?.fullSentenceZh || checkResults[ex.id].acceptedAnswers[0]"
                 type="button"
-                @click="toggleSpeak(`sp-reorder-${ex.id}`, checkResults[ex.id].acceptedAnswers[0])"
+                @click="toggleSpeak(`sp-reorder-${ex.id}`, checkResults[ex.id].usageExplanation?.fullSentenceZh || checkResults[ex.id].acceptedAnswers[0])"
                 class="holyy-btn px-2.5 py-1 text-[11px]"
                 :class="isPlaying(`sp-reorder-${ex.id}`) ? 'holyy-btn-ink' : 'holyy-btn-secondary'"
                 :title="getTitle(`sp-reorder-${ex.id}`, 'Nghe mẫu câu')"
@@ -435,7 +393,26 @@ watch(passageExercises, (list) => {
               </button>
             </div>
             <div>Đáp án chấp nhận: <strong class="hanzi-font text-sm">{{ checkResults[ex.id].acceptedAnswers.join(' / ') }}</strong></div>
-            <div v-if="checkResults[ex.id].explanationPinyin">{{ checkResults[ex.id].explanationPinyin }}</div>
+            <div v-if="checkResults[ex.id].explanationPinyin" class="font-medium">{{ checkResults[ex.id].explanationPinyin }}</div>
+
+            <div
+              v-if="checkResults[ex.id].usageExplanation"
+              class="mt-2 space-y-1.5 rounded-xl bg-white/80 p-3 text-xs leading-relaxed text-stone-700"
+            >
+              <div class="font-bold text-stone-900">Giải thích chi tiết &amp; Cách dùng:</div>
+              <p><strong>Cấu trúc:</strong> {{ checkResults[ex.id].usageExplanation!.structureVi }}</p>
+              <p><strong>Khi nào dùng:</strong> {{ checkResults[ex.id].usageExplanation!.contextVi }}</p>
+              <p><strong>Lưu ý thực tế:</strong> {{ checkResults[ex.id].usageExplanation!.notesVi }}</p>
+              <div v-if="checkResults[ex.id].usageExplanation!.vocabHighlights.length > 0" class="flex flex-wrap gap-1.5 pt-1">
+                <span
+                  v-for="(vh, vIdx) in checkResults[ex.id].usageExplanation!.vocabHighlights"
+                  :key="vIdx"
+                  class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:text-amber-100"
+                >
+                  {{ vh }}
+                </span>
+              </div>
+            </div>
           </div>
         </article>
       </section>
@@ -495,18 +472,59 @@ watch(passageExercises, (list) => {
 
           <div
             v-if="ex.id != null && checkResults[ex.id]"
-            class="rounded-xl border p-3 text-xs space-y-1"
+            class="rounded-xl border p-4 text-xs space-y-2.5"
             :class="
               checkResults[ex.id].correct
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-rose-200 bg-rose-50 text-rose-900'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:text-emerald-100'
+                : 'border-rose-200 bg-rose-50 text-rose-900 dark:text-rose-100'
             "
           >
-            <div class="font-bold">
-              {{ checkResults[ex.id].correct ? 'Chính xác!' : 'Chưa đúng' }}
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-bold">
+                <CheckCircle2 v-if="checkResults[ex.id].correct" class="h-4 w-4" />
+                <XCircle v-else class="h-4 w-4" />
+                {{ checkResults[ex.id].correct ? 'Chính xác!' : 'Chưa đúng' }}
+              </span>
+              <button
+                v-if="checkResults[ex.id].usageExplanation?.fullSentenceZh || checkResults[ex.id].acceptedAnswers[0]"
+                type="button"
+                @click="toggleSpeak(`sp-clozetrans-${ex.id}`, checkResults[ex.id].usageExplanation?.fullSentenceZh || checkResults[ex.id].acceptedAnswers[0])"
+                class="holyy-btn px-2.5 py-1 text-[11px]"
+                :class="isPlaying(`sp-clozetrans-${ex.id}`) ? 'holyy-btn-ink' : 'holyy-btn-secondary'"
+                :title="getTitle(`sp-clozetrans-${ex.id}`, 'Nghe mẫu câu')"
+              >
+                <Square v-if="isPlaying(`sp-clozetrans-${ex.id}`)" class="h-3.5 w-3.5 fill-current" />
+                <Volume2 v-else class="h-3.5 w-3.5 text-rose-600" />
+                {{ getLabel(`sp-clozetrans-${ex.id}`, 'Nghe mẫu') }}
+              </button>
             </div>
             <div>Đáp án: <strong class="hanzi-font text-sm">{{ checkResults[ex.id].acceptedAnswers.join(' / ') }}</strong></div>
-            <div v-if="checkResults[ex.id].explanationPinyin">{{ checkResults[ex.id].explanationPinyin }}</div>
+            <div
+              v-if="checkResults[ex.id].usageExplanation?.fullSentenceZh && ex.type === 'CLOZE'"
+              class="font-medium"
+            >
+              Câu hoàn chỉnh: <strong class="hanzi-font text-sm">{{ checkResults[ex.id].usageExplanation!.fullSentenceZh }}</strong>
+            </div>
+            <div v-if="checkResults[ex.id].explanationPinyin" class="font-medium">{{ checkResults[ex.id].explanationPinyin }}</div>
+
+            <div
+              v-if="checkResults[ex.id].usageExplanation"
+              class="mt-2 space-y-1.5 rounded-xl bg-white/80 p-3 text-xs leading-relaxed text-stone-700"
+            >
+              <div class="font-bold text-stone-900">Giải thích chi tiết &amp; Cách dùng:</div>
+              <p><strong>Cấu trúc:</strong> {{ checkResults[ex.id].usageExplanation!.structureVi }}</p>
+              <p><strong>Khi nào dùng:</strong> {{ checkResults[ex.id].usageExplanation!.contextVi }}</p>
+              <p><strong>Lưu ý thực tế:</strong> {{ checkResults[ex.id].usageExplanation!.notesVi }}</p>
+              <div v-if="checkResults[ex.id].usageExplanation!.vocabHighlights.length > 0" class="flex flex-wrap gap-1.5 pt-1">
+                <span
+                  v-for="(vh, vIdx) in checkResults[ex.id].usageExplanation!.vocabHighlights"
+                  :key="vIdx"
+                  class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:text-amber-100"
+                >
+                  {{ vh }}
+                </span>
+              </div>
+            </div>
           </div>
         </article>
       </section>
@@ -725,136 +743,9 @@ watch(passageExercises, (list) => {
         </article>
       </section>
 
-      <!-- Tab 4: ESSAY -->
-      <section v-else class="space-y-5">
-        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-stone-900">
-                {{ essayExercise?.prompt?.topicVi || 'Viết đoạn văn ngắn sử dụng từ vựng và ngữ pháp của bài.' }}
-              </h2>
-              <p class="mt-1 text-xs text-stone-500">
-                Gõ tiếng Trung (chữ Hán). Checklist bên dưới tự động tích xanh khi bạn dùng đúng từ bắt buộc.
-              </p>
-            </div>
-          </div>
-
-          <!-- Realtime Required Vocab Checklist -->
-          <div v-if="requiredWords.length > 0" class="space-y-1.5">
-            <div class="text-xs font-semibold text-stone-600">Từ vựng bắt buộc:</div>
-            <div class="flex flex-wrap gap-2">
-              <span
-                v-for="word in requiredWords"
-                :key="word"
-                class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition"
-                :class="
-                  isWordUsedInEssay(word)
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                    : 'border-stone-200 bg-stone-50 text-stone-600'
-                "
-              >
-                <CheckCircle2 v-if="isWordUsedInEssay(word)" class="h-3.5 w-3.5 text-emerald-600" />
-                <span class="hanzi-font text-sm">{{ word }}</span>
-              </span>
-            </div>
-          </div>
-
-          <textarea
-            v-model="essayText"
-            rows="5"
-            placeholder="Ví dụ: 你好！我姓王，我的名字叫小王。我是越南人，我学习汉语。我的汉语老师很好。"
-            class="hanzi-font w-full rounded-2xl border border-stone-300 p-4 text-base outline-none focus:border-rose-500"
-          />
-
-          <div v-if="essayError" class="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            {{ essayError }}
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <span class="text-xs text-stone-500">
-              Đã dùng {{ requiredWords.filter(isWordUsedInEssay).length }} / {{ requiredWords.length }} từ bắt buộc
-            </span>
-
-            <button
-              v-if="auth.isAuthenticated"
-              type="button"
-              :disabled="grading || essayText.trim().length < 2"
-              @click="submitEssay"
-              class="holyy-btn holyy-btn-primary px-5 py-2.5 text-xs"
-            >
-              <Sparkles class="h-4 w-4" />
-              {{ grading ? 'Đang chấm bài...' : 'Nộp bài & Chấm điểm' }}
-            </button>
-            <RouterLink
-              v-else
-              :to="{ name: 'login', query: { redirect: `/lessons/${lessonId}/sentences` } }"
-              class="holyy-btn holyy-btn-ink px-4 py-2 text-xs"
-            >
-              Đăng nhập để nộp &amp; chấm đoạn văn
-            </RouterLink>
-          </div>
-        </div>
-
-        <!-- Latest Feedback -->
-        <div v-if="latestSubmission?.feedback" class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
-            <div class="flex items-center gap-3">
-              <div class="rounded-2xl bg-rose-50 px-4 py-2 text-center">
-                <div class="text-2xl font-bold text-rose-700">{{ latestSubmission.feedback.score }}</div>
-                <div class="text-[11px] text-rose-600">/ 100 điểm</div>
-              </div>
-              <div>
-                <div class="text-sm font-bold text-stone-900">Nhận xét chi tiết</div>
-                <div class="text-xs text-stone-500">
-                  Bộ chấm:
-                  <strong>{{ latestSubmission.feedback.gradingEngine === 'GEMINI_AI' ? 'Gemini AI' : 'Kiểm tra tự động nội bộ' }}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p class="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-            {{ latestSubmission.feedback.encouragementVi }}
-          </p>
-
-          <div v-if="latestSubmission.feedback.grammarErrors.length > 0" class="space-y-2">
-            <h4 class="text-xs font-bold uppercase text-stone-600">Điểm cần sửa</h4>
-            <div
-              v-for="(err, idx) in latestSubmission.feedback.grammarErrors"
-              :key="idx"
-              class="rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-xs space-y-1"
-            >
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">{{ err.errorType }}</span>
-                <span class="hanzi-font line-through text-rose-700">{{ err.originalSegment }}</span>
-                <span>→</span>
-                <span class="hanzi-font font-bold text-emerald-700">{{ err.correctedSegment }}</span>
-              </div>
-              <p class="text-stone-700">{{ err.explanationVi }}</p>
-            </div>
-          </div>
-
-          <div v-if="latestSubmission.feedback.naturalVersionZh" class="rounded-xl bg-emerald-50 p-3 text-xs space-y-1">
-            <div class="flex items-center justify-between">
-              <strong class="text-emerald-900">Gợi ý viết tự nhiên hơn:</strong>
-              <button
-                type="button"
-                @click="toggleSpeak('sp-essay-natural', latestSubmission.feedback.naturalVersionZh!)"
-                class="holyy-btn px-2.5 py-1 text-[11px]"
-                :class="isPlaying('sp-essay-natural') ? 'holyy-btn-ink' : 'holyy-btn-jade-soft'"
-                :title="getTitle('sp-essay-natural', 'Nghe gợi ý')"
-              >
-                <Square v-if="isPlaying('sp-essay-natural')" class="h-3.5 w-3.5 fill-current" />
-                <Volume2 v-else class="h-3.5 w-3.5" />
-                {{ getLabel('sp-essay-natural', 'Nghe') }}
-              </button>
-            </div>
-            <div class="hanzi-font text-base font-bold text-stone-900">{{ latestSubmission.feedback.naturalVersionZh }}</div>
-            <div v-if="latestSubmission.feedback.naturalVersionPinyin" class="text-emerald-800">
-              {{ latestSubmission.feedback.naturalVersionPinyin }}
-            </div>
-          </div>
-        </div>
+      <!-- Tab 4: DIALOGUE SHADOWING WITH HOLYY -->
+      <section v-else>
+        <DialogueShadowingPanel :lesson-id="lessonId" />
       </section>
     </template>
   </div>

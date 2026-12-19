@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowLeft,
+  Backpack,
   BarChart3,
   BookOpen,
   ClipboardCheck,
@@ -14,19 +15,26 @@ import {
   LogIn,
   LogOut,
   Menu,
-  Moon,
   ShieldCheck,
+  Snowflake,
   Sparkles,
-  Sun,
+  Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import FoxLogo from './components/FoxLogo.vue'
+import ProfileModal from './components/ProfileModal.vue'
+import SnowfallOverlay from './components/SnowfallOverlay.vue'
+import UserAvatar from './components/UserAvatar.vue'
 import { useAuthStore } from './stores/auth'
 import { useCurriculumStore } from './stores/curriculum'
 import { useEconomyStore } from './stores/economy'
+import { useMusicStore } from './stores/music'
 import { usePlacementStore } from './stores/placement'
+import { useProfileModalStore } from './stores/profileModal'
 import { useSrsStore } from './stores/srs'
 import { useThemeStore } from './stores/theme'
 
@@ -35,24 +43,104 @@ const auth = useAuthStore()
 const srsStore = useSrsStore()
 const economyStore = useEconomyStore()
 const placement = usePlacementStore()
+const profileModal = useProfileModalStore()
 const themeStore = useThemeStore()
+const musicStore = useMusicStore()
 const router = useRouter()
 const route = useRoute()
 
 themeStore.init()
 
 const menuOpen = ref(false)
+const SNOW_KEY = 'holyy_snow_enabled_v1'
+const snowEnabled = ref(
+  typeof window === 'undefined' ? true : localStorage.getItem(SNOW_KEY) !== '0',
+)
+
+function toggleSnow() {
+  snowEnabled.value = !snowEnabled.value
+  try {
+    localStorage.setItem(SNOW_KEY, snowEnabled.value ? '1' : '0')
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const GARLAND_LIGHTS = [
+  { x: 6, y: 12, color: '#E04848', delay: '0s' },
+  { x: 16, y: 15, color: '#F5C451', delay: '0.7s' },
+  { x: 26, y: 11, color: '#3FA971', delay: '1.4s' },
+  { x: 36, y: 16, color: '#FFF6D6', delay: '0.3s' },
+  { x: 46, y: 12, color: '#E04848', delay: '1.1s' },
+  { x: 56, y: 15, color: '#F5C451', delay: '1.8s' },
+  { x: 66, y: 11, color: '#3FA971', delay: '0.5s' },
+  { x: 76, y: 16, color: '#FFF6D6', delay: '1.3s' },
+  { x: 86, y: 12, color: '#E04848', delay: '0.9s' },
+  { x: 94, y: 14, color: '#F5C451', delay: '1.6s' },
+]
+const tailDragging = ref(false)
+const tailPullY = ref(0)
+const tailReleasing = ref(false)
+const TAIL_PULL_THRESHOLD = 26
+const TAIL_MAX_PULL = 54
+let tailStartY = 0
+let tailPointerId: number | null = null
+
+const tailReadyToToggle = computed(() => tailPullY.value >= TAIL_PULL_THRESHOLD)
+
+function onTailPointerDown(e: PointerEvent) {
+  if (e.button !== 0 && e.pointerType === 'mouse') return
+  e.preventDefault()
+  const el = e.currentTarget as HTMLElement | null
+  el?.setPointerCapture?.(e.pointerId)
+  tailPointerId = e.pointerId
+  tailStartY = e.clientY
+  tailDragging.value = true
+  tailReleasing.value = false
+  tailPullY.value = 0
+}
+
+function onTailPointerMove(e: PointerEvent) {
+  if (!tailDragging.value || e.pointerId !== tailPointerId) return
+  const dy = Math.max(0, e.clientY - tailStartY)
+  // Soft elastic resistance so pulling feels tactile
+  const resisted = dy <= TAIL_PULL_THRESHOLD ? dy : TAIL_PULL_THRESHOLD + (dy - TAIL_PULL_THRESHOLD) * 0.55
+  tailPullY.value = Math.min(TAIL_MAX_PULL, resisted)
+}
+
+function onTailPointerUp(e: PointerEvent) {
+  if (!tailDragging.value || e.pointerId !== tailPointerId) return
+  const el = e.currentTarget as HTMLElement | null
+  try {
+    el?.releasePointerCapture?.(e.pointerId)
+  } catch {
+    // ignore release errors
+  }
+  const shouldToggle = tailPullY.value >= TAIL_PULL_THRESHOLD
+  tailDragging.value = false
+  tailPointerId = null
+  tailPullY.value = 0
+  tailReleasing.value = true
+
+  if (shouldToggle) {
+    themeStore.toggleTheme()
+  }
+
+  window.setTimeout(() => {
+    tailReleasing.value = false
+  }, 460)
+}
+
+function onVolumeInput(e: Event) {
+  const raw = Number((e.target as HTMLInputElement).value)
+  musicStore.setVolume(raw / 100)
+}
 
 const hasMenuBadge = computed(
   () =>
     auth.isAuthenticated &&
     (economyStore.unclaimedQuestCount > 0 || (srsStore.summary?.dueCount ?? 0) > 0),
 )
-
-const userInitial = computed(() => {
-  const name = (auth.user?.displayName || auth.user?.email || 'U').trim()
-  return name.slice(0, 1).toLowerCase()
-})
 
 onMounted(async () => {
   await auth.init()
@@ -88,7 +176,11 @@ const showBackButton = computed(() => {
 
 async function goBackToRoadmap() {
   menuOpen.value = false
-  if (route.name === 'fishing-game' || route.name === 'archery-game') {
+  if (
+    route.name === 'fishing-game' ||
+    route.name === 'archery-game' ||
+    route.name === 'dungeon-game'
+  ) {
     await router.push('/arcade')
     return
   }
@@ -109,13 +201,27 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col text-stone-900">
-    <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-stone-50/90 backdrop-blur-md">
+  <div class="xmas-shell min-h-screen flex flex-col text-stone-900">
+    <!-- Gentle diagonal snowfall overlay -->
+    <SnowfallOverlay v-if="snowEnabled" />
+
+    <header class="xmas-header sticky top-0 z-30 border-b border-[#D8CBB8]/80 bg-stone-50/92 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
         <div class="flex w-full items-center justify-between gap-2 sm:w-auto">
           <RouterLink to="/" class="group flex items-center gap-2.5 shrink-0">
-            <div class="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
+            <div class="relative transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
               <FoxLogo :size="40" />
+              <!-- Festive flat Santa Hat sitting on the fox logo -->
+              <svg
+                viewBox="0 0 36 22"
+                class="pointer-events-none absolute -top-2.5 -right-1 w-7 h-5 rotate-[18deg] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
+                aria-hidden="true"
+              >
+                <path d="M4 17 Q14 2 29 9 Q23 11 22 17 Z" fill="#C93636" />
+                <path d="M29 9 Q33 11 31 15 Q28 13 24 12 Z" fill="#A92828" />
+                <rect x="2" y="15.5" width="22" height="5" rx="2.5" fill="#FFFDF8" />
+                <circle cx="31.5" cy="14.5" r="3" fill="#FFFDF8" />
+              </svg>
             </div>
             <div>
               <div class="flex items-center gap-1.5">
@@ -124,7 +230,7 @@ async function handleLogout() {
                 </span>
                 <span class="holyy-seal h-5 w-5 text-[11px]" title="Holyy Hán tự">狐</span>
               </div>
-              <div class="text-[11px] font-medium text-stone-500">Học chữ Hán · HSK 3.0</div>
+              <div class="text-[11px] font-medium text-stone-500">Học chữ Hán · 圣诞快乐</div>
             </div>
           </RouterLink>
 
@@ -175,27 +281,24 @@ async function handleLogout() {
             <span class="truncate">{{ economyStore.coins }} Xu</span>
           </RouterLink>
 
-          <div
+          <button
             v-if="auth.isAuthenticated"
-            class="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-white/90 px-2.5 py-1.5 ring-1 ring-stone-200/80 sm:w-auto sm:justify-start sm:rounded-full sm:py-1"
+            type="button"
+            @click="profileModal.openOwnProfile()"
+            title="Hồ sơ · Bể cá động · Skin & Bạn bè"
+            class="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-2xl bg-white/90 px-2.5 py-1.5 ring-1 ring-stone-200/80 hover:ring-amber-400 transition sm:w-auto sm:justify-start sm:rounded-full sm:py-1 cursor-pointer"
           >
-            <img
-              v-if="auth.user?.avatarUrl"
-              :src="auth.user.avatarUrl"
-              :alt="auth.user.displayName"
-              referrerpolicy="no-referrer"
-              class="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
+            <UserAvatar
+              :display-name="auth.user?.displayName"
+              :avatar-url="auth.user?.avatarUrl"
+              :skin-image-url="auth.user?.equippedSkinImageUrl"
+              :skin-rarity="auth.user?.equippedSkinRarity"
+              size="xs"
             />
-            <span
-              v-else
-              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-extrabold text-white"
-            >
-              {{ userInitial }}
-            </span>
             <span class="max-w-[96px] truncate text-xs font-semibold text-stone-800 sm:max-w-[120px] sm:pr-1">
               {{ auth.user?.displayName }}
             </span>
-          </div>
+          </button>
 
           <RouterLink
             v-else
@@ -206,23 +309,130 @@ async function handleLogout() {
             <span>Đăng nhập</span>
           </RouterLink>
 
-          <!-- Desktop Menu Button -->
-          <button
-            type="button"
-            @click="menuOpen = !menuOpen"
-            class="holyy-nav-pill holyy-nav-pill--parchment relative hidden px-2.5 sm:inline-flex"
-            aria-label="Mở menu tính năng"
-            :aria-expanded="menuOpen"
-            title="Menu tính năng"
-          >
-            <X v-if="menuOpen" class="h-4 w-4 text-stone-800" />
-            <Menu v-else class="h-4 w-4 text-stone-800" />
-            <span
-              v-if="hasMenuBadge && !menuOpen"
-              class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white"
-            />
-          </button>
+          <!-- Desktop Menu Button + Hanging Swaying Fox Tail Theme Pull -->
+          <div class="relative hidden sm:inline-flex items-center">
+            <button
+              type="button"
+              @click="menuOpen = !menuOpen"
+              class="holyy-nav-pill holyy-nav-pill--parchment relative px-2.5"
+              aria-label="Mở menu tính năng"
+              :aria-expanded="menuOpen"
+              title="Menu tính năng"
+            >
+              <X v-if="menuOpen" class="h-4 w-4 text-stone-800" />
+              <Menu v-else class="h-4 w-4 text-stone-800" />
+              <span
+                v-if="hasMenuBadge && !menuOpen"
+                class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white"
+              />
+            </button>
+
+            <!-- Soft Swaying Fox Tail hanging right beside the 3-bar menu button (drag down to toggle theme) -->
+            <div
+              role="button"
+              tabindex="0"
+              @pointerdown="onTailPointerDown"
+              @pointermove="onTailPointerMove"
+              @pointerup="onTailPointerUp"
+              @pointercancel="onTailPointerUp"
+              @keydown.enter.prevent="themeStore.toggleTheme"
+              @keydown.space.prevent="themeStore.toggleTheme"
+              class="fox-tail-anchor ml-1.5 relative -mb-14 flex flex-col items-center cursor-grab active:cursor-grabbing select-none touch-none focus:outline-none group"
+              :class="[
+                !tailDragging && !tailReleasing ? 'fox-tail-sway' : '',
+                tailReleasing ? 'fox-tail-bounce' : '',
+              ]"
+              :style="
+                tailDragging
+                  ? { transform: `translateY(${(tailPullY * 0.18).toFixed(1)}px)` }
+                  : undefined
+              "
+              :title="themeStore.isDark ? 'Kéo đuôi cáo xuống để bật giao diện Sáng' : 'Kéo đuôi cáo xuống để bật giao diện Tối'"
+              :aria-label="themeStore.isDark ? 'Kéo xuống để đổi sang giao diện Sáng' : 'Kéo xuống để đổi sang giao diện Tối'"
+            >
+              <!-- Soft braided cord stretching as you pull the tail down -->
+              <span
+                class="block w-[2px] rounded-full transition-colors duration-150"
+                :class="
+                  tailReadyToToggle
+                    ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.75)]'
+                    : 'bg-[#B9854C]/80 dark:bg-[#E0B97C]/75'
+                "
+                :style="{
+                  height: `${(12 + tailPullY).toFixed(1)}px`,
+                  transition: tailDragging ? 'none' : 'height 0.42s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                }"
+              />
+              <!-- Flat soft fluffy fox tail vector -->
+              <svg
+                viewBox="0 0 36 68"
+                class="w-7 h-12 -mt-0.5 transition-transform duration-150"
+                :class="[
+                  tailReadyToToggle
+                    ? 'drop-shadow-[0_0_10px_rgba(251,191,36,0.65)] scale-105'
+                    : 'drop-shadow-[0_4px_6px_rgba(68,38,16,0.18)] group-hover:scale-105',
+                ]"
+                :style="
+                  tailDragging
+                    ? { transform: `scaleY(${(1 + tailPullY * 0.003).toFixed(3)}) scaleX(${(1 - tailPullY * 0.0012).toFixed(3)})` }
+                    : undefined
+                "
+                fill="none"
+              >
+                <!-- Soft orange tail body -->
+                <path
+                  d="M18 2 C25 10 31 24 29 40 C27 52 22 61 18 65 C13 60 7 50 7 37 C7 23 12 10 18 2 Z"
+                  :fill="themeStore.isDark ? '#E88844' : '#E07834'"
+                />
+                <!-- Subtle inner fur shade -->
+                <path
+                  d="M18 2 C12 10 7 23 7 37 C7 45 10 53 14 59 C12 49 12 36 14 25 C15 16 17 8 18 2 Z"
+                  fill="#C45C22"
+                  opacity="0.35"
+                />
+                <!-- Soft cream fluffy tip -->
+                <path
+                  d="M18 65 C22 61 26 54 28 45 C24 48 21 46 18 49 C15 46 12 48 9 45 C11 54 14 60 18 65 Z"
+                  fill="#F8EFE0"
+                />
+                <!-- Minimalist tiny warm knot bead at top -->
+                <circle cx="18" cy="4" r="2.6" fill="#C99A52" />
+              </svg>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Delicate Christmas Fairy-Light Garland along bottom edge of header -->
+      <div class="pointer-events-none absolute inset-x-0 -bottom-3 h-4 overflow-hidden" aria-hidden="true">
+        <svg viewBox="0 0 100 20" class="w-full h-full" preserveAspectRatio="none">
+          <path
+            d="M0 6 Q10 14 20 8 T40 9 T60 8 T80 9 T100 7"
+            fill="none"
+            stroke="#2E5B43"
+            stroke-width="0.65"
+            opacity="0.7"
+          />
+          <g v-for="(bulb, idx) in GARLAND_LIGHTS" :key="`bulb-${idx}`">
+            <circle
+              :cx="bulb.x"
+              :cy="bulb.y"
+              r="1.9"
+              :fill="bulb.color"
+              opacity="0.28"
+              class="xmas-bulb-twinkle"
+              :style="{ animationDelay: bulb.delay }"
+            />
+            <circle
+              :cx="bulb.x"
+              :cy="bulb.y"
+              r="0.85"
+              :fill="bulb.color"
+              class="xmas-bulb-twinkle"
+              :style="{ animationDelay: bulb.delay }"
+            />
+          </g>
+        </svg>
       </div>
     </header>
 
@@ -256,26 +466,67 @@ async function handleLogout() {
         </div>
 
         <div class="space-y-1">
-          <!-- Light / Dark Theme Toggle inside Menu -->
+          <!-- Music Control Card inside Menu (Tiêu Dao Du + Volume Slider) -->
+          <div
+            class="rounded-2xl px-3 py-2.5 space-y-2 border"
+            :class="
+              themeStore.isDark
+                ? 'bg-stone-800/60 border-white/10 text-stone-100'
+                : 'bg-[#F6F1E5] border-[#E4DAC6] text-stone-800'
+            "
+          >
+            <div class="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                @click="musicStore.toggleMusic"
+                class="flex items-center gap-2 text-xs font-bold cursor-pointer hover:opacity-85 transition"
+              >
+                <Volume2
+                  v-if="musicStore.enabled && musicStore.volume > 0"
+                  class="h-4 w-4 shrink-0"
+                  :class="themeStore.isDark ? 'text-amber-300' : 'text-[#8C6D3F]'"
+                />
+                <VolumeX v-else class="h-4 w-4 shrink-0 opacity-60" />
+                <span>Nhạc nền · Tiêu Dao Du</span>
+              </button>
+              <span class="text-[11px] font-bold tabular-nums opacity-75">
+                {{ musicStore.enabled ? `${Math.round(musicStore.volume * 100)}%` : 'Tắt' }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                :value="musicStore.enabled ? Math.round(musicStore.volume * 100) : 0"
+                @input="onVolumeInput"
+                class="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[#B48A3B] bg-stone-300/75 dark:bg-stone-600/80"
+                aria-label="Âm lượng nhạc nền"
+              />
+            </div>
+          </div>
+
+          <!-- Snowfall Effect Toggle inside Menu -->
           <button
             type="button"
-            @click="themeStore.toggleTheme"
-            class="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-bold transition"
-            :class="themeStore.isDark ? 'text-stone-100 hover:bg-stone-800/70' : 'text-stone-800 hover:bg-amber-50'"
+            @click="toggleSnow"
+            class="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-xs font-bold transition cursor-pointer"
+            :class="
+              themeStore.isDark
+                ? 'text-stone-100 hover:bg-stone-800/70'
+                : 'text-stone-800 hover:bg-[#EDF4F2]'
+            "
           >
-            <span class="flex items-center gap-2.5">
-              <Moon v-if="themeStore.isDark" class="h-4 w-4 text-amber-400" />
-              <Sun v-else class="h-4 w-4 text-amber-600" />
-              <span>{{ themeStore.isDark ? 'Giao diện Tối' : 'Giao diện Sáng' }}</span>
+            <span class="flex items-center gap-2">
+              <Snowflake class="h-4 w-4 text-sky-400" />
+              <span>Hiệu ứng tuyết rơi</span>
             </span>
             <span
-              class="holyy-switch-track relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors"
-              :class="{ 'holyy-switch-track--on': themeStore.isDark }"
+              class="rounded-full px-2 py-0.5 text-[10px] font-black"
+              :class="snowEnabled ? 'bg-[#2E6B52] text-white' : 'bg-stone-300 text-stone-700'"
             >
-              <span
-                class="holyy-switch-thumb inline-block h-4 w-4 transform rounded-full transition-transform"
-                :class="themeStore.isDark ? 'translate-x-4' : 'translate-x-0.5'"
-              />
+              {{ snowEnabled ? 'BẬT' : 'TẮT' }}
             </span>
           </button>
 
@@ -342,7 +593,10 @@ async function handleLogout() {
             @click="menuOpen = false"
             class="flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-bold transition"
             :class="
-              route.name === 'arcade' || route.name === 'fishing-game' || route.name === 'archery-game'
+              route.name === 'arcade' ||
+              route.name === 'fishing-game' ||
+              route.name === 'archery-game' ||
+              route.name === 'dungeon-game'
                 ? 'bg-amber-500 text-stone-950'
                 : 'text-stone-800 hover:bg-amber-50'
             "
@@ -360,6 +614,36 @@ async function handleLogout() {
           </RouterLink>
 
           <template v-if="auth.isAuthenticated">
+            <RouterLink
+              to="/bag"
+              @click="menuOpen = false"
+              class="flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-bold transition"
+              :class="route.name === 'bag' ? 'bg-amber-600 text-white' : 'text-stone-800 hover:bg-amber-50'"
+            >
+              <span class="flex items-center gap-2.5">
+                <Backpack class="h-4 w-4" :class="route.name === 'bag' ? 'text-white' : 'text-amber-600'" />
+                <span>Túi đồ</span>
+              </span>
+              <span
+                v-if="economyStore.luckBuffRemainingSeconds > 0"
+                class="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black text-white"
+              >
+                🧪 ×2
+              </span>
+            </RouterLink>
+
+            <RouterLink
+              to="/friends"
+              @click="menuOpen = false"
+              class="flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-bold transition"
+              :class="route.name === 'friends' ? 'bg-cyan-600 text-white' : 'text-stone-800 hover:bg-cyan-50'"
+            >
+              <span class="flex items-center gap-2.5">
+                <Users class="h-4 w-4" :class="route.name === 'friends' ? 'text-white' : 'text-cyan-600'" />
+                <span>Bạn bè</span>
+              </span>
+            </RouterLink>
+
             <RouterLink
               to="/review"
               @click="menuOpen = false"
@@ -453,7 +737,7 @@ async function handleLogout() {
         <div class="flex items-center gap-2.5">
           <FoxLogo :size="24" />
           <span>
-            <strong class="text-stone-800">Holyy 狐</strong> — Đồng hành chinh phục Hán tự &amp; HSK 3.0 bằng FSRS-4.5
+            <strong class="text-stone-800">Holyy 狐</strong> — Đồng hành chinh phục Hán tự · Giáng sinh an lành 圣诞快乐
           </span>
         </div>
         <div class="flex flex-wrap items-center gap-4 font-medium">
@@ -466,5 +750,71 @@ async function handleLogout() {
         </div>
       </div>
     </footer>
+    <ProfileModal />
   </div>
 </template>
+
+<style scoped>
+@keyframes foxTailSway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes foxTailBounce {
+  0% {
+    transform: translateY(0) scaleY(1) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-3px) scaleY(0.95) rotate(-6deg);
+  }
+  65% {
+    transform: translateY(2px) scaleY(1.03) rotate(4deg);
+  }
+  100% {
+    transform: translateY(0) scaleY(1) rotate(0deg);
+  }
+}
+
+.fox-tail-anchor {
+  transform-origin: top center;
+}
+
+.fox-tail-sway {
+  animation: foxTailSway 3.6s ease-in-out infinite;
+}
+
+.fox-tail-bounce {
+  animation: foxTailBounce 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes xmasTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.xmas-bulb-twinkle {
+  animation: xmasTwinkle 2.8s ease-in-out infinite;
+}
+
+.xmas-shell {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(196, 62, 62, 0.06), transparent 36%),
+    radial-gradient(circle at 88% 0%, rgba(46, 107, 82, 0.07), transparent 38%);
+}
+
+:global(.dark) .xmas-shell {
+  background-image:
+    radial-gradient(circle at 14% 0%, rgba(204, 68, 68, 0.12), transparent 38%),
+    radial-gradient(circle at 86% 0%, rgba(48, 122, 92, 0.14), transparent 40%);
+}
+</style>

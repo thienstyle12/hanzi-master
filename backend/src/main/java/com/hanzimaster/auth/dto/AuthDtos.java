@@ -61,7 +61,13 @@ public final class AuthDtos {
             UserRole role,
             int streakDays,
             String avatarUrl,
-            AuthProvider authProvider
+            AuthProvider authProvider,
+            String equippedSkinCode,
+            String equippedSkinImageUrl,
+            String equippedSkinRarity,
+            int skinKeys,
+            int premiumBait,
+            String aquariumTier
     ) {
     }
 

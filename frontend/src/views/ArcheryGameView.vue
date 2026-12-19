@@ -31,6 +31,8 @@ const round = ref<ArcheryRound>(generateArcheryRound(0))
 const streak = ref(0)
 const totalHits = ref(0)
 const coins = computed(() => economyStore.coins)
+const dailyCoinsEarned = ref(0)
+const dailyCoinCap = ref(100)
 const currentTier = computed(() => ARCHERY_TIERS[tierIndex.value] ?? ARCHERY_TIERS[0])
 
 // Bow & arrow interaction state
@@ -83,6 +85,12 @@ const stringPullOffset = computed(() => Math.round(pullRatio.value * 30))
 
 onMounted(async () => {
   await economyStore.loadSummary()
+  if (typeof economyStore.summary?.archeryDailyEarned === 'number') {
+    dailyCoinsEarned.value = economyStore.summary.archeryDailyEarned
+  }
+  if (typeof economyStore.summary?.archeryDailyCap === 'number') {
+    dailyCoinCap.value = economyStore.summary.archeryDailyCap
+  }
 })
 
 function startGame() {
@@ -231,10 +239,12 @@ async function evaluateShot(idx: 0 | 1 | 2) {
   if (isHit) {
     streak.value += 1
     totalHits.value += 1
-    let earned = currentTier.value.rewardCoins
+    let earned = Math.max(0, Math.min(currentTier.value.rewardCoins, dailyCoinCap.value - dailyCoinsEarned.value))
     try {
       const res = await minigameApi.recordArcheryHit(tierIndex.value)
       earned = res.coinsEarned
+      dailyCoinsEarned.value = res.dailyCoinsEarned
+      dailyCoinCap.value = res.dailyCoinCap
       economyStore.updateWallet(res.coins, economyStore.fishingBait)
       await economyStore.loadSummary()
     } catch {
@@ -242,11 +252,18 @@ async function evaluateShot(idx: 0 | 1 | 2) {
     }
 
     popKey.value += 1
-    popFeedback.value = {
-      kind: 'hit',
-      text: `Chính xác ! +${earned} Xu`,
-      subtext: `${formatVietnameseNumber(round.value.targetNumber)} = ${round.value.targetChinese}`,
-    }
+    popFeedback.value =
+      earned > 0
+        ? {
+            kind: 'hit',
+            text: `Chính xác ! +${earned} Xu`,
+            subtext: `${formatVietnameseNumber(round.value.targetNumber)} = ${round.value.targetChinese}`,
+          }
+        : {
+            kind: 'hit',
+            text: `Chính xác ! (Đủ ${dailyCoinCap.value} Xu hôm nay)`,
+            subtext: `${formatVietnameseNumber(round.value.targetNumber)} = ${round.value.targetChinese} · Bạn vẫn có thể bắn luyện tập thoải mái!`,
+          }
 
     nextRoundTimer = window.setTimeout(() => {
       startNewRound()
@@ -293,6 +310,9 @@ function targetFontSize(label: string): string {
         </div>
         <div class="px-3.5 py-2 rounded-xl bg-[#ECFDF5] border border-[#6EE7B7] text-[#065F46] font-black text-sm">
           🔥 Chuỗi: {{ streak }}
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-[#FFF3CD] border border-[#EAB308] text-[#7A4B00] font-black text-sm">
+          🎯 Xu hôm nay: {{ dailyCoinsEarned }}/{{ dailyCoinCap }}
         </div>
         <div class="px-3.5 py-2 rounded-xl bg-[#FFF6DC] border border-[#E7BC52] text-[#8F5300] font-black text-sm">
           🪙 {{ coins }} Xu

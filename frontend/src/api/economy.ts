@@ -39,6 +39,35 @@ export interface WeeklyCheckin {
   days: WeeklyCheckinDay[]
 }
 
+export interface LuckyWheelSlice {
+  index: number
+  code: string
+  label: string
+  rewardType: 'COIN' | 'BAIT' | 'LUCK_POTION' | string
+  amount: number
+  weightPercent: number
+}
+
+export interface LuckyWheelState {
+  spunToday: boolean
+  extraSpinCost?: number
+  slices: LuckyWheelSlice[]
+}
+
+export interface LuckyWheelSpinResult {
+  sliceIndex: number
+  code: string
+  label: string
+  rewardType: 'COIN' | 'BAIT' | 'LUCK_POTION' | string
+  amount: number
+  freeSpin?: boolean
+  costPaid?: number
+  coins: number
+  fishingBait: number
+  luckPotions?: number
+  summary: EconomySummary
+}
+
 export interface CoinTransactionItem {
   id: number
   delta: number
@@ -50,6 +79,11 @@ export interface CoinTransactionItem {
 export interface EconomySummary {
   coins: number
   fishingBait: number
+  premiumBait?: number
+  skinKeys?: number
+  luckPotions?: number
+  luckBuffExpiresAt?: string | null
+  luckBuffRemainingSeconds?: number
   baitPrice: number
   freeLessonLimit: number
   lessonUnlockCost: number
@@ -59,6 +93,9 @@ export interface EconomySummary {
   dailyQuests: DailyQuestItem[]
   dailyMilestones?: DailyMilestoneItem[]
   weeklyCheckin?: WeeklyCheckin
+  luckyWheel?: LuckyWheelState
+  archeryDailyEarned?: number
+  archeryDailyCap?: number
   recentTransactions: CoinTransactionItem[]
 }
 
@@ -80,17 +117,36 @@ export interface FishItem {
   rateLabel: string
   sellPrice: number
   loreVi: string
+  zoneCode?: 'HSK1' | 'HSK2' | 'HSK3' | string
+  zoneNameVi?: string
   quantity: number
   totalCaught: number
   discovered: boolean
+  isItem?: boolean
+  minLengthCm?: number
+  maxLengthCm?: number
+  shinyQuantity?: number
+  shinyTotalCaught?: number
+  shinyDiscovered?: boolean
+  shinySellPrice?: number
 }
 
 export interface FishingState {
   coins: number
   fishingBait: number
+  premiumBait?: number
+  luckPotions?: number
+  luckBuffExpiresAt?: string | null
+  luckBuffRemainingSeconds?: number
   baitPrice: number
   inventory: FishItem[]
   catalog: FishItem[]
+}
+
+export interface UseLuckPotionResult {
+  luckPotions: number
+  luckBuffExpiresAt: string | null
+  luckBuffRemainingSeconds: number
 }
 
 export interface BuyBaitResult {
@@ -126,9 +182,12 @@ export interface FishingChallenge {
 export interface FishingCatchResult {
   caught: boolean
   baitRemaining: number
+  premiumBaitRemaining?: number
   coins: number
   fish: FishItem | null
   newDiscovery: boolean
+  caughtLengthCm?: number | null
+  shiny?: boolean
 }
 
 export interface SellFishResult {
@@ -142,6 +201,8 @@ export interface ArcheryHitResult {
   tierIndex: number
   coinsEarned: number
   coins: number
+  dailyCoinsEarned: number
+  dailyCoinCap: number
 }
 
 export const economyApi = {
@@ -154,6 +215,8 @@ export const economyApi = {
     apiFetch<EconomySummary>(`/api/v1/economy/milestones/${milestoneCode}/claim`, { method: 'POST' }),
   claimWeeklyCheckin: () =>
     apiFetch<EconomySummary>('/api/v1/economy/weekly-checkin', { method: 'POST' }),
+  spinLuckyWheel: () =>
+    apiFetch<LuckyWheelSpinResult>('/api/v1/economy/wheel/spin', { method: 'POST' }),
 }
 
 export const minigameApi = {
@@ -163,16 +226,24 @@ export const minigameApi = {
       method: 'POST',
       body: JSON.stringify({ quantity }),
     }),
+  useLuckPotion: () =>
+    apiFetch<UseLuckPotionResult>('/api/v1/games/fishing/use-luck-potion', {
+      method: 'POST',
+    }),
   startFishingChallenge: (hskLevel: string) =>
     apiFetch<FishingChallenge>(`/api/v1/games/fishing/challenge?hskLevel=${encodeURIComponent(hskLevel)}`, {
       method: 'POST',
     }),
-  resolveFishingCatch: (challengeId: string, success: boolean) =>
+  resolveFishingCatch: (challengeId: string, success: boolean, usePremiumBait = false) =>
     apiFetch<FishingCatchResult>('/api/v1/games/fishing/catch', {
       method: 'POST',
-      body: JSON.stringify({ challengeId, success }),
+      body: JSON.stringify({ challengeId, success, usePremiumBait }),
     }),
-  sellFish: (payload: { fishCode?: string; quantity?: number; sellAll?: boolean }) =>
+  recordFishingMiss: (usePremiumBait = false) =>
+    apiFetch<FishingCatchResult>(`/api/v1/games/fishing/miss?usePremiumBait=${usePremiumBait ? 'true' : 'false'}`, {
+      method: 'POST',
+    }),
+  sellFish: (payload: { fishCode?: string; quantity?: number; sellAll?: boolean; shiny?: boolean }) =>
     apiFetch<SellFishResult>('/api/v1/games/fishing/sell', {
       method: 'POST',
       body: JSON.stringify(payload),

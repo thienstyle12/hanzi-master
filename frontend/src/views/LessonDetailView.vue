@@ -227,7 +227,7 @@ watch(activeTab, stopSpeech)
                 class="holyy-btn holyy-btn-feat holyy-btn-feat-amber text-xs"
               >
                 <ListOrdered class="h-4 w-4 text-amber-100" />
-                Sắp xếp câu &amp; Đoạn văn
+                Luyện câu &amp; Hội thoại
               </RouterLink>
               <RouterLink
                 v-if="lesson.lessonNumber % 3 === 0"

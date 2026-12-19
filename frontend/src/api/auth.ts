@@ -11,6 +11,12 @@ export interface UserProfile {
   streakDays: number
   avatarUrl?: string | null
   authProvider?: AuthProvider
+  equippedSkinCode?: string | null
+  equippedSkinImageUrl?: string | null
+  equippedSkinRarity?: 'D' | 'C' | 'B' | 'A' | 'S' | null
+  skinKeys?: number
+  premiumBait?: number
+  aquariumTier?: 'SMALL' | 'MEDIUM' | 'LARGE' | string
 }
 
 export interface AuthResponse {

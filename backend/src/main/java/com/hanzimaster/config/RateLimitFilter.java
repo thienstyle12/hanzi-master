@@ -65,12 +65,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             limit = authPerMin;
         } else if (path.startsWith("/api/v1/translate")
                 || path.startsWith("/api/v1/grading")
-                || (path.startsWith("/api/v1/exercises") && path.endsWith("/grade-passage"))) {
+                || (path.startsWith("/api/v1/exercises") && path.endsWith("/grade-passage"))
+                || path.equals("/api/v1/exercises/dialogue/evaluate")) {
             tier = "AI";
             limit = aiPerMin;
         } else if (path.startsWith("/api/v1/games/archery/hit")
                 || path.startsWith("/api/v1/games/fishing/catch")
-                || path.startsWith("/api/v1/games/fishing/sell")) {
+                || path.startsWith("/api/v1/games/fishing/miss")
+                || path.startsWith("/api/v1/games/fishing/sell")
+                || path.startsWith("/api/v1/economy/wheel/spin")) {
             tier = "GAMES";
             limit = gamesPerMin;
         }

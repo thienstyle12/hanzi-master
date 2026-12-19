@@ -18,6 +18,10 @@ const MockExamTakeView = () => import('../views/MockExamTakeView.vue')
 const ArcadeHubView = () => import('../views/ArcadeHubView.vue')
 const FishingGameView = () => import('../views/FishingGameView.vue')
 const ArcheryGameView = () => import('../views/ArcheryGameView.vue')
+const ProfileView = () => import('../views/ProfileView.vue')
+const BagView = () => import('../views/BagView.vue')
+const FriendsView = () => import('../views/FriendsView.vue')
+const DungeonView = () => import('../views/DungeonView.vue')
 import { usePlacementStore } from '../stores/placement'
 import { stopHolyySpeech } from '../utils/speech'
 
@@ -115,6 +119,30 @@ export const router = createRouter({
       path: '/games/archery',
       name: 'archery-game',
       component: ArcheryGameView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/games/dungeon',
+      name: 'dungeon-game',
+      component: DungeonView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/profile',
+      name: 'profile',
+      component: ProfileView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bag',
+      name: 'bag',
+      component: BagView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/friends',
+      name: 'friends',
+      component: FriendsView,
       meta: { requiresAuth: true },
     },
     {

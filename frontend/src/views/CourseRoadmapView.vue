@@ -109,9 +109,10 @@ const selectedCourseCode = computed(() => {
     case 'HSK1':
       return 'HANYU_1A'
     case 'HSK2':
+      return 'HSK2_V3'
     case 'HSK3':
     case 'HSK4':
-      return 'HSK2_V3'
+      return 'HSK3_V3'
   }
 })
 
@@ -119,6 +120,8 @@ const visibleCourses = computed(() => {
   const matched = store.courses.filter((c) => c.code === selectedCourseCode.value)
   if (matched.length > 0) return matched
   if (placement.selectedLevel !== 'HSK1') {
+    const hsk2Fallback = store.courses.filter((c) => c.code === 'HSK2_V3')
+    if (hsk2Fallback.length > 0) return hsk2Fallback
     const hsk1Fallback = store.courses.filter((c) => c.code === 'HANYU_1A')
     if (hsk1Fallback.length > 0) return hsk1Fallback
   }
@@ -127,11 +130,11 @@ const visibleCourses = computed(() => {
 
 const hsk2PendingMigration = computed(
   () =>
-    placement.selectedLevel !== 'HSK1' &&
+    (placement.selectedLevel === 'HSK2' || placement.selectedLevel === 'HSK3') &&
     !store.loading &&
     !store.error &&
     store.courses.length > 0 &&
-    !store.courses.some((c) => c.code === 'HSK2_V3'),
+    !store.courses.some((c) => c.code === selectedCourseCode.value),
 )
 
 const totalLessonsCount = computed(() =>
@@ -154,7 +157,7 @@ const isRecommendedCourseActive = computed(
   () =>
     !placement.assessedLevel ||
     placement.assessedLevel === placement.selectedLevel ||
-    (placement.assessedLevel === 'HSK3' && placement.selectedLevel === 'HSK2'),
+    (placement.assessedLevel === 'HSK4' && placement.selectedLevel === 'HSK3'),
 )
 
 const recommendedLessonTarget = computed(() => {
@@ -168,7 +171,7 @@ const recommendedLessonTarget = computed(() => {
 })
 
 function switchTrackLevel(code: HskLevelCode) {
-  placement.selectLevel(code, code === 'HSK1' || code === 'HSK2' ? 1 : undefined)
+  placement.selectLevel(code, code === 'HSK1' || code === 'HSK2' || code === 'HSK3' ? 1 : undefined)
 }
 
 onMounted(loadAll)
@@ -367,7 +370,7 @@ watch(
 
     <!-- HSK Migration / Coming Soon Notice (only shown when needed) -->
     <section
-      v-if="hsk2PendingMigration || (placement.selectedLevel !== 'HSK1' && placement.selectedLevel !== 'HSK2')"
+      v-if="hsk2PendingMigration || placement.selectedLevel === 'HSK4'"
       class="space-y-3"
     >
       <div
@@ -375,7 +378,7 @@ watch(
         class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950"
       >
         <span>
-          <strong>Backend chưa nạp dữ liệu HSK 2:</strong> Hãy khởi động lại Spring Boot (<code>mvn spring-boot:run</code>) để Flyway tự động chạy migration <code>V11</code> &amp; <code>V12</code> nạp trọn bộ 27 bài HSK 2 vào cơ sở dữ liệu. Trong lúc đó bạn vẫn có thể xem HSK 1 bên dưới.
+          <strong>Backend chưa nạp dữ liệu {{ placement.selectedLevel === 'HSK3' ? 'HSK 3' : 'HSK 2' }}:</strong> Hãy khởi động lại Spring Boot (<code>mvn spring-boot:run</code>) để Flyway tự động chạy migration nạp dữ liệu mới vào cơ sở dữ liệu. Trong lúc đó bạn vẫn có thể xem cấp thấp hơn bên dưới.
         </span>
         <button
           type="button"
@@ -391,22 +394,22 @@ watch(
         class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950"
       >
         <span>
-          Lộ trình chi tiết cho <strong>{{ HSK_LEVEL_CATALOG[placement.selectedLevel].label }}</strong> đang được phát triển. Trong lúc chờ đợi, bạn có thể học trọn bộ <strong>HSK 2 (27 bài · 277 mục từ vựng 3.0)</strong> ngay bên dưới hoặc ôn lại <strong>HSK 1</strong>!
+          Lộ trình chi tiết cho <strong>{{ HSK_LEVEL_CATALOG[placement.selectedLevel].label }}</strong> đang được phát triển. Trong lúc chờ đợi, bạn có thể học trọn bộ <strong>HSK 3 (30 bài · 507 từ vựng 3.0)</strong> ngay bên dưới hoặc ôn lại <strong>HSK 2 / HSK 1</strong>!
         </span>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            @click="switchTrackLevel('HSK2')"
+            @click="switchTrackLevel('HSK3')"
             class="holyy-btn holyy-btn-amber px-3.5 py-1.5 text-xs"
           >
-            Học HSK 2 ngay
+            Học HSK 3 ngay
           </button>
           <button
             type="button"
-            @click="switchTrackLevel('HSK1')"
+            @click="switchTrackLevel('HSK2')"
             class="holyy-btn holyy-btn-secondary px-3.5 py-1.5 text-xs"
           >
-            Về HSK 1
+            Về HSK 2
           </button>
         </div>
       </div>
@@ -445,7 +448,7 @@ watch(
         <div class="border-b border-stone-200/80 pb-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <span class="holyy-seal h-7 w-7 text-sm">{{ course.code === 'HSK2_V3' ? '二' : '学' }}</span>
+              <span class="holyy-seal h-7 w-7 text-sm">{{ course.code === 'HSK3_V3' ? '三' : course.code === 'HSK2_V3' ? '二' : '学' }}</span>
               <h2 class="text-lg font-extrabold text-stone-900 sm:text-xl">{{ course.title }}</h2>
             </div>
             <span class="rounded-xl bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">

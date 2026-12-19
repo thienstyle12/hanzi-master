@@ -100,11 +100,11 @@ export const HSK_LEVEL_CATALOG: Record<
   HSK3: {
     code: 'HSK3',
     label: 'HSK 3 Chuẩn 3.0',
-    badge: 'Sắp ra mắt',
-    vocabTarget: '1.245 từ (tích lũy)',
-    status: 'coming_soon',
+    badge: 'Đang mở đầy đủ',
+    vocabTarget: '507 từ · 30 bài',
+    status: 'available',
     description:
-      'Đọc hiểu đoạn văn dài, diễn đạt ý kiến, công việc và đời sống hằng ngày.',
+      'Phủ 100% trọn bộ 507 mục từ vựng HSK 3 phiên bản 3.0, câu chữ 把/被, liên từ phức và 10 cột mốc đọc hiểu tổng hợp.',
   },
   HSK4: {
     code: 'HSK4',

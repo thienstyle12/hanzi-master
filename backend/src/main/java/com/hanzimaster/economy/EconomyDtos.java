@@ -56,6 +56,38 @@ public final class EconomyDtos {
     ) {
     }
 
+    public record LuckyWheelSliceDto(
+            int index,
+            String code,
+            String label,
+            String rewardType,
+            int amount,
+            int weightPercent
+    ) {
+    }
+
+    public record LuckyWheelStateDto(
+            boolean spunToday,
+            int extraSpinCost,
+            List<LuckyWheelSliceDto> slices
+    ) {
+    }
+
+    public record LuckyWheelSpinResponse(
+            int sliceIndex,
+            String code,
+            String label,
+            String rewardType,
+            int amount,
+            boolean freeSpin,
+            int costPaid,
+            int coins,
+            int fishingBait,
+            int luckPotions,
+            EconomySummaryDto summary
+    ) {
+    }
+
     public record CoinTransactionDto(
             Long id,
             int delta,
@@ -68,6 +100,11 @@ public final class EconomyDtos {
     public record EconomySummaryDto(
             int coins,
             int fishingBait,
+            int premiumBait,
+            int skinKeys,
+            int luckPotions,
+            Instant luckBuffExpiresAt,
+            long luckBuffRemainingSeconds,
             int baitPrice,
             int freeLessonLimit,
             int lessonUnlockCost,
@@ -77,6 +114,9 @@ public final class EconomyDtos {
             List<DailyQuestDto> dailyQuests,
             List<DailyMilestoneDto> dailyMilestones,
             WeeklyCheckinDto weeklyCheckin,
+            LuckyWheelStateDto luckyWheel,
+            int archeryDailyEarned,
+            int archeryDailyCap,
             List<CoinTransactionDto> recentTransactions
     ) {
     }
@@ -98,15 +138,28 @@ public final class EconomyDtos {
             String rateLabel,
             int sellPrice,
             String loreVi,
+            String zoneCode,
+            String zoneNameVi,
             int quantity,
             int totalCaught,
-            boolean discovered
+            boolean discovered,
+            boolean isItem,
+            int minLengthCm,
+            int maxLengthCm,
+            int shinyQuantity,
+            int shinyTotalCaught,
+            boolean shinyDiscovered,
+            int shinySellPrice
     ) {
     }
 
     public record FishingStateDto(
             int coins,
             int fishingBait,
+            int premiumBait,
+            int luckPotions,
+            Instant luckBuffExpiresAt,
+            long luckBuffRemainingSeconds,
             int baitPrice,
             List<FishInventoryItemDto> inventory,
             List<FishInventoryItemDto> catalog
@@ -145,23 +198,35 @@ public final class EconomyDtos {
 
     public record ResolveCatchRequest(
             @NotBlank String challengeId,
-            boolean success
+            boolean success,
+            Boolean usePremiumBait
     ) {
     }
 
     public record FishingCatchResponse(
             boolean caught,
             int baitRemaining,
+            int premiumBaitRemaining,
             int coins,
             FishInventoryItemDto fish,
-            boolean newDiscovery
+            boolean newDiscovery,
+            Integer caughtLengthCm,
+            boolean shiny
     ) {
     }
 
     public record SellFishRequest(
             String fishCode,
             Integer quantity,
-            Boolean sellAll
+            Boolean sellAll,
+            Boolean shiny
+    ) {
+    }
+
+    public record UseLuckPotionResponse(
+            int luckPotions,
+            Instant luckBuffExpiresAt,
+            long luckBuffRemainingSeconds
     ) {
     }
 
@@ -181,7 +246,9 @@ public final class EconomyDtos {
     public record ArcheryHitResponse(
             int tierIndex,
             int coinsEarned,
-            int coins
+            int coins,
+            int dailyCoinsEarned,
+            int dailyCoinCap
     ) {
     }
 }

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none">
+  <defs>
+    <linearGradient id="bgSky" x1="0" y1="0" x2="960" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF9EE" />
+      <stop offset="48%" stop-color="#FDF0D6" />
+      <stop offset="100%" stop-color="#FBE0B4" />
+    </linearGradient>
+    <radialGradient id="wheelGlow" cx="760" cy="178" r="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE58F" stop-opacity="0.85" />
+      <stop offset="65%" stop-color="#FDBA74" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#FDBA74" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="meadow" x1="0" y1="270" x2="960" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6E2BE" />
+      <stop offset="100%" stop-color="#ECCBA0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Cream-Peach Backdrop -->
+  <rect width="960" height="360" fill="url(#bgSky)" />
+
+  <!-- Subtle Distant Hills -->
+  <path d="M0 285 Q240 245 480 278 T960 260 L960 360 L0 360 Z" fill="#F7E5C4" opacity="0.7" />
+  <path d="M0 305 Q320 275 640 296 T960 286 L960 360 L0 360 Z" fill="url(#meadow)" />
+
+  <!-- Warm Radial Aura around Wheel -->
+  <circle cx="760" cy="178" r="220" fill="url(#wheelGlow)" />
+
+  <!-- Soft Pastel Clouds -->
+  <g fill="#FFFDF8" opacity="0.65">
+    <ellipse cx="470" cy="76" rx="54" ry="18" />
+    <ellipse cx="502" cy="70" rx="34" ry="16" />
+    <ellipse cx="870" cy="64" rx="48" ry="15" />
+  </g>
+
+  <!-- Wooden Stand Base -->
+  <path d="M726 276 L706 322 H814 L794 276 Z" fill="#8B4513" stroke="#6B3410" stroke-width="3" stroke-linejoin="round" />
+  <rect x="692" y="316" width="136" height="14" rx="7" fill="#A0522D" stroke="#6B3410" stroke-width="2.5" />
+
+  <!-- 8-Wedge Pastel Golden Prize Wheel (Centered at 760, 178) -->
+  <g transform="translate(760, 178)">
+    <!-- Outer Rim -->
+    <circle cx="0" cy="0" r="126" fill="#9A4E1A" stroke="#F59E0B" stroke-width="5" />
+    <circle cx="0" cy="0" r="113" fill="#FDE68A" />
+
+    <!-- 8 Pastel Wedges (no text/numbers) -->
+    <path d="M0 0 L0 -110 A110 110 0 0 1 77.78 -77.78 Z" fill="#FFF4D6" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L77.78 -77.78 A110 110 0 0 1 110 0 Z" fill="#FED7AA" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L110 0 A110 110 0 0 1 77.78 77.78 Z" fill="#FEF08A" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L77.78 77.78 A110 110 0 0 1 0 110 Z" fill="#D1FAE5" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L0 110 A110 110 0 0 1 -77.78 77.78 Z" fill="#FDBA74" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L-77.78 77.78 A110 110 0 0 1 -110 0 Z" fill="#DBEAFE" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L-110 0 A110 110 0 0 1 -77.78 -77.78 Z" fill="#FDE047" stroke="#B45309" stroke-width="2" />
+    <path d="M0 0 L-77.78 -77.78 A110 110 0 0 1 0 -110 Z" fill="#FCE7F3" stroke="#B45309" stroke-width="2" />
+
+    <!-- Decorative Star/Dot Accents on Wedges -->
+    <g fill="#D97706" opacity="0.65">
+      <circle cx="28" cy="-68" r="6" />
+      <circle cx="68" cy="-28" r="5" />
+      <circle cx="68" cy="28" r="6" />
+      <circle cx="28" cy="68" r="5" />
+      <circle cx="-28" cy="68" r="6" />
+      <circle cx="-68" cy="28" r="5" />
+      <circle cx="-68" cy="-28" r="6" />
+      <circle cx="-28" cy="-68" r="5" />
+    </g>
+
+    <!-- Rim Studs -->
+    <g fill="#FFFBEB">
+      <circle cx="0" cy="-119" r="3.5" />
+      <circle cx="45.5" cy="-109.9" r="3.5" />
+      <circle cx="84.1" cy="-84.1" r="3.5" />
+      <circle cx="109.9" cy="-45.5" r="3.5" />
+      <circle cx="119" cy="0" r="3.5" />
+      <circle cx="109.9" cy="45.5" r="3.5" />
+      <circle cx="84.1" cy="84.1" r="3.5" />
+      <circle cx="45.5" cy="109.9" r="3.5" />
+      <circle cx="0" cy="119" r="3.5" />
+      <circle cx="-45.5" cy="109.9" r="3.5" />
+      <circle cx="-84.1" cy="84.1" r="3.5" />
+      <circle cx="-109.9" cy="45.5" r="3.5" />
+      <circle cx="-119" cy="0" r="3.5" />
+      <circle cx="-109.9" cy="-45.5" r="3.5" />
+      <circle cx="-84.1" cy="-84.1" r="3.5" />
+      <circle cx="-45.5" cy="-109.9" r="3.5" />
+    </g>
+
+    <!-- Center Hub -->
+    <circle cx="0" cy="0" r="24" fill="#FFF8DB" stroke="#B45309" stroke-width="4" />
+    <circle cx="0" cy="0" r="10" fill="#EA580C" />
+
+    <!-- Top Red Pointer -->
+    <path d="M0 -106 L-12 -132 C-13 -135 -10 -138 -7 -138 H7 C10 -138 13 -135 12 -132 Z" fill="#DC2626" stroke="#FFFBEB" stroke-width="2.5" />
+  </g>
+
+  <!-- Floating Gold Coins -->
+  <g stroke="#B45309" stroke-width="2">
+    <circle cx="614" cy="264" r="16" fill="#FACC15" />
+    <circle cx="614" cy="264" r="10" fill="#FDE047" stroke="#D97706" stroke-width="1.2" />
+    <circle cx="578" cy="296" r="13" fill="#FBBF24" />
+    <circle cx="892" cy="260" r="15" fill="#FACC15" />
+    <circle cx="916" cy="292" r="12" fill="#FBBF24" />
+    <circle cx="610" cy="108" r="11" fill="#FDE047" />
+  </g>
+
+  <!-- Floating Autumn Leaves & Sparkles -->
+  <g fill="#EA580C" opacity="0.55">
+    <path d="M560 156 Q574 146 582 160 Q568 170 560 156 Z" />
+    <path d="M915 142 Q928 132 934 146 Q920 156 915 142 Z" />
+  </g>
+  <g fill="#F59E0B" opacity="0.85">
+    <path d="M585 82 L589 90 L597 94 L589 98 L585 106 L581 98 L573 94 L581 90 Z" />
+    <path d="M895 102 L898 108 L904 111 L898 114 L895 120 L892 114 L886 111 L892 108 Z" />
+  </g>
+</svg>

@@ -66,7 +66,7 @@ app:
   minigames:
     anti-cheat-enabled: ${MINIGAME_ANTI_CHEAT_ENABLED:true}
     archery-cooldown-ms: ${ARCHERY_COOLDOWN_MS:1200}
-    archery-daily-coin-cap: ${ARCHERY_DAILY_COIN_CAP:400}
+    archery-daily-coin-cap: ${ARCHERY_DAILY_COIN_CAP:100}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost}
     allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:}
