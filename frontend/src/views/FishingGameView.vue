@@ -22,6 +22,8 @@ type Phase = 'IDLE' | 'CASTING' | 'WAITING' | 'TIMING' | 'LOADING_CHALLENGE' | '
 type BottomTab = 'shop' | 'basket' | 'codex'
 type HskFishingZone = 'HSK1' | 'HSK2' | 'HSK3'
 
+const FOX_TAIL_PATH = 'M53 138 C45 127 41 111 34 99 C29 89 18 90 11 98 C2 108 11 122 18 132 C26 143 22 153 15 164 C6 178 9 192 21 198 C34 204 48 188 55 173 C64 155 66 144 60 140 C58 139 55 138 53 138 Z'
+
 interface AmbientFish {
   code: string
   topPct: number
@@ -241,6 +243,8 @@ const blindCharIndex = ref(0)
 const bobberX = ref(FISHING_ZONES[initialZone].idleBobber.x)
 const bobberY = ref(FISHING_ZONES[initialZone].idleBobber.y)
 const splashActive = ref(false)
+const foxTailSnowed = ref(true)
+const foxTailSnowBurst = ref(false)
 const biteShadowIndex = ref<number | null>(null)
 const biteShadowStart = ref({ x: 50, y: 70 })
 const biteShadowApproaching = ref(false)
@@ -255,6 +259,8 @@ let countdownTimer: number | null = null
 let toastTimer: number | null = null
 let castRaf: number | null = null
 let splashTimer: number | null = null
+let foxTailSnowTimer: number | null = null
+let foxTailBurstTimer: number | null = null
 let blindAdvanceTimer: number | null = null
 let luckBuffTicker: number | null = null
 
@@ -563,7 +569,24 @@ onBeforeUnmount(() => {
   cleanupWriter()
   fishingAudio.dispose()
   if (toastTimer) window.clearTimeout(toastTimer)
+  if (foxTailSnowTimer) window.clearTimeout(foxTailSnowTimer)
+  if (foxTailBurstTimer) window.clearTimeout(foxTailBurstTimer)
 })
+
+function shakeFoxTailSnow() {
+  foxTailSnowed.value = false
+  foxTailSnowBurst.value = true
+  if (foxTailSnowTimer) window.clearTimeout(foxTailSnowTimer)
+  if (foxTailBurstTimer) window.clearTimeout(foxTailBurstTimer)
+  foxTailBurstTimer = window.setTimeout(() => {
+    foxTailSnowBurst.value = false
+    foxTailBurstTimer = null
+  }, 900)
+  foxTailSnowTimer = window.setTimeout(() => {
+    foxTailSnowed.value = true
+    foxTailSnowTimer = null
+  }, 3 * 60 * 1000)
+}
 
 function castRod() {
   if (phase.value !== 'IDLE' && phase.value !== 'RESULT') return
@@ -707,6 +730,7 @@ async function handleMissedFish(message: string) {
 
 function attemptHookStrike() {
   if (phase.value !== 'TIMING' || busyAction.value) return
+  shakeFoxTailSnow()
   const hitGreenZone = markerInSweetSpot.value
   clearTimers()
   if (hitGreenZone) {
@@ -1236,15 +1260,27 @@ async function sellCaughtImmediately() {
 
               <!-- Flat Lineless Orange Fox sitting calmly on dock/boat -->
               <g>
-                <!-- Bushy curled orange tail with cream tip -->
-                <path
-                  d="M52 137 C38 138 35 124 44 120 C49 118 54 125 56 132 Z"
-                  fill="#D66D2E"
-                />
-                <path
-                  d="M44 120 C40 122 38 126 40 130 C44 128 47 125 48 121 Z"
-                  fill="#F6EADF"
-                />
+                <!-- Long, plume-shaped tail, gently swaying from its base -->
+                <g class="fox-tail-sway">
+                  <path :d="FOX_TAIL_PATH" fill="#D96E31" />
+                  <path d="M13 105 C8 101 8 95 13 92 C12 98 18 102 24 104 C31 109 36 118 40 128 C33 122 28 117 23 115 C18 112 15 109 13 105 Z" fill="#EE8A4D" opacity="0.86" />
+                  <path d="M15 145 C21 151 28 151 35 147 C31 156 25 162 20 166 C15 163 12 155 15 145 Z" fill="#C95E2C" opacity="0.52" />
+                  <path d="M10 174 C17 177 20 184 27 188 C36 191 45 183 51 174 C48 188 36 199 25 199 C14 196 8 186 10 174 Z" fill="#F2D9B9" />
+                  <path v-if="foxTailSnowed" :d="FOX_TAIL_PATH" fill="#F4F9FC" class="fox-tail-snow" />
+                  <g v-if="foxTailSnowed" class="fox-tail-snow-drift">
+                    <path d="M10 103 C14 98 18 101 21 99 C26 97 30 101 32 105 C37 102 41 106 43 111 C38 110 35 114 30 111 C25 115 21 111 17 114 C13 112 10 108 10 103 Z" fill="#FFFFFF" />
+                    <path d="M10 158 C15 153 19 157 23 154 C29 154 32 158 36 161 C31 164 27 160 22 165 C17 164 13 162 10 158 Z" fill="#FFFFFF" />
+                  </g>
+                </g>
+                <g v-if="foxTailSnowBurst" class="fox-snow-flurry">
+                  <circle cx="10" cy="109" r="2.7" fill="#FFFFFF" />
+                  <circle cx="31" cy="98" r="2" fill="#F8FCFF" />
+                  <circle cx="48" cy="132" r="2.4" fill="#FFFFFF" />
+                  <circle cx="13" cy="162" r="2.1" fill="#FFFFFF" />
+                  <circle cx="37" cy="188" r="2.5" fill="#F8FCFF" />
+                  <path d="M16 92 l2 3 3 1-3 1-2 3-1-3-3-1 3-1z" fill="#FFFFFF" />
+                  <path d="M51 159 l1.5 2.5 2.5 1-2.5 1-1.5 2.5-1-2.5-2.5-1 2.5-1z" fill="#FFFFFF" />
+                </g>
 
                 <!-- Seated Body -->
                 <path
@@ -2265,6 +2301,35 @@ async function sellCaughtImmediately() {
 </template>
 
 <style scoped>
+.fox-tail-sway {
+  transform-box: view-box;
+  transform-origin: 53px 138px;
+  animation: foxTailSway 3.8s ease-in-out infinite;
+}
+
+@keyframes foxTailSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+.fox-tail-snow {
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.45));
+}
+
+.fox-tail-snow-drift {
+  pointer-events: none;
+}
+
+.fox-snow-flurry {
+  transform-origin: 32px 121px;
+  animation: foxTailSnowBurst 0.85s ease-out both;
+}
+
+@keyframes foxTailSnowBurst {
+  0% { opacity: 1; transform: scale(0.7) translate(0, 0); }
+  100% { opacity: 0; transform: scale(1.15) translate(-5px, -14px); }
+}
+
 @keyframes holyyBob {
   0%,
   100% {
