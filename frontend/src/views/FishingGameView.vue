@@ -241,6 +241,9 @@ const blindCharIndex = ref(0)
 const bobberX = ref(FISHING_ZONES[initialZone].idleBobber.x)
 const bobberY = ref(FISHING_ZONES[initialZone].idleBobber.y)
 const splashActive = ref(false)
+const biteShadowIndex = ref<number | null>(null)
+const biteShadowStart = ref({ x: 50, y: 70 })
+const biteShadowApproaching = ref(false)
 
 const writerContainer = ref<HTMLElement | null>(null)
 let writerInstance: ReturnType<typeof HanziWriter.create> | null = null
@@ -470,6 +473,8 @@ function resetBobberToIdle() {
   bobberX.value = activeZone.value.idleBobber.x
   bobberY.value = activeZone.value.idleBobber.y
   splashActive.value = false
+  biteShadowIndex.value = null
+  biteShadowApproaching.value = false
 }
 
 function selectFishingZone(zone: HskFishingZone) {
@@ -636,6 +641,14 @@ function startTimingBar() {
   bobberX.value = activeZone.value.waterSpot.x
   bobberY.value = activeZone.value.waterSpot.y + 5
   splashActive.value = true
+  biteShadowIndex.value = Math.floor(Math.random() * activeZone.value.ambientFish.length)
+  biteShadowStart.value = { x: 12 + Math.random() * 76, y: 62 + Math.random() * 25 }
+  biteShadowApproaching.value = false
+  void nextTick(() => {
+    window.requestAnimationFrame(() => {
+      biteShadowApproaching.value = true
+    })
+  })
   if (musicEnabled.value) {
     fishingAudio.playBiteChime()
   }
@@ -1074,25 +1087,42 @@ async function sellCaughtImmediately() {
 
           <!-- Ambient Drifting Flat Vector Fish (Lineless Art) -->
           <div class="pointer-events-none absolute inset-0 overflow-hidden select-none">
-            <div
-              v-for="(fish, idx) in activeZone.ambientFish"
-              :key="`${activeZone.code}-${fish.code}-${idx}`"
-              class="absolute"
-              :class="fish.direction === 'ltr' ? 'flat-swim-ltr' : 'flat-swim-rtl'"
-              :style="{
-                top: `${fish.topPct}%`,
-                opacity: fish.opacity,
-                animationDuration: `${fish.durationSec}s`,
-                animationDelay: `${fish.delaySec}s`,
-              }"
-            >
+            <template v-for="(fish, idx) in activeZone.ambientFish" :key="`${activeZone.code}-${fish.code}-${idx}`">
               <div
+                v-if="phase !== 'TIMING' || idx !== biteShadowIndex"
+                class="absolute"
+                :class="fish.direction === 'ltr' ? 'flat-swim-ltr' : 'flat-swim-rtl'"
                 :style="{
-                  transform: `scaleX(${(fish.direction === 'ltr' ? 1 : -1) * getSpriteDefaultFacing(fish.code)}) rotate(${fish.tiltDeg}deg)`,
+                  top: `${fish.topPct}%`,
+                  opacity: fish.opacity,
+                  animationDuration: `${fish.durationSec}s`,
+                  animationDelay: `${fish.delaySec}s`,
                 }"
               >
-                <FishArtwork :code="fish.code" :size="fish.size" />
+                <div
+                  class="fish-shadow"
+                  :style="{
+                    transform: `scaleX(${(fish.direction === 'ltr' ? 1 : -1) * getSpriteDefaultFacing(fish.code)}) rotate(${fish.tiltDeg}deg)`,
+                  }"
+                >
+                  <FishArtwork :code="fish.code" :size="fish.size" />
+                </div>
               </div>
+            </template>
+
+            <div
+              v-if="phase === 'TIMING' && biteShadowIndex !== null"
+              class="bite-shadow absolute z-[5]"
+              :style="{
+                left: `${biteShadowApproaching ? (bobberX / 420) * 100 : biteShadowStart.x}%`,
+                top: `${biteShadowApproaching ? (bobberY / 525) * 100 : biteShadowStart.y}%`,
+                width: `${activeZone.ambientFish[biteShadowIndex]?.size ?? 42}px`,
+              }"
+            >
+              <FishArtwork
+                :code="activeZone.ambientFish[biteShadowIndex]?.code ?? 'GOBY_FISH'"
+                :size="activeZone.ambientFish[biteShadowIndex]?.size ?? 42"
+              />
             </div>
 
             <!-- Minimal Geometric Floating Bubbles -->
@@ -2377,6 +2407,18 @@ async function sellCaughtImmediately() {
   animation-name: flatSwimRtl;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+}
+
+.fish-shadow,
+.bite-shadow {
+  filter: brightness(0) opacity(0.24);
+}
+
+.bite-shadow {
+  transform: translate(-50%, -50%);
+  transition:
+    left 1.15s cubic-bezier(0.2, 0.7, 0.25, 1),
+    top 1.15s cubic-bezier(0.2, 0.7, 0.25, 1);
 }
 
 .flat-bubble-rise {
