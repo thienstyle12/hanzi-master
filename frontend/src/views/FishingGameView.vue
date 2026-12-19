@@ -939,7 +939,7 @@ async function sellCaughtImmediately() {
 </script>
 
 <template>
-  <div class="space-y-6 pb-12">
+  <div class="no-snow-cap space-y-6 pb-12">
     <!-- Toast -->
     <div
       v-if="toastMsg"

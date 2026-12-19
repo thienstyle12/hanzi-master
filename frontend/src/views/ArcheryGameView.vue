@@ -295,7 +295,7 @@ function targetFontSize(label: string): string {
 </script>
 
 <template>
-  <div class="space-y-5 pb-12">
+  <div class="no-snow-cap space-y-5 pb-12">
     <!-- Top Header -->
     <section class="holyy-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div class="flex items-center gap-3.5">

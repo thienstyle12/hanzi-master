@@ -237,7 +237,7 @@ async function handleMoveAquariumItem(payload: {
     <Transition name="holyy-fade">
       <div
         v-if="profileModal.isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-[#1A120C]/60 backdrop-blur-md p-3 sm:p-6"
+        class="no-snow-cap fixed inset-0 z-50 flex items-center justify-center bg-[#1A120C]/60 backdrop-blur-md p-3 sm:p-6"
         @click.self="profileModal.close()"
       >
         <div class="relative w-full max-w-4xl max-h-[90vh]">
@@ -257,13 +257,6 @@ async function handleMoveAquariumItem(payload: {
 
           <div
             class="relative z-10 max-h-[90vh] overflow-y-auto hide-scrollbar rounded-[32px] border-2 border-white/75 dark:border-[#8AB2C2]/35 bg-gradient-to-b from-[#F4F9F8] via-[#EEF4F2] to-[#E5EEEB] dark:from-[#16272B] dark:via-[#142226] dark:to-[#101B1E] p-5 sm:p-7 shadow-[0_28px_80px_rgba(12,26,30,0.5)] space-y-5"
-            style="
-              background-image:
-                url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='14' viewBox='0 0 140 14'%3E%3Cpath d='M0 0h140v5c-12 4-22-0.5-34 3s-20 4-32 0.5-20 3.5-34 1-24 3.5-40-1.5z' fill='%23ffffff' fill-opacity='0.65'/%3E%3C/svg%3E&quot;);
-              background-repeat: repeat-x;
-              background-position: top left;
-              background-size: 140px 14px;
-            "
           >
 
           <!-- Inner Toast -->

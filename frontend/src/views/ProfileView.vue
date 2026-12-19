@@ -226,7 +226,7 @@ function backToOwnProfile() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-6">
+  <div class="no-snow-cap mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-6">
     <!-- Toast -->
     <Transition name="holyy-fade">
       <div

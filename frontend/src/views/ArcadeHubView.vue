@@ -189,7 +189,7 @@ async function handleWeeklyCheckin() {
 </script>
 
 <template>
-  <div class="space-y-7 pb-10">
+  <div class="no-snow-cap space-y-7 pb-10">
     <!-- Toast -->
     <div
       v-if="toastMessage"

@@ -875,7 +875,7 @@ watch(() => props.lessonId, loadCards)
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-5">
+  <div class="no-snow-cap mx-auto max-w-2xl space-y-5">
     <!-- Top Header -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <RouterLink

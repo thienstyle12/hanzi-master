@@ -486,7 +486,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="no-snow-cap space-y-5">
     <!-- Serene 2D Flat Minimalist Aquarium Stage with Snowfall & Resting Surface Snow -->
     <div
       class="relative w-full rounded-3xl border border-[#CFE0E5] dark:border-white/15 bg-gradient-to-b from-[#EBF2F0] via-[#EFF4F2] to-[#E3ECEA] dark:from-[#1B2B2F] dark:via-[#172428] dark:to-[#121D21] px-3 py-12 sm:px-6 sm:py-14 flex items-center justify-center overflow-hidden"

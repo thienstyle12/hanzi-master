@@ -395,7 +395,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="no-snow-cap space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <RouterLink
         to="/mock-exams"

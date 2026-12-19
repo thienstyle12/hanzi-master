@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     v-if="character"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-xs"
+    class="no-snow-cap fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-xs"
     @click.self="emit('close')"
   >
     <div class="holyy-card w-full max-w-md rounded-3xl p-5 shadow-xl">

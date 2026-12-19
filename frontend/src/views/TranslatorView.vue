@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="no-snow-cap space-y-6">
     <!-- Holyy Hero Header -->
     <section class="holyy-hero rounded-3xl p-6 sm:p-7 shadow-sm">
       <div

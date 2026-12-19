@@ -230,7 +230,7 @@ async function handleLogout() {
     <!-- Gentle diagonal snowfall overlay -->
     <SnowfallOverlay v-if="snowEnabled" />
 
-    <header class="xmas-header sticky top-0 z-30 border-b border-[#D8CBB8]/80 bg-stone-50/92 backdrop-blur-md">
+    <header class="xmas-header no-snow-cap sticky top-0 z-30 border-b border-[#D8CBB8]/80 bg-stone-50/92 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
         <div class="flex w-full items-center justify-between gap-2 sm:w-auto">
           <RouterLink to="/" class="group flex items-center gap-2.5 shrink-0">
@@ -456,7 +456,7 @@ async function handleLogout() {
     <Transition name="holyy-fade">
       <nav
         v-if="menuOpen"
-        class="fixed right-4 top-16 sm:right-6 z-50 w-72 sm:w-80 rounded-3xl border border-stone-200 bg-[#FFFDF8] p-4 shadow-2xl space-y-2"
+        class="no-snow-cap fixed right-4 top-16 sm:right-6 z-50 w-72 sm:w-80 rounded-3xl border border-stone-200 bg-[#FFFDF8] p-4 shadow-2xl space-y-2"
         aria-label="Menu tính năng Holyy"
       >
         <div class="flex items-center justify-between px-2 pb-1.5 border-b border-stone-200/80">

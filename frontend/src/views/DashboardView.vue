@@ -123,7 +123,7 @@ onMounted(loadDashboard)
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="no-snow-cap space-y-6">
     <!-- Top Header -->
     <section class="holyy-hero rounded-3xl p-5 sm:p-6 shadow-sm">
       <div
