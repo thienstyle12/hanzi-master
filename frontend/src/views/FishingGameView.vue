@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Volume2, VolumeX, X } from 'lucide-vue-next'
+import { Coins, Volume2, VolumeX, X } from 'lucide-vue-next'
 import HanziWriter from 'hanzi-writer'
 import { createFishingAudio } from '../utils/fishingAudio'
 import {
@@ -1349,7 +1349,7 @@ async function sellCaughtImmediately() {
             <button
               type="button"
               @click="toggleMusic"
-              class="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition cursor-pointer backdrop-blur-[2px]"
+              class="flex h-9 w-9 items-center justify-center rounded-full border border-[#CFC4AC]/55 bg-[#FFF9E8]/70 text-[#35433B] shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
               :title="musicEnabled ? `Tắt nhạc ${musicStore.currentTrack.title}` : `Bật nhạc ${musicStore.currentTrack.title}`"
               :aria-label="musicEnabled ? 'Tắt nhạc' : 'Bật nhạc'"
             >
@@ -1360,7 +1360,7 @@ async function sellCaughtImmediately() {
             <button
               v-if="phase === 'CASTING' || phase === 'WAITING'"
               type="button"
-              class="rounded-full bg-white/20 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white/30 transition cursor-pointer backdrop-blur-[2px]"
+              class="rounded-full border border-[#CFC4AC]/55 bg-[#FFF9E8]/70 px-3 py-1.5 text-[11px] font-semibold text-[#35433B] shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
               @click="cancelFishing"
             >
               Thu cần
@@ -1372,19 +1372,19 @@ async function sellCaughtImmediately() {
             <button
               type="button"
               @click="activeTab = 'shop'"
-              class="h-8 min-w-[32px] px-2 rounded-lg bg-white/18 border border-white/25 text-white/95 text-[11px] font-semibold flex items-center justify-center gap-1 hover:bg-white/28 transition cursor-pointer backdrop-blur-[2px]"
+              class="h-8 min-w-[32px] px-2 rounded-lg bg-[#FFF9E8]/72 border border-[#CFC4AC]/60 text-[#35433B] text-[11px] font-semibold flex items-center justify-center gap-1 shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
               title="Mở cửa hàng mồi câu"
             >
-              <span class="opacity-90">🪙</span>
+              <Coins class="h-3.5 w-3.5 text-[#8A5A11]" />
               <span>{{ coins }}</span>
             </button>
             <button
               type="button"
               @click="activeTab = 'basket'"
-              class="h-8 min-w-[32px] px-2 rounded-lg bg-white/18 border border-white/25 text-white/95 text-[11px] font-semibold flex items-center justify-center gap-1 hover:bg-white/28 transition cursor-pointer backdrop-blur-[2px]"
+              class="h-8 min-w-[32px] px-2 rounded-lg bg-[#FFF9E8]/72 border border-[#CFC4AC]/60 text-[#35433B] text-[11px] font-semibold flex items-center justify-center gap-1 shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
               title="Mở giỏ cá"
             >
-              <svg viewBox="0 0 24 16" class="w-3.5 h-2.5 fill-current opacity-90">
+              <svg viewBox="0 0 24 16" class="w-3.5 h-2.5 fill-current opacity-90 text-[#365546]">
                 <path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" />
               </svg>
               <span>{{ totalBasketCount }}</span>
@@ -1392,7 +1392,7 @@ async function sellCaughtImmediately() {
             <button
               type="button"
               @click="activeTab = 'codex'"
-              class="h-8 w-8 rounded-lg bg-white/18 border border-white/25 text-white/95 flex items-center justify-center hover:bg-white/28 transition cursor-pointer backdrop-blur-[2px]"
+              class="h-8 w-8 rounded-lg bg-[#FFF9E8]/72 border border-[#CFC4AC]/60 text-[#35433B] flex items-center justify-center shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
               title="Mở bộ sưu tập thủy sinh"
             >
               <svg viewBox="0 0 20 20" class="w-3.5 h-3.5 fill-current opacity-90">
