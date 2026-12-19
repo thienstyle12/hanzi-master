@@ -12,6 +12,7 @@ import {
 } from 'lucide-vue-next'
 import AquariumTank from './AquariumTank.vue'
 import SkinRouletteModal from './SkinRouletteModal.vue'
+import SnowfallOverlay from './SnowfallOverlay.vue'
 import UserAvatar from './UserAvatar.vue'
 import {
   socialApi,
@@ -240,6 +241,11 @@ async function handleMoveAquariumItem(payload: {
         @click.self="profileModal.close()"
       >
         <div class="relative w-full max-w-4xl max-h-[90vh]">
+          <!-- Keep the usual falling snow while the profile is open. -->
+          <div class="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true">
+            <SnowfallOverlay />
+          </div>
+
           <button
             type="button"
             @click="profileModal.close()"
@@ -513,7 +519,7 @@ async function handleMoveAquariumItem(payload: {
           <button
             type="button"
             @click="showAvatarPicker = false"
-            class="rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+            class="no-snow-cap rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
           >
             <X class="h-4 w-4" />
           </button>

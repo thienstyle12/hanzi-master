@@ -228,7 +228,7 @@ async function handleLogout() {
 <template>
   <div class="xmas-shell min-h-screen flex flex-col text-stone-900">
     <!-- Gentle diagonal snowfall overlay -->
-    <SnowfallOverlay v-if="snowEnabled && !profileModal.isOpen" />
+    <SnowfallOverlay v-if="snowEnabled" />
 
     <header class="xmas-header no-snow-cap sticky top-0 z-30 border-b border-[#D8CBB8]/80 bg-stone-50/92 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
@@ -259,22 +259,81 @@ async function handleLogout() {
             </div>
           </RouterLink>
 
-          <!-- Mobile Menu Button -->
-          <button
-            type="button"
-            @click="menuOpen = !menuOpen"
-            class="holyy-nav-pill holyy-nav-pill--parchment relative px-3 py-2 sm:hidden"
-            aria-label="Mở menu tính năng"
-            :aria-expanded="menuOpen"
-            title="Menu tính năng"
-          >
-            <X v-if="menuOpen" class="h-4 w-4 text-stone-800" />
-            <Menu v-else class="h-4 w-4 text-stone-800" />
-            <span
-              v-if="hasMenuBadge && !menuOpen"
-              class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white"
-            />
-          </button>
+          <!-- Mobile menu and fox tail pull share the header row so the tail stays visible. -->
+          <div class="relative flex shrink-0 items-center sm:hidden">
+            <button
+              type="button"
+              @click="menuOpen = !menuOpen"
+              class="holyy-nav-pill holyy-nav-pill--parchment relative px-3 py-2"
+              aria-label="Mở menu tính năng"
+              :aria-expanded="menuOpen"
+              title="Menu tính năng"
+            >
+              <X v-if="menuOpen" class="h-4 w-4 text-stone-800" />
+              <Menu v-else class="h-4 w-4 text-stone-800" />
+              <span
+                v-if="hasMenuBadge && !menuOpen"
+                class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white"
+              />
+            </button>
+
+            <div
+              role="button"
+              tabindex="0"
+              @pointerdown="onTailPointerDown"
+              @pointermove="onTailPointerMove"
+              @pointerup="onTailPointerUp"
+              @pointercancel="onTailPointerUp"
+              @keydown.enter.prevent="themeStore.toggleTheme"
+              @keydown.space.prevent="themeStore.toggleTheme"
+              class="fox-tail-anchor ml-1 relative -mb-3 flex flex-col items-center cursor-grab active:cursor-grabbing select-none touch-none focus:outline-none group"
+              :class="[
+                !tailDragging && !tailReleasing ? 'fox-tail-sway' : '',
+                tailReleasing ? 'fox-tail-bounce' : '',
+              ]"
+              :style="
+                tailDragging
+                  ? { transform: `translateY(${(tailPullY * 0.18).toFixed(1)}px)` }
+                  : undefined
+              "
+              :title="themeStore.isDark ? 'Kéo đuôi cáo xuống để bật giao diện Sáng' : 'Kéo đuôi cáo xuống để bật giao diện Tối'"
+              :aria-label="themeStore.isDark ? 'Kéo xuống để đổi sang giao diện Sáng' : 'Kéo xuống để đổi sang giao diện Tối'"
+            >
+              <span
+                class="relative block h-12 w-8 transition-transform duration-150"
+                :class="[
+                  tailReadyToToggle
+                    ? 'drop-shadow-[0_0_10px_rgba(251,191,36,0.65)] scale-105'
+                    : 'drop-shadow-[0_4px_6px_rgba(68,38,16,0.18)] group-hover:scale-105',
+                ]"
+                :style="
+                  tailDragging
+                    ? { transform: `scaleY(${(1 + tailPullY * 0.003).toFixed(3)}) scaleX(${(1 - tailPullY * 0.0012).toFixed(3)})` }
+                    : undefined
+                "
+              >
+                <img src="/sprites/fox-tail.png" alt="" draggable="false" class="pointer-events-none h-full w-full object-contain" />
+                <img
+                  v-if="tailSnowed"
+                  src="/sprites/fox-tail.png"
+                  alt=""
+                  draggable="false"
+                  class="fox-tail-snow-cover pointer-events-none absolute inset-0 h-full w-full object-contain"
+                />
+                <span v-if="tailSnowBurst" class="fox-tail-snow-burst" aria-hidden="true">
+                  <i
+                    v-for="flake in 7"
+                    :key="flake"
+                    :style="{
+                      '--flake-x': `${(flake - 4) * 8}px`,
+                      '--flake-y': `${flake * 2 + 15}px`,
+                      'animation-delay': `${flake * 25}ms`,
+                    }"
+                  />
+                </span>
+              </span>
+            </div>
+          </div>
         </div>
 
         <!-- Mobile: stretched full-width row with labels; Desktop: single-row right bar -->

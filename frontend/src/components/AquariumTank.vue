@@ -864,7 +864,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
             <button
               type="button"
               @click="pickerTarget = null"
-              class="rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+              class="no-snow-cap rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
             >
               <X class="h-4 w-4" />
             </button>

@@ -1577,7 +1577,7 @@ html.dark .from-amber-50:not(.holyy-btn),
 html.dark .from-rose-50:not(.holyy-btn),
 html.dark .from-rose-50\/90:not(.holyy-btn),
 html.dark .from-stone-50:not(.holyy-btn),
-html.dark [class*="from-\[\#FFF"]:not(.holyy-btn):not(.holyy-game-scrim-r):not(.holyy-game-scrim-b),
+html.dark [class*="from-\[\#FFF"]:not(.holyy-btn):not(.holyy-game-scrim-r):not(.holyy-game-scrim-b):not(.archery-stage-hud),
 html.dark [class*="from-\[\#FCF"]:not(.holyy-btn) {
   background-image: linear-gradient(135deg, #281f1a 0%, #1f1815 55%, #2d2119 100%) !important;
   border-color: #4a382c !important;
@@ -1852,4 +1852,25 @@ html.dark .xmas-header {
   max-width: calc(100vw - 2rem) !important;
   transform: translate(-50%, -50%) !important;
   text-align: center;
+}
+
+/* Keep the archery level and coin HUD readable over its painted scene in dark mode. */
+html.dark .archery-arena-card {
+  border-color: rgba(195, 214, 199, 0.62) !important;
+}
+
+html.dark .archery-stage-hud {
+  background-image: linear-gradient(180deg, rgba(18, 35, 33, 0.92) 0%, rgba(18, 35, 33, 0.76) 68%, rgba(18, 35, 33, 0) 100%) !important;
+  border-bottom: 1px solid rgba(235, 218, 183, 0.3);
+  backdrop-filter: blur(5px);
+}
+
+html.dark .archery-stage-hud .archery-hud-tier {
+  color: #FFF7E6 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+html.dark .archery-stage-hud .archery-hud-coins {
+  color: #FFE3A1 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }

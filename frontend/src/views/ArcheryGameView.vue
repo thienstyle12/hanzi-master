@@ -356,7 +356,7 @@ function targetFontSize(label: string): string {
     <!-- Narrow Mobile-First Vertical Arena Wrapper -->
     <div class="max-w-[440px] mx-auto w-full">
       <!-- Portrait Storybook Top-Behind-Back Archery Arena -->
-      <section class="holyy-card overflow-hidden p-0 border-2 border-[#D8B47C] shadow-xl rounded-[26px] relative">
+      <section class="holyy-card archery-arena-card overflow-hidden p-0 border-2 border-[#D8B47C] shadow-xl rounded-[26px] relative">
         <!-- Popping Hit / Miss Text Overlay -->
         <div
           v-if="popFeedback"
@@ -395,12 +395,12 @@ function targetFontSize(label: string): string {
           />
 
           <!-- Top Translucent HUD Strip -->
-          <div class="pointer-events-none absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-[#FFFDF7]/85 via-[#FFFDF7]/55 to-transparent px-3.5 py-2.5">
-            <div class="inline-flex items-center gap-1.5 text-xs font-black text-[#4A2E14] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
+          <div class="archery-stage-hud pointer-events-none absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-[#FFFDF7]/85 via-[#FFFDF7]/55 to-transparent px-3.5 py-2.5">
+            <div class="archery-hud-tier inline-flex items-center gap-1.5 text-xs font-black text-[#4A2E14] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
               <span>🎯</span>
               <span>{{ currentTier.label }}</span>
             </div>
-            <div class="inline-flex items-center gap-1.5 text-xs font-black text-[#6B3B08] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
+            <div class="archery-hud-coins inline-flex items-center gap-1.5 text-xs font-black text-[#6B3B08] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
               <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-b from-[#FFE57F] to-[#D97706] text-[10px] text-[#5B2E0A] ring-1 ring-[#92400E]/40">★</span>
               <span>{{ coins }} Xu</span>
               <span aria-hidden="true">🏹</span>
