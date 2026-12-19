@@ -943,7 +943,7 @@ async function sellCaughtImmediately() {
     <!-- Toast -->
     <div
       v-if="toastMsg"
-      class="fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-2xl shadow-xl font-bold text-sm border max-w-md"
+      class="no-snow-cap holyy-toast px-5 py-3.5 rounded-2xl shadow-xl font-bold text-sm border max-w-md"
       :class="
         toastKind === 'success'
           ? 'bg-[#ECFDF5] border-[#10B981] text-[#065F46]'

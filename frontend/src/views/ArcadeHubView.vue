@@ -204,7 +204,7 @@ async function handleWeeklyCheckin() {
         v-if="toastMessage"
         role="status"
         aria-live="polite"
-        class="fixed bottom-5 right-5 z-[100] max-w-[calc(100vw-2.5rem)] rounded-2xl border px-5 py-3.5 text-sm font-bold shadow-2xl"
+        class="no-snow-cap holyy-toast rounded-2xl border px-5 py-3.5 text-sm font-bold shadow-2xl"
         :class="
           toastType === 'success'
             ? 'bg-[#18392B] border-[#74C69A] text-white'

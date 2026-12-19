@@ -537,7 +537,7 @@ watch(
     <Transition name="holyy-fade">
       <div
         v-if="toastMessage"
-        class="fixed bottom-5 right-5 z-50 rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl max-w-xs"
+        class="no-snow-cap holyy-toast rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl max-w-xs"
         :class="toastType === 'success' ? 'bg-emerald-600' : 'bg-rose-600'"
       >
         {{ toastMessage }}

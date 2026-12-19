@@ -432,7 +432,7 @@ const sidebarTabs = computed(() => [
     <Transition name="holyy-fade">
       <div
         v-if="toastMessage"
-        class="fixed bottom-5 right-5 z-50 rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl"
+        class="no-snow-cap holyy-toast rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl"
         :class="toastType === 'success' ? 'bg-emerald-700' : 'bg-rose-700'"
       >
         {{ toastMessage }}

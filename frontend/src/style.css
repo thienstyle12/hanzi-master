@@ -1822,3 +1822,17 @@ html.dark .xmas-header {
   content: none !important;
   display: none !important;
 }
+
+/* Toasts must stay viewport-centered even though the global snow style
+   positions rounded cards relatively. */
+.holyy-toast {
+  position: fixed !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: 50% !important;
+  z-index: 10000 !important;
+  max-width: calc(100vw - 2rem) !important;
+  transform: translate(-50%, -50%) !important;
+  text-align: center;
+}

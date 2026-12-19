@@ -263,7 +263,7 @@ async function handleMoveAquariumItem(payload: {
           <Transition name="holyy-fade">
             <div
               v-if="toastMessage"
-              class="fixed bottom-6 right-6 z-[70] rounded-full px-4 py-2.5 text-xs font-extrabold text-white shadow-xl"
+              class="no-snow-cap holyy-toast rounded-full px-4 py-2.5 text-xs font-extrabold text-white shadow-xl"
               :class="toastType === 'success' ? 'bg-emerald-600' : 'bg-rose-600'"
             >
               {{ toastMessage }}
