@@ -23,7 +23,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import FoxLogo from './components/FoxLogo.vue'
 import ProfileModal from './components/ProfileModal.vue'
@@ -81,12 +81,31 @@ const GARLAND_LIGHTS = [
 const tailDragging = ref(false)
 const tailPullY = ref(0)
 const tailReleasing = ref(false)
+const tailSnowed = ref(true)
+const tailSnowBurst = ref(false)
 const TAIL_PULL_THRESHOLD = 26
 const TAIL_MAX_PULL = 54
+let tailSnowTimer: number | null = null
+let tailBurstTimer: number | null = null
 let tailStartY = 0
 let tailPointerId: number | null = null
 
 const tailReadyToToggle = computed(() => tailPullY.value >= TAIL_PULL_THRESHOLD)
+
+function shakeTailSnow() {
+  tailSnowed.value = false
+  tailSnowBurst.value = true
+  if (tailSnowTimer !== null) window.clearTimeout(tailSnowTimer)
+  if (tailBurstTimer !== null) window.clearTimeout(tailBurstTimer)
+  tailBurstTimer = window.setTimeout(() => {
+    tailSnowBurst.value = false
+    tailBurstTimer = null
+  }, 900)
+  tailSnowTimer = window.setTimeout(() => {
+    tailSnowed.value = true
+    tailSnowTimer = null
+  }, 3 * 60 * 1000)
+}
 
 function onTailPointerDown(e: PointerEvent) {
   if (e.button !== 0 && e.pointerType === 'mouse') return
@@ -124,6 +143,7 @@ function onTailPointerUp(e: PointerEvent) {
 
   if (shouldToggle) {
     themeStore.toggleTheme()
+    shakeTailSnow()
   }
 
   window.setTimeout(() => {
@@ -135,6 +155,11 @@ function onVolumeInput(e: Event) {
   const raw = Number((e.target as HTMLInputElement).value)
   musicStore.setVolume(raw / 100)
 }
+
+onBeforeUnmount(() => {
+  if (tailSnowTimer !== null) window.clearTimeout(tailSnowTimer)
+  if (tailBurstTimer !== null) window.clearTimeout(tailBurstTimer)
+})
 
 const hasMenuBadge = computed(
   () =>
@@ -350,23 +375,9 @@ async function handleLogout() {
               :title="themeStore.isDark ? 'Kéo đuôi cáo xuống để bật giao diện Sáng' : 'Kéo đuôi cáo xuống để bật giao diện Tối'"
               :aria-label="themeStore.isDark ? 'Kéo xuống để đổi sang giao diện Sáng' : 'Kéo xuống để đổi sang giao diện Tối'"
             >
-              <!-- Soft braided cord stretching as you pull the tail down -->
+              <!-- User-provided fluffy fox tail image, snowed over until pulled -->
               <span
-                class="block w-[2px] rounded-full transition-colors duration-150"
-                :class="
-                  tailReadyToToggle
-                    ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.75)]'
-                    : 'bg-[#B9854C]/80 dark:bg-[#E0B97C]/75'
-                "
-                :style="{
-                  height: `${(12 + tailPullY).toFixed(1)}px`,
-                  transition: tailDragging ? 'none' : 'height 0.42s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                }"
-              />
-              <!-- Flat soft fluffy fox tail vector -->
-              <svg
-                viewBox="0 0 36 68"
-                class="w-7 h-12 -mt-0.5 transition-transform duration-150"
+                class="relative block h-20 w-12 -mt-0.5 transition-transform duration-150"
                 :class="[
                   tailReadyToToggle
                     ? 'drop-shadow-[0_0_10px_rgba(251,191,36,0.65)] scale-105'
@@ -377,27 +388,27 @@ async function handleLogout() {
                     ? { transform: `scaleY(${(1 + tailPullY * 0.003).toFixed(3)}) scaleX(${(1 - tailPullY * 0.0012).toFixed(3)})` }
                     : undefined
                 "
-                fill="none"
               >
-                <!-- Soft orange tail body -->
-                <path
-                  d="M18 2 C25 10 31 24 29 40 C27 52 22 61 18 65 C13 60 7 50 7 37 C7 23 12 10 18 2 Z"
-                  :fill="themeStore.isDark ? '#E88844' : '#E07834'"
+                <img src="/sprites/fox-tail.png" alt="" draggable="false" class="pointer-events-none h-full w-full object-contain" />
+                <img
+                  v-if="tailSnowed"
+                  src="/sprites/fox-tail.png"
+                  alt=""
+                  draggable="false"
+                  class="fox-tail-snow-cover pointer-events-none absolute inset-0 h-full w-full object-contain"
                 />
-                <!-- Subtle inner fur shade -->
-                <path
-                  d="M18 2 C12 10 7 23 7 37 C7 45 10 53 14 59 C12 49 12 36 14 25 C15 16 17 8 18 2 Z"
-                  fill="#C45C22"
-                  opacity="0.35"
-                />
-                <!-- Soft cream fluffy tip -->
-                <path
-                  d="M18 65 C22 61 26 54 28 45 C24 48 21 46 18 49 C15 46 12 48 9 45 C11 54 14 60 18 65 Z"
-                  fill="#F8EFE0"
-                />
-                <!-- Minimalist tiny warm knot bead at top -->
-                <circle cx="18" cy="4" r="2.6" fill="#C99A52" />
-              </svg>
+                <span v-if="tailSnowBurst" class="fox-tail-snow-burst" aria-hidden="true">
+                  <i
+                    v-for="flake in 7"
+                    :key="flake"
+                    :style="{
+                      '--flake-x': `${(flake - 4) * 8}px`,
+                      '--flake-y': `${flake * 2 + 15}px`,
+                      'animation-delay': `${flake * 25}ms`,
+                    }"
+                  />
+                </span>
+              </span>
             </div>
           </div>
         </div>
@@ -804,6 +815,41 @@ async function handleLogout() {
 
 .fox-tail-anchor {
   transform-origin: top center;
+  z-index: 10;
+}
+
+.fox-tail-snow-cover {
+  filter: brightness(0) invert(1) drop-shadow(0 0 2px rgba(255, 255, 255, 0.5));
+}
+
+.fox-tail-snow-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fox-tail-snow-burst i {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  animation: foxSnowBurst 0.85s ease-out both;
+}
+
+.fox-tail-snow-burst i:nth-child(2n) {
+  width: 3px;
+  height: 3px;
+}
+
+@keyframes foxSnowBurst {
+  from { opacity: 1; transform: translate(0, 0) scale(1); }
+  to {
+    opacity: 0;
+    transform: translate(var(--flake-x), var(--flake-y)) scale(0.5);
+  }
 }
 
 .fox-tail-sway {

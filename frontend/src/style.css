@@ -1684,16 +1684,15 @@ html.dark body {
     radial-gradient(circle at 50% 100%, rgba(56, 98, 128, 0.14) 0%, transparent 52%);
 }
 
-/* Hero Banner: Deep Forest Pine + Cranberry Glow + Subtle Snowflake Filigree + Snow Cap */
+/* Hero Banner: Deep Forest Pine + Cranberry Glow + Subtle Snowflake Filigree */
 .holyy-hero {
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='16' viewBox='0 0 120 16'%3E%3Cpath d='M0 0h120v6c-10 5-18 0-28 4s-16 4-26 0-18 4-28 1-16 4-26-1-8 2-12-1z' fill='%23ffffff' fill-opacity='0.78'/%3E%3Cpath d='M0 0h120v3.5c-14 3.5-24-0.5-38 2.5s-24 2-38 0-26 3-44-1z' fill='%23f4f9fc' fill-opacity='0.92'/%3E%3C/svg%3E") top left / 120px 16px repeat-x,
     radial-gradient(circle at 86% 18%, rgba(248, 214, 118, 0.24), transparent 44%),
     radial-gradient(circle at 8% 105%, rgba(182, 42, 42, 0.42), transparent 52%),
     linear-gradient(135deg, #163329 0%, #214a3b 52%, #5e2222 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(236, 206, 132, 0.42) !important;
   box-shadow:
-    inset 0 4px 10px -2px rgba(255, 255, 255, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
     0 14px 32px -12px rgba(20, 46, 36, 0.38) !important;
 }
 
@@ -1701,17 +1700,14 @@ html.dark body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M18 10v16M10 18h16M12.3 12.3l11.4 11.4M23.7 12.3L12.3 23.7'/%3E%3Ccircle cx='54' cy='52' r='1.6' fill='%23ffffff' fill-opacity='0.14' stroke='none'/%3E%3Ccircle cx='46' cy='22' r='1.2' fill='%23ffe6a3' fill-opacity='0.22' stroke='none'/%3E%3Cpath d='M54 38v10M49 43h10M50.5 39.5l7 7M57.5 39.5l-7 7'/%3E%3C/g%3E%3C/svg%3E") !important;
 }
 
-/* All Sections / Cards: Soft Snow-Dusted Top Cap + Frosted Rim */
+/* All Sections / Cards: Frosted White-Top Snow Rim + Subtle Holly-Gold Ribbon */
 .holyy-card {
   position: relative;
   overflow: hidden;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='14' viewBox='0 0 140 14'%3E%3Cpath d='M0 0h140v5c-12 4-22-0.5-34 3s-20 4-32 0.5-20 3.5-34 1-24 3.5-40-1.5z' fill='%23eef6fb' fill-opacity='0.95'/%3E%3C/svg%3E") top left / 140px 14px repeat-x,
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 250, 252, 0.94) 100%) !important;
-  border: 1px solid rgba(190, 210, 220, 0.78) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 248, 0.94) 100%) !important;
+  border: 1px solid rgba(190, 206, 198, 0.72) !important;
   box-shadow:
-    inset 0 4px 0 rgba(255, 255, 255, 0.92),
-    inset 0 9px 14px -8px rgba(175, 210, 232, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
     0 8px 24px -12px rgba(26, 56, 44, 0.14) !important;
 }
 
@@ -1724,60 +1720,38 @@ html.dark body {
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(218, 238, 248, 0.9) 35%,
-    rgba(255, 255, 255, 0.98) 65%,
-    rgba(212, 234, 246, 0.9) 100%
+    rgba(184, 50, 50, 0.75) 0%,
+    rgba(220, 178, 86, 0.85) 28%,
+    rgba(47, 107, 79, 0.8) 50%,
+    rgba(220, 178, 86, 0.85) 72%,
+    rgba(184, 50, 50, 0.75) 100%
   );
-  opacity: 0.95;
+  opacity: 0.78;
 }
 
 html.dark .holyy-card {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='14' viewBox='0 0 140 14'%3E%3Cpath d='M0 0h140v5c-12 4-22-0.5-34 3s-20 4-32 0.5-20 3.5-34 1-24 3.5-40-1.5z' fill='%23eef7fd' fill-opacity='0.3'/%3E%3C/svg%3E") top left / 140px 14px repeat-x,
-    linear-gradient(180deg, rgba(27, 40, 44, 0.94) 0%, rgba(19, 29, 33, 0.96) 100%) !important;
-  border-color: rgba(186, 216, 232, 0.28) !important;
+  background: linear-gradient(180deg, rgba(27, 40, 42, 0.94) 0%, rgba(20, 29, 32, 0.95) 100%) !important;
+  border-color: rgba(116, 152, 140, 0.28) !important;
   box-shadow:
-    inset 0 3px 0 rgba(238, 248, 255, 0.36),
-    inset 0 9px 14px -8px rgba(196, 228, 248, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 12px 30px -14px rgba(0, 0, 0, 0.55) !important;
 }
 
 html.dark .holyy-card::before {
-  background: linear-gradient(
-    90deg,
-    rgba(235, 246, 255, 0.55) 0%,
-    rgba(195, 224, 242, 0.35) 50%,
-    rgba(235, 246, 255, 0.55) 100%
-  );
   opacity: 0.9;
 }
 
-/* Snow-dusted buttons & tabs */
-.holyy-btn,
-.holyy-tab,
-.holyy-nav-pill {
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.62),
-    inset 0 6px 10px -6px rgba(215, 236, 250, 0.5),
-    0 3px 10px -4px rgba(28, 46, 52, 0.2) !important;
-}
-
-/* Primary Buttons: Warm Cranberry Holly Red + Snow Frost Top Edge */
+/* Primary Buttons: Warm Cranberry Holly Red */
 .holyy-btn-primary {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'%3E%3Cpath d='M0 0h64v3c-8 3-14 0-22 2s-14 2.5-22 0-12 2.5-20-1z' fill='%23ffffff' fill-opacity='0.48'/%3E%3C/svg%3E") top left / 64px 8px repeat-x,
-    linear-gradient(180deg, #cf4040 0%, #b32c2c 60%, #962222 100%) !important;
-  border-color: rgba(255, 255, 255, 0.55) !important;
+  background: linear-gradient(180deg, #cf4040 0%, #b32c2c 60%, #962222 100%) !important;
+  border-color: rgba(245, 210, 130, 0.5) !important;
   box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.55),
+    inset 0 1px 0 rgba(255, 238, 224, 0.35),
     0 4px 12px -4px rgba(156, 36, 36, 0.45) !important;
 }
 
 .holyy-btn-primary:hover:not(:disabled) {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'%3E%3Cpath d='M0 0h64v3c-8 3-14 0-22 2s-14 2.5-22 0-12 2.5-20-1z' fill='%23ffffff' fill-opacity='0.58'/%3E%3C/svg%3E") top left / 64px 8px repeat-x,
-    linear-gradient(180deg, #db4949 0%, #be3232 60%, #a02626 100%) !important;
+  background: linear-gradient(180deg, #db4949 0%, #be3232 60%, #a02626 100%) !important;
 }
 
 /* Festive Header Snow Rim */
@@ -1795,48 +1769,4 @@ html.dark .xmas-header {
 .holyy-seal {
   background: linear-gradient(135deg, #c63434 0%, #9c2222 100%) !important;
   box-shadow: inset 0 0 0 1.5px rgba(248, 218, 138, 0.72) !important;
-}
-
-/* A soft snow cap shared by interactive controls and card-like surfaces. */
-:is(
-  button,
-  .holyy-btn,
-  .holyy-card,
-  [role="button"],
-  article[class*="rounded-"][class*="border"],
-  section[class*="rounded-"][class*="border"],
-  div[class*="rounded-"][class*="border"][class*="shadow"],
-  div[class*="rounded-2xl"][class*="border"],
-  div[class*="rounded-3xl"][class*="border"]
-) {
-  position: relative;
-  isolation: isolate;
-}
-
-:is(
-  button,
-  .holyy-btn,
-  .holyy-card,
-  [role="button"],
-  article[class*="rounded-"][class*="border"],
-  section[class*="rounded-"][class*="border"],
-  div[class*="rounded-"][class*="border"][class*="shadow"],
-  div[class*="rounded-2xl"][class*="border"],
-  div[class*="rounded-3xl"][class*="border"]
-)::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 auto;
-  height: 14px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(180deg, #fff 0%, #f8fcfd 62%, #e8f1f2 100%);
-  clip-path: polygon(
-    0 0, 100% 0, 100% 43%, 97% 51%, 94% 42%, 91% 62%, 87% 51%, 84% 72%,
-    80% 53%, 76% 65%, 72% 46%, 68% 63%, 64% 52%, 60% 75%, 56% 58%, 52% 69%,
-    48% 48%, 44% 64%, 40% 53%, 36% 76%, 32% 56%, 28% 67%, 24% 47%, 20% 62%,
-    16% 51%, 12% 71%, 8% 53%, 4% 64%, 0 48%
-  );
-  filter: drop-shadow(0 2px 1px rgba(46, 67, 74, 0.28));
 }
