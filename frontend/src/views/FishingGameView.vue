@@ -82,7 +82,7 @@ const FISHING_ZONES: Record<
   HSK1: {
     code: 'HSK1',
     shortLabel: 'HSK 1',
-    buttonLabel: 'Ao HSK 1',
+    buttonLabel: 'HSK 1',
     titleVi: 'Ao Làng Hoàng Hôn',
     emoji: '🌅',
     depthLabel: '9m',
@@ -112,7 +112,7 @@ const FISHING_ZONES: Record<
   HSK2: {
     code: 'HSK2',
     shortLabel: 'HSK 2',
-    buttonLabel: 'Suối HSK 2',
+    buttonLabel: 'HSK 2',
     titleVi: 'Suối Rừng Bích Ngọc',
     emoji: '🏞️',
     depthLabel: '16m',
@@ -142,7 +142,7 @@ const FISHING_ZONES: Record<
   HSK3: {
     code: 'HSK3',
     shortLabel: 'HSK 3',
-    buttonLabel: 'Biển HSK 3',
+    buttonLabel: 'HSK 3',
     titleVi: 'Đảo Biển San Hô',
     emoji: '🏝️',
     depthLabel: '31m',
@@ -956,7 +956,7 @@ async function sellCaughtImmediately() {
             Holyy Câu Cá
           </h1>
           <p class="text-[11px] font-medium text-[#6C7771] dark:text-white/55">
-            {{ activeZone.titleVi }} · Nhạc nền: Tiêu Dao Du (Cổ cầm)
+            {{ activeZone.titleVi }} · Nhạc nền: {{ musicStore.currentTrack.title }}
           </p>
         </div>
       </div>
@@ -1319,7 +1319,7 @@ async function sellCaughtImmediately() {
               type="button"
               @click="toggleMusic"
               class="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition cursor-pointer backdrop-blur-[2px]"
-              :title="musicEnabled ? 'Tắt nhạc Tiêu Dao Du' : 'Bật nhạc Tiêu Dao Du'"
+              :title="musicEnabled ? `Tắt nhạc ${musicStore.currentTrack.title}` : `Bật nhạc ${musicStore.currentTrack.title}`"
               :aria-label="musicEnabled ? 'Tắt nhạc' : 'Bật nhạc'"
             >
               <Volume2 v-if="musicEnabled" class="h-4 w-4" />
@@ -1376,7 +1376,7 @@ async function sellCaughtImmediately() {
             class="absolute top-3.5 left-14 right-36 z-20 flex items-center justify-between gap-2 rounded-2xl bg-black/15 px-3 py-1.5 text-[10px] leading-snug text-white/95 backdrop-blur-[2px]"
           >
             <span class="truncate sm:whitespace-normal">
-              Thư giãn cùng <strong>Tiêu Dao Du</strong> · Canh gợn sóng để giật cá.
+              Thư giãn cùng <strong>{{ musicStore.currentTrack.title }}</strong> · Canh gợn sóng để giật cá.
             </span>
             <button
               type="button"

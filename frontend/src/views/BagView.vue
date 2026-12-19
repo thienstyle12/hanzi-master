@@ -465,20 +465,7 @@ const sidebarTabs = computed(() => [
         </div>
         <span class="sm:hidden text-sm font-black tracking-wide">Túi Đồ</span>
 
-        <div class="flex items-center gap-1.5 text-[11px] font-bold">
-          <RouterLink
-            to="/games/fishing"
-            class="rounded-full bg-white/15 px-3 py-1 hover:bg-white/25 transition"
-          >
-            Câu cá
-          </RouterLink>
-          <RouterLink
-            to="/games/dungeon"
-            class="rounded-full bg-white/15 px-3 py-1 hover:bg-white/25 transition"
-          >
-            Mê cung
-          </RouterLink>
-        </div>
+        <div class="w-12" />
       </header>
 
       <div v-if="loading" class="p-14 text-center text-sm font-bold text-[#7A6345] dark:text-[#CBBBA0]">
@@ -643,15 +630,6 @@ const sidebarTabs = computed(() => [
               <span>
                 Đang hiển thị <strong>{{ visibleItems.length }}</strong> ô vật phẩm · Bấm vào ô để xem chi tiết
               </span>
-              <button
-                v-if="totalBasketCount > 0 && activeTab !== 'items'"
-                type="button"
-                :disabled="busy"
-                @click="handleSellAllFish"
-                class="rounded-full bg-[#B48A3B] px-3.5 py-1.5 text-[11px] font-extrabold text-[#FFF9EC] hover:brightness-110 transition cursor-pointer disabled:opacity-50"
-              >
-                Bán tất cả cá (+{{ totalBasketValue.toLocaleString('vi-VN') }} Xu)
-              </button>
             </div>
           </template>
         </main>

@@ -12,6 +12,7 @@ import {
 } from 'lucide-vue-next'
 import AquariumTank from './AquariumTank.vue'
 import SkinRouletteModal from './SkinRouletteModal.vue'
+import SnowfallOverlay from './SnowfallOverlay.vue'
 import UserAvatar from './UserAvatar.vue'
 import {
   socialApi,
@@ -240,16 +241,30 @@ async function handleMoveAquariumItem(payload: {
         @click.self="profileModal.close()"
       >
         <div class="relative w-full max-w-4xl max-h-[90vh]">
+          <!-- Diagonal white snowfall inside Profile Modal -->
+          <div class="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true">
+            <SnowfallOverlay />
+          </div>
+
           <button
             type="button"
             @click="profileModal.close()"
-            class="absolute -top-3 -right-3 z-40 flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-stone-800 border border-[#DFC9A6] dark:border-stone-600 text-stone-600 dark:text-stone-200 shadow-md hover:scale-105 hover:bg-amber-50 dark:hover:bg-stone-700 transition cursor-pointer"
+            class="absolute -top-3 -right-3 z-40 flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-[#1E2E32] border border-[#C6D8DF] dark:border-white/25 text-stone-600 dark:text-stone-100 shadow-md hover:scale-105 transition cursor-pointer"
             aria-label="Đóng hồ sơ"
           >
             <X class="h-4 w-4" />
           </button>
 
-          <div class="max-h-[90vh] overflow-y-auto hide-scrollbar rounded-[32px] border-2 border-[#E6D2B5] dark:border-stone-700 bg-gradient-to-b from-[#FFFDF9] to-[#FAF0DF] dark:from-[#221A15] dark:to-[#18120E] p-5 sm:p-7 shadow-[0_28px_80px_rgba(20,12,6,0.48)] space-y-5">
+          <div
+            class="relative z-10 max-h-[90vh] overflow-y-auto hide-scrollbar rounded-[32px] border-2 border-white/75 dark:border-[#8AB2C2]/35 bg-gradient-to-b from-[#F4F9F8] via-[#EEF4F2] to-[#E5EEEB] dark:from-[#16272B] dark:via-[#142226] dark:to-[#101B1E] p-5 sm:p-7 shadow-[0_28px_80px_rgba(12,26,30,0.5)] space-y-5"
+            style="
+              background-image:
+                url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='14' viewBox='0 0 140 14'%3E%3Cpath d='M0 0h140v5c-12 4-22-0.5-34 3s-20 4-32 0.5-20 3.5-34 1-24 3.5-40-1.5z' fill='%23ffffff' fill-opacity='0.65'/%3E%3C/svg%3E&quot;);
+              background-repeat: repeat-x;
+              background-position: top left;
+              background-size: 140px 14px;
+            "
+          >
 
           <!-- Inner Toast -->
           <Transition name="holyy-fade">
@@ -284,8 +299,8 @@ async function handleMoveAquariumItem(payload: {
               </button>
             </div>
 
-            <!-- Soft-Rounded Profile Hero Card -->
-            <div class="rounded-[26px] border border-[#E6D6BE] dark:border-stone-700/80 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-sm">
+            <!-- Soft-Rounded Snow-Dusted Christmas Profile Hero Card -->
+            <div class="holyy-card rounded-[26px] p-5 sm:p-6 shadow-sm">
               <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
                 <div class="relative shrink-0 self-start sm:self-center">
                   <UserAvatar

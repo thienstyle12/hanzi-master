@@ -466,7 +466,7 @@ async function handleLogout() {
         </div>
 
         <div class="space-y-1">
-          <!-- Music Control Card inside Menu (Tiêu Dao Du + Volume Slider) -->
+          <!-- Music Control Card inside Menu (Track Switcher + Volume Slider, default 0%) -->
           <div
             class="rounded-2xl px-3 py-2.5 space-y-2 border"
             :class="
@@ -479,7 +479,7 @@ async function handleLogout() {
               <button
                 type="button"
                 @click="musicStore.toggleMusic"
-                class="flex items-center gap-2 text-xs font-bold cursor-pointer hover:opacity-85 transition"
+                class="flex items-center gap-2 text-xs font-bold cursor-pointer hover:opacity-85 transition min-w-0"
               >
                 <Volume2
                   v-if="musicStore.enabled && musicStore.volume > 0"
@@ -487,12 +487,34 @@ async function handleLogout() {
                   :class="themeStore.isDark ? 'text-amber-300' : 'text-[#8C6D3F]'"
                 />
                 <VolumeX v-else class="h-4 w-4 shrink-0 opacity-60" />
-                <span>Nhạc nền · Tiêu Dao Du</span>
+                <span class="truncate">{{ musicStore.currentTrack.title }}</span>
               </button>
-              <span class="text-[11px] font-bold tabular-nums opacity-75">
-                {{ musicStore.enabled ? `${Math.round(musicStore.volume * 100)}%` : 'Tắt' }}
+              <span class="text-[11px] font-bold tabular-nums opacity-75 shrink-0">
+                {{ musicStore.enabled && musicStore.volume > 0 ? `${Math.round(musicStore.volume * 100)}%` : '0%' }}
               </span>
             </div>
+
+            <!-- Track Switcher Pills -->
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                v-for="track in musicStore.tracks"
+                :key="track.id"
+                type="button"
+                @click="musicStore.selectTrack(track.id)"
+                class="rounded-xl px-2 py-1 text-[10px] font-bold truncate transition cursor-pointer"
+                :class="
+                  musicStore.currentTrackId === track.id
+                    ? 'bg-[#2E6B52] text-white'
+                    : themeStore.isDark
+                      ? 'bg-white/10 text-stone-300 hover:bg-white/15'
+                      : 'bg-white/80 text-stone-600 hover:bg-white'
+                "
+                :title="track.title"
+              >
+                {{ track.title }}
+              </button>
+            </div>
+
             <div class="flex items-center gap-2">
               <input
                 type="range"

@@ -416,10 +416,44 @@ function chooseOption(fishCode: string | null, shiny = false) {
 
 <template>
   <div class="space-y-5">
-    <!-- Serene 2D Flat Minimalist Aquarium Stage (matches Fishing Game aesthetic) -->
+    <!-- Serene 2D Flat Minimalist Aquarium Stage with Snowfall & Resting Surface Snow -->
     <div
-      class="relative w-full rounded-3xl border border-[#DFDBD0] dark:border-white/10 bg-[#F4F2EC] dark:bg-[#1E2225] px-3 py-12 sm:px-6 sm:py-14 flex items-center justify-center overflow-hidden"
+      class="relative w-full rounded-3xl border border-[#CFE0E5] dark:border-white/15 bg-gradient-to-b from-[#EBF2F0] via-[#EFF4F2] to-[#E3ECEA] dark:from-[#1B2B2F] dark:via-[#172428] dark:to-[#121D21] px-3 py-12 sm:px-6 sm:py-14 flex items-center justify-center overflow-hidden"
     >
+      <!-- Gentle Falling Snowflakes inside Aquarium Stage (drift down onto the water surface) -->
+      <div class="pointer-events-none absolute inset-0 z-30 overflow-hidden" aria-hidden="true">
+        <svg
+          v-for="sf in [
+            { x: 12, d: 7.5, dl: -1, s: 8 },
+            { x: 26, d: 9, dl: -4, s: 10 },
+            { x: 39, d: 6.8, dl: -2.5, s: 7 },
+            { x: 52, d: 8.4, dl: -6, s: 9 },
+            { x: 64, d: 7.2, dl: -3.2, s: 8 },
+            { x: 77, d: 9.6, dl: -5.5, s: 10 },
+            { x: 88, d: 8, dl: -0.8, s: 7 },
+          ]"
+          :key="`aq-sf-${sf.x}`"
+          viewBox="0 0 24 24"
+          class="aq-snow-drop absolute -top-3"
+          :style="{
+            left: `${sf.x}%`,
+            width: `${sf.s}px`,
+            height: `${sf.s}px`,
+            animationDuration: `${sf.d}s`,
+            animationDelay: `${sf.dl}s`,
+          }"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <line x1="12" y1="3" x2="12" y2="21" />
+          <line x1="4.2" y1="7.5" x2="19.8" y2="16.5" />
+          <line x1="19.8" y1="7.5" x2="4.2" y2="16.5" />
+          <circle cx="12" cy="12" r="1.6" fill="#FFFFFF" stroke="none" />
+        </svg>
+      </div>
+
       <!-- Minimal Top-Left Size Pill (S / M / L) -->
       <div class="pointer-events-none absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/75 dark:bg-white/10 backdrop-blur-[2px] px-3 py-1 text-xs font-bold text-[#495754] dark:text-white/85">
         <span>Size {{ sizeCode }} · {{ aquarium.maxLengthCm / 100 }}m</span>
@@ -472,11 +506,20 @@ function chooseOption(fishCode: string | null, shiny = false) {
           class="relative mt-[24px] h-[calc(100%-30px)] w-full overflow-hidden rounded-b-xl border-x border-t border-b-[3px] border-white/45 border-b-[#5F726F]/60 shadow-[0_14px_30px_rgba(40,56,54,0.14)]"
           style="background: linear-gradient(180deg, #B3C7C1 0%, #8CA8A2 52%, #627F7C 100%)"
         >
-          <!-- Soft Translucent Water Surface Strip -->
+          <!-- Soft Translucent Water Surface Strip + Resting Snow Accumulation -->
           <div
             class="pointer-events-none absolute inset-x-0 top-0 h-5 opacity-45"
             style="background: linear-gradient(180deg, rgba(244,248,246,0.75) 0%, transparent 100%)"
           />
+          <!-- Snow resting gently on top of the aquarium water surface -->
+          <div class="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-around px-2">
+            <span class="aq-surface-snow h-2 w-10 rounded-b-full bg-white/88 shadow-[0_1px_4px_rgba(255,255,255,0.7)]" />
+            <span class="aq-surface-snow h-2.5 w-14 rounded-b-full bg-white/92 shadow-[0_1px_5px_rgba(255,255,255,0.75)]" style="animation-delay: -1.4s" />
+            <span class="aq-surface-snow h-1.5 w-8 rounded-b-full bg-white/82 shadow-[0_1px_3px_rgba(255,255,255,0.65)]" style="animation-delay: -2.8s" />
+            <span class="aq-surface-snow h-2.5 w-12 rounded-b-full bg-white/90 shadow-[0_1px_4px_rgba(255,255,255,0.7)]" style="animation-delay: -0.7s" />
+            <span v-if="sizeCode !== 'S'" class="aq-surface-snow h-2 w-11 rounded-b-full bg-white/86 shadow-[0_1px_4px_rgba(255,255,255,0.68)]" style="animation-delay: -2.1s" />
+            <span v-if="sizeCode === 'L'" class="aq-surface-snow h-2.5 w-14 rounded-b-full bg-white/90 shadow-[0_1px_5px_rgba(255,255,255,0.72)]" style="animation-delay: -3.2s" />
+          </div>
 
           <!-- Soft Diagonal Sun Shafts (Fishing and Life style) -->
           <svg
@@ -836,5 +879,45 @@ function chooseOption(fishCode: string | null, shiny = false) {
 
 .holyy-bubble {
   animation: holyy-bubble-rise 4.5s ease-in infinite;
+}
+
+@keyframes aqSnowDrop {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(42px, 118px, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes aqSurfaceSnowBob {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1);
+    opacity: 0.86;
+  }
+  50% {
+    transform: translateY(1.5px) scaleX(1.06);
+    opacity: 0.96;
+  }
+}
+
+.aq-snow-drop {
+  animation-name: aqSnowDrop;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.aq-surface-snow {
+  background: rgba(255, 255, 255, 0.92) !important;
+  animation: aqSurfaceSnowBob 3.8s ease-in-out infinite;
 }
 </style>

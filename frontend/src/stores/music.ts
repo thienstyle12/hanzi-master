@@ -1,34 +1,71 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-const MUSIC_MUTED_KEY = 'holyy_fishing_music_muted_v1'
-const MUSIC_VOLUME_KEY = 'holyy_fishing_music_volume_v1'
-const BGM_TRACK_URL = '/audio/tieu-dao-du.mp3'
+export interface MusicTrack {
+  id: 'tieu-dao-tu-tai' | 'tuyet-bon-phuong'
+  title: string
+  url: string
+}
+
+export const MUSIC_TRACKS: MusicTrack[] = [
+  {
+    id: 'tuyet-bon-phuong',
+    title: 'Tuyết bốn phương',
+    url: '/audio/tuyet-bon-phuong.mp3',
+  },
+  {
+    id: 'tieu-dao-tu-tai',
+    title: 'Tiêu dao tự tại',
+    url: '/audio/tieu-dao-du.mp3',
+  },
+]
+
+const MUSIC_MUTED_KEY = 'holyy_music_enabled_v2'
+const MUSIC_VOLUME_KEY = 'holyy_music_volume_v2'
+const MUSIC_TRACK_KEY = 'holyy_music_track_v2'
 
 function loadSavedEnabled(): boolean {
-  if (typeof window === 'undefined') return true
+  if (typeof window === 'undefined') return false
   try {
-    return localStorage.getItem(MUSIC_MUTED_KEY) !== '1'
+    return localStorage.getItem(MUSIC_MUTED_KEY) === '1'
   } catch {
-    return true
+    return false
   }
 }
 
 function loadSavedVolume(): number {
-  if (typeof window === 'undefined') return 0.45
+  if (typeof window === 'undefined') return 0
   try {
-    const raw = Number(localStorage.getItem(MUSIC_VOLUME_KEY))
-    if (Number.isFinite(raw) && raw >= 0 && raw <= 1) return raw
+    const raw = localStorage.getItem(MUSIC_VOLUME_KEY)
+    if (raw === null) return 0
+    const parsed = Number(raw)
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed
   } catch {
     // ignore storage errors
   }
-  return 0.45
+  return 0
+}
+
+function loadSavedTrackId(): MusicTrack['id'] {
+  if (typeof window === 'undefined') return 'tuyet-bon-phuong'
+  try {
+    const raw = localStorage.getItem(MUSIC_TRACK_KEY)
+    if (raw === 'tieu-dao-tu-tai' || raw === 'tuyet-bon-phuong') return raw
+  } catch {
+    // ignore storage errors
+  }
+  return 'tuyet-bon-phuong'
 }
 
 export const useMusicStore = defineStore('music', () => {
   const enabled = ref(loadSavedEnabled())
   const volume = ref(loadSavedVolume())
+  const currentTrackId = ref<MusicTrack['id']>(loadSavedTrackId())
   const playing = ref(false)
+
+  const currentTrack = computed<MusicTrack>(
+    () => MUSIC_TRACKS.find((t) => t.id === currentTrackId.value) ?? MUSIC_TRACKS[0]!,
+  )
 
   let audio: HTMLAudioElement | null = null
   let fadeTimer: number | null = null
@@ -36,7 +73,7 @@ export const useMusicStore = defineStore('music', () => {
   function ensureAudio(): HTMLAudioElement | null {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null
     if (!audio) {
-      audio = new Audio(BGM_TRACK_URL)
+      audio = new Audio(currentTrack.value.url)
       audio.loop = true
       audio.preload = 'metadata'
       audio.volume = 0
@@ -72,30 +109,44 @@ export const useMusicStore = defineStore('music', () => {
     }, stepMs)
   }
 
+  function persistEnabled(val: boolean) {
+    enabled.value = val
+    try {
+      localStorage.setItem(MUSIC_MUTED_KEY, val ? '1' : '0')
+    } catch {
+      // ignore
+    }
+  }
+
   function startMusic() {
     try {
       const el = ensureAudio()
       if (!el) return
-      enabled.value = true
-      try {
-        localStorage.setItem(MUSIC_MUTED_KEY, '0')
-      } catch {
-        // ignore
+      if (el.getAttribute('src') !== currentTrack.value.url) {
+        el.src = currentTrack.value.url
+      }
+      persistEnabled(true)
+      const targetVol = volume.value > 0 ? volume.value : 0
+      if (targetVol <= 0) {
+        // Keep volume at 0 until user raises slider
+        el.volume = 0
+        playing.value = false
+        return
       }
       if (playing.value && !el.paused) {
-        el.volume = volume.value
+        el.volume = targetVol
         return
       }
       playing.value = true
       const p = el.play()
       if (p && typeof p.then === 'function') {
         p.then(() => {
-          if (playing.value) fadeTo(volume.value, 650)
+          if (playing.value) fadeTo(targetVol, 650)
         }).catch(() => {
           playing.value = false
         })
       } else {
-        fadeTo(volume.value, 650)
+        fadeTo(targetVol, 650)
       }
     } catch {
       playing.value = false
@@ -112,17 +163,35 @@ export const useMusicStore = defineStore('music', () => {
   }
 
   function toggleMusic() {
-    const next = !enabled.value
-    enabled.value = next
+    if (enabled.value && volume.value > 0) {
+      persistEnabled(false)
+      stopMusic()
+      return
+    }
+    if (volume.value <= 0) {
+      setVolume(0.4)
+      return
+    }
+    startMusic()
+  }
+
+  function selectTrack(trackId: MusicTrack['id']) {
+    if (currentTrackId.value === trackId && audio) return
+    currentTrackId.value = trackId
     try {
-      localStorage.setItem(MUSIC_MUTED_KEY, next ? '0' : '1')
+      localStorage.setItem(MUSIC_TRACK_KEY, trackId)
     } catch {
       // ignore
     }
-    if (next) {
+    const el = ensureAudio()
+    if (!el) return
+    const wasAudible = enabled.value && volume.value > 0
+    el.pause()
+    el.src = currentTrack.value.url
+    el.currentTime = 0
+    if (wasAudible) {
+      playing.value = false
       startMusic()
-    } else {
-      stopMusic()
     }
   }
 
@@ -135,27 +204,38 @@ export const useMusicStore = defineStore('music', () => {
       // ignore
     }
     clearFade()
-    if (audio) {
-      audio.volume = playing.value ? clamped : 0
+    if (clamped <= 0) {
+      persistEnabled(false)
+      stopMusic()
+      return
     }
-    if (clamped > 0 && !enabled.value) {
-      enabled.value = true
-      try {
-        localStorage.setItem(MUSIC_MUTED_KEY, '0')
-      } catch {
-        // ignore
+    const el = ensureAudio()
+    if (el) {
+      if (el.getAttribute('src') !== currentTrack.value.url) {
+        el.src = currentTrack.value.url
       }
-      startMusic()
+      el.volume = clamped
+    }
+    persistEnabled(true)
+    if (el && el.paused) {
+      playing.value = true
+      void el.play().catch(() => {
+        playing.value = false
+      })
     }
   }
 
   return {
+    tracks: MUSIC_TRACKS,
+    currentTrackId,
+    currentTrack,
     enabled,
     volume,
     playing,
     startMusic,
     stopMusic,
     toggleMusic,
+    selectTrack,
     setVolume,
   }
 })
