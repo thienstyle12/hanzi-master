@@ -189,7 +189,7 @@ async function handleWeeklyCheckin() {
 </script>
 
 <template>
-  <div class="no-snow-cap space-y-7 pb-10">
+  <div class="space-y-7 pb-10">
     <!-- Toast -->
     <div
       v-if="toastMessage"
@@ -450,7 +450,7 @@ async function handleWeeklyCheckin() {
     </section>
 
     <!-- Upgraded Gamified Daily Quests Board -->
-    <section class="rounded-[28px] border-2 border-[#E2CCA9] bg-gradient-to-b from-[#FCF6EA] to-[#F7EEDC] p-5 sm:p-7 shadow-[0_8px_24px_rgba(120,82,36,0.08)] space-y-6">
+    <section class="no-snow-cap rounded-[28px] border-2 border-[#E2CCA9] bg-gradient-to-b from-[#FCF6EA] to-[#F7EEDC] p-5 sm:p-7 shadow-[0_8px_24px_rgba(120,82,36,0.08)] space-y-6">
       <!-- Top Daily Progress & 4 Interactive Chests -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         <div class="lg:col-span-5 flex items-start gap-3.5">
