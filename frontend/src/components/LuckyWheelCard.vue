@@ -124,7 +124,7 @@ async function handleSpin() {
   <Teleport to="body">
     <div
       v-if="props.open"
-      class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+      class="no-snow-cap fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
       @click.self="tryClose"
     >
       <div

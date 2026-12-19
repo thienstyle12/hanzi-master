@@ -152,7 +152,7 @@ async function handleEquipWon() {
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#1C140E]/45 backdrop-blur-md p-3 sm:p-6"
+      class="no-snow-cap fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#1C140E]/45 backdrop-blur-md p-3 sm:p-6"
       @click.self="!spinning && emit('close')"
     >
       <div class="w-full max-w-3xl flex flex-col items-center gap-4">
