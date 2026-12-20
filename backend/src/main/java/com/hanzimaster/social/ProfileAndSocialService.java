@@ -50,6 +50,7 @@ public class ProfileAndSocialService {
     private final UserSkinRepository userSkinRepository;
     private final UserAquariumSlotRepository aquariumSlotRepository;
     private final UserFishingInventoryRepository fishingInventoryRepository;
+    private final AquariumInventoryService aquariumInventoryService;
     private final FriendshipRepository friendshipRepository;
 
     @Transactional(readOnly = true)
@@ -192,6 +193,7 @@ public class ProfileAndSocialService {
     @Transactional
     public SocialProfileDto placeInAquarium(String email, PlaceAquariumRequest request) {
         User user = economyService.findUser(email);
+        aquariumInventoryService.removeUnownedSlots(user.getId());
         AquariumTierSpec tierSpec = resolveTierSpec(user.getAquariumTier());
 
         String slotType = request.slotType() == null ? "" : request.slotType().trim().toUpperCase(Locale.ROOT);
@@ -236,36 +238,16 @@ public class ProfileAndSocialService {
 
         boolean wantShiny = Boolean.TRUE.equals(request.shiny());
         UserFishingInventory inv = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), fishSpec.code())
-                .filter(i -> i.getTotalCaught() > 0)
-                .orElseThrow(() -> new IllegalArgumentException("Bạn cần câu được " + fishSpec.nameVi() + " trước khi thả vào bể."));
-        if (wantShiny && inv.getShinyTotalCaught() <= 0) {
-            throw new IllegalArgumentException("Bạn cần câu được bản ✨ Shiny của " + fishSpec.nameVi() + " trước khi thả vào bể.");
-        }
-
-        if ("ITEM".equals(slotType)) {
-            int ownedCount = wantShiny ? inv.getShinyQuantity() : inv.getQuantity();
-            int targetIndex = resolvedIndex;
-            long alreadyPlaced = allSlots.stream()
-                    .filter(s -> "ITEM".equals(s.getSlotType())
-                            && s.getSlotIndex() != targetIndex
-                            && fishSpec.code().equals(s.getFishCode())
-                            && s.isShiny() == wantShiny)
-                    .count();
-            if (alreadyPlaced >= ownedCount) {
-                throw new IllegalArgumentException("Bạn chỉ có thể đặt tối đa " + ownedCount + " vật phẩm " + fishSpec.nameVi() + (wantShiny ? " ✨ Shiny" : "") + " trong bể.");
-            }
-        }
-
-        // Prevent duplicate creatures across different creature slots (items are unlimited & repeatable)
-        if ("CREATURE".equals(slotType)) {
-            for (UserAquariumSlot s : allSlots) {
-                if ("CREATURE".equals(s.getSlotType()) && s.getSlotIndex() != resolvedIndex
-                        && s.getFishCode().equals(fishSpec.code())
-                        && s.isShiny() == wantShiny) {
-                    throw new IllegalArgumentException(
-                            (wantShiny ? "✨ Shiny " : "") + fishSpec.nameVi() + " đã được đặt ở một ô khác trong bể rồi.");
-                }
-            }
+                .orElseThrow(() -> new IllegalArgumentException("Bạn không còn sở hữu " + fishSpec.nameVi() + "."));
+        int ownedCount = wantShiny ? inv.getShinyQuantity() : inv.getQuantity();
+        int targetIndex = resolvedIndex;
+        long alreadyPlaced = allSlots.stream()
+                .filter(s -> !(slotType.equals(s.getSlotType()) && s.getSlotIndex() == targetIndex)
+                        && fishSpec.code().equals(s.getFishCode()) && s.isShiny() == wantShiny)
+                .count();
+        if (alreadyPlaced >= ownedCount) {
+            throw new IllegalArgumentException("Bạn chỉ sở hữu " + ownedCount + " " + fishSpec.nameVi()
+                    + (wantShiny ? " ✨ Shiny" : "") + "; không thể đặt thêm vào bể.");
         }
 
         int chosenLengthCm = resolveFittingLengthCm(fishSpec, inv, tierSpec.maxLengthCm(), isItem);
@@ -485,8 +467,10 @@ public class ProfileAndSocialService {
         }
 
         AquariumTierSpec tierSpec = resolveTierSpec(user.getAquariumTier());
+        List<UserFishingInventory> inventory = fishingInventoryRepository.findByUserIdOrderByFishCodeAsc(user.getId());
         List<AquariumSlotDto> slotDtos = new ArrayList<>();
-        for (UserAquariumSlot slot : aquariumSlotRepository.findByUserIdOrderBySlotTypeAscSlotIndexAsc(user.getId())) {
+        for (UserAquariumSlot slot : AquariumInventoryService.ownedSlots(
+                aquariumSlotRepository.findByUserIdOrderBySlotTypeAscSlotIndexAsc(user.getId()), inventory)) {
             FishSpec fish = FishCatalog.findByCode(slot.getFishCode()).orElse(null);
             if (fish == null) continue;
             slotDtos.add(new AquariumSlotDto(
@@ -517,8 +501,8 @@ public class ProfileAndSocialService {
 
         List<UnlockedCatchOptionDto> catchOptions = new ArrayList<>();
         if (isSelf) {
-            for (UserFishingInventory inv : fishingInventoryRepository.findByUserIdOrderByFishCodeAsc(user.getId())) {
-                if (inv.getTotalCaught() <= 0) continue;
+            for (UserFishingInventory inv : inventory) {
+                if (inv.getQuantity() <= 0 && inv.getShinyQuantity() <= 0) continue;
                 FishSpec spec = FishCatalog.findByCode(inv.getFishCode()).orElse(null);
                 if (spec == null) continue;
                 boolean isItem = FishCatalog.isItem(spec.code());

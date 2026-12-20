@@ -107,35 +107,22 @@ interface PickerEntry extends UnlockedCatchOption {
 const activePickerOptions = computed<PickerEntry[]>(() => {
   if (!pickerTarget.value) return []
   const wantsItem = pickerTarget.value.slotType === 'ITEM'
-  const placedCreatureKeys = wantsItem
-    ? new Set<string>()
-    : new Set(
-        props.aquarium.slots
-          .filter(
-            (s) =>
-              s.slotType === 'CREATURE' &&
-              s.slotIndex !== pickerTarget.value!.slotIndex,
-          )
-          .map((s) => `${s.fishCode}:${s.shiny ? '1' : '0'}`),
-      )
   const list: PickerEntry[] = []
-  const placedItemCount = (code: string, shiny: boolean) =>
+  const placedCount = (code: string, shiny: boolean) =>
     props.aquarium.slots.filter(
-      (s) => s.slotType === 'ITEM' && s.slotIndex !== pickerTarget.value!.slotIndex &&
+      (s) => !(s.slotType === pickerTarget.value!.slotType && s.slotIndex === pickerTarget.value!.slotIndex) &&
         s.fishCode === code && Boolean(s.shiny) === shiny,
     ).length
   for (const c of props.catchOptions) {
     if (c.isItem !== wantsItem) continue
-    if (c.shinyDiscovered) {
+    if (c.shinyQuantity > 0) {
       const shinyKey = `${c.code}:1`
-      const hasShinyAvailable = !wantsItem || placedItemCount(c.code, true) < c.shinyQuantity
-      if (!placedCreatureKeys.has(shinyKey) && hasShinyAvailable) {
+      if (placedCount(c.code, true) < c.shinyQuantity) {
         list.push({ ...c, key: shinyKey, isShiny: true })
       }
     }
     const normalKey = `${c.code}:0`
-    const hasNormalAvailable = !wantsItem || placedItemCount(c.code, false) < c.quantity
-    if (!placedCreatureKeys.has(normalKey) && hasNormalAvailable) {
+    if (placedCount(c.code, false) < c.quantity) {
       list.push({ ...c, key: normalKey, isShiny: false })
     }
   }

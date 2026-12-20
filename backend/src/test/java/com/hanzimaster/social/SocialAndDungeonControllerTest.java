@@ -156,7 +156,7 @@ class SocialAndDungeonControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.user.displayName").value("Tiểu Hồ Ly"));
 
-        // 3. Seed 1 large creature (220cm) and 1 item in inventory
+        // 3. Seed 1 large creature (220cm) and 4 items in inventory
         UserFishingInventory longFish = new UserFishingInventory();
         longFish.setUser(user);
         longFish.setFishCode("RIVER_CARP");
@@ -171,8 +171,8 @@ class SocialAndDungeonControllerTest {
         UserFishingInventory coralItem = new UserFishingInventory();
         coralItem.setUser(user);
         coralItem.setFishCode("EMPTY_SHELL");
-        coralItem.setQuantity(1);
-        coralItem.setTotalCaught(1);
+        coralItem.setQuantity(4);
+        coralItem.setTotalCaught(4);
         coralItem.setMinLengthCm(30);
         coralItem.setMaxLengthCm(30);
         coralItem.setFirstCaughtAt(Instant.now());
@@ -190,7 +190,7 @@ class SocialAndDungeonControllerTest {
                         ))))
                 .andExpect(status().isBadRequest());
 
-        // Place unlimited decorative items even in SMALL tank and move them freely via PATCH position
+        // Place owned decorative items in SMALL tank and move them via PATCH position
         mockMvc.perform(post("/api/v1/social/aquarium/place")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -216,6 +216,12 @@ class SocialAndDungeonControllerTest {
                             ))))
                     .andExpect(status().isOk());
         }
+        mockMvc.perform(post("/api/v1/social/aquarium/place")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "slotType", "ITEM", "slotIndex", 4, "fishCode", "EMPTY_SHELL"))))
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(patch("/api/v1/social/aquarium/items/position")
                         .header("Authorization", "Bearer " + token)
@@ -289,6 +295,29 @@ class SocialAndDungeonControllerTest {
                 .andExpect(jsonPath("$.data.aquarium.slots.length()").value(6))
                 .andExpect(jsonPath("$.data.aquarium.slots[?(@.slotType=='CREATURE' && @.slotIndex==1)].shiny").value(org.hamcrest.Matchers.hasItem(true)))
                 .andExpect(jsonPath("$.data.catchOptions[?(@.code=='RIVER_CARP')].shinyDiscovered").value(org.hamcrest.Matchers.hasItem(true)));
+
+        // Selling placed items removes only the excess slots; normal and shiny are separate.
+        mockMvc.perform(post("/api/v1/games/fishing/sell")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("fishCode", "EMPTY_SHELL", "quantity", 2))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/games/fishing/sell")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("fishCode", "RIVER_CARP", "quantity", 1))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/social/profile").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.aquarium.slots.length()").value(3))
+                .andExpect(jsonPath("$.data.aquarium.slots[?(@.fishCode=='RIVER_CARP')].shiny")
+                        .value(org.hamcrest.Matchers.contains(true)));
+        mockMvc.perform(post("/api/v1/social/aquarium/place")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "slotType", "CREATURE", "slotIndex", 0, "fishCode", "RIVER_CARP"))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

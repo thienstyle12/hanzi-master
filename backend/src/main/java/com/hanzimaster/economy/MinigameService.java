@@ -13,6 +13,7 @@ import com.hanzimaster.exercise.Exercise;
 import com.hanzimaster.exercise.ExerciseRepository;
 import com.hanzimaster.exercise.ExerciseType;
 import com.hanzimaster.srs.StudyProgressService;
+import com.hanzimaster.social.AquariumInventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,7 @@ public class MinigameService {
     private final EconomyService economyService;
     private final UserRepository userRepository;
     private final UserFishingInventoryRepository fishingInventoryRepository;
+    private final AquariumInventoryService aquariumInventoryService;
     private final VocabularyRepository vocabularyRepository;
     private final HanziCharacterRepository hanziCharacterRepository;
     private final ExerciseRepository exerciseRepository;
@@ -359,6 +361,8 @@ public class MinigameService {
         FishSpec caught = FishCatalog.rollRandomFish(active.hskZone(), wantsPremium, luckBuffActive);
         boolean isShiny = FishCatalog.rollShiny();
         int caughtLengthCm = FishCatalog.rollLengthCm(caught);
+        // Clear old placements before a newly caught copy can make them appear again.
+        aquariumInventoryService.removeUnownedSlots(user.getId());
         UserFishingInventory inv = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), caught.code())
                 .orElseGet(() -> {
                     UserFishingInventory created = new UserFishingInventory();
@@ -477,6 +481,7 @@ public class MinigameService {
             totalSold = qtyToSell;
         }
 
+        aquariumInventoryService.removeUnownedSlots(user.getId());
         FishingStateDto state = getFishingState(email);
         return new SellFishResponse(totalSold, totalEarned, state.coins(), state.inventory());
     }
