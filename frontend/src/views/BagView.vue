@@ -4,8 +4,9 @@ import { RouterLink } from 'vue-router'
 import { Coins, Compass, Fish, FlaskConical, KeyRound, Package, Sparkles, X } from 'lucide-vue-next'
 import AquariumTank from '../components/AquariumTank.vue'
 import FishArtwork from '../components/FishArtwork.vue'
+import FishSalePicker from '../components/FishSalePicker.vue'
 import SkinRouletteModal from '../components/SkinRouletteModal.vue'
-import { minigameApi, type FishItem, type FishRarity, type FishingState } from '../api/economy'
+import { minigameApi, type FishItem, type FishRarity, type FishingState, type SellFishResult } from '../api/economy'
 import { getFishArtSpec } from '../data/fishArtworkCatalog'
 import { socialApi, type SkinSpinResponse, type SocialProfileResponse } from '../api/social'
 import { useAuthStore } from '../stores/auth'
@@ -38,6 +39,7 @@ const busy = ref(false)
 const activeTab = ref<BagCategoryTab>('all')
 const selectedItemKey = ref<string | null>(null)
 const showRoulette = ref(false)
+const saleTarget = ref<{ code: string; name: string; shiny: boolean; price: number } | null>(null)
 
 const profile = ref<SocialProfileResponse | null>(null)
 const fishingState = ref<FishingState | null>(null)
@@ -384,6 +386,12 @@ async function handleSellFish(item: FishItem, qty: number, isShiny = false) {
   } finally {
     busy.value = false
   }
+}
+
+async function handleSelectedSale(result: SellFishResult) {
+  await loadBagData()
+  if (!allItems.value.some(it => it.key === selectedItemKey.value)) selectedItemKey.value = null
+  showToast(`Đã bán con đã chọn (+${result.coinsEarned} Xu)!`, 'success')
 }
 
 async function handleSellAllFish() {
@@ -810,10 +818,10 @@ const sidebarTabs = computed(() => [
                 <button
                   type="button"
                   :disabled="busy"
-                  @click="handleSellFish(selectedItem.fishItem, 1, Boolean(selectedItem.isShiny))"
+                  @click="saleTarget = { code: selectedItem.fishItem.code, name: selectedItem.name, shiny: Boolean(selectedItem.isShiny), price: selectedItem.unitPrice ?? 0 }"
                   class="rounded-xl bg-[#B48A3B] px-3.5 py-2 text-xs font-black text-[#FFF9EC] hover:brightness-110 transition cursor-pointer disabled:opacity-50"
                 >
-                  Bán 1 (+{{ selectedItem.unitPrice }} Xu)
+                  Chọn con để bán
                 </button>
                 <button
                   v-if="selectedItem.qty > 1"
@@ -830,6 +838,9 @@ const sidebarTabs = computed(() => [
         </div>
       </div>
     </Transition>
+
+    <FishSalePicker v-if="saleTarget" :open="true" :code="saleTarget.code" :name="saleTarget.name"
+      :shiny="saleTarget.shiny" :price="saleTarget.price" @close="saleTarget = null" @sold="handleSelectedSale" />
 
     <SkinRouletteModal
       v-if="profile"

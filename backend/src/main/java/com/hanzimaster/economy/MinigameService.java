@@ -48,6 +48,8 @@ public class MinigameService {
     private final EconomyService economyService;
     private final UserRepository userRepository;
     private final UserFishingInventoryRepository fishingInventoryRepository;
+    private final UserFishingCatchRepository fishingCatchRepository;
+    private final FishingCatchInventory fishingCatchInventory;
     private final AquariumInventoryService aquariumInventoryService;
     private final VocabularyRepository vocabularyRepository;
     private final HanziCharacterRepository hanziCharacterRepository;
@@ -309,7 +311,7 @@ public class MinigameService {
             user.setUpdatedAt(Instant.now());
             userRepository.save(user);
         }
-        return new FishingCatchResponse(false, user.getFishingBait(), user.getPremiumBait(), user.getCoins(), null, false, null, false);
+        return new FishingCatchResponse(false, user.getFishingBait(), user.getPremiumBait(), user.getCoins(), null, false, null, false, null);
     }
 
     @Transactional
@@ -333,7 +335,7 @@ public class MinigameService {
                 user.setUpdatedAt(Instant.now());
                 userRepository.save(user);
             }
-            return new FishingCatchResponse(false, user.getFishingBait(), user.getPremiumBait(), user.getCoins(), null, false, null, false);
+            return new FishingCatchResponse(false, user.getFishingBait(), user.getPremiumBait(), user.getCoins(), null, false, null, false, null);
         }
 
         int maxAllowedSeconds = active.timeLimitSeconds() + 12;
@@ -378,6 +380,8 @@ public class MinigameService {
                     return created;
                 });
 
+        if (inv.getId() != null) fishingCatchInventory.ensureCatches(inv);
+
         boolean isNewDiscovery = inv.getTotalCaught() == 0;
         inv.setTotalCaught(inv.getTotalCaught() + 1);
         if (isShiny) {
@@ -390,6 +394,12 @@ public class MinigameService {
         inv.setMaxLengthCm(Math.max(inv.getMaxLengthCm(), caughtLengthCm));
         inv.setLastCaughtAt(now);
         fishingInventoryRepository.save(inv);
+        UserFishingCatch catchRecord = new UserFishingCatch();
+        catchRecord.setInventory(inv);
+        catchRecord.setLengthCm(caughtLengthCm);
+        catchRecord.setShiny(isShiny);
+        catchRecord.setCaughtAt(now);
+        fishingCatchRepository.save(catchRecord);
 
         economyService.incrementQuestProgress(user, EconomyService.QUEST_FISHING_CATCH_3, 1);
 
@@ -425,8 +435,19 @@ public class MinigameService {
                 fishDto,
                 isNewDiscovery,
                 caughtLengthCm,
-                isShiny
+                isShiny,
+                catchRecord.getId()
         );
+    }
+
+    @Transactional
+    public List<FishingCatchItemDto> getFishingCatches(String email, String fishCode) {
+        User user = economyService.findUser(email);
+        UserFishingInventory inventory = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), fishCode)
+                .orElseThrow(() -> new IllegalArgumentException("Bạn không có sinh vật hoặc vật phẩm này trong giỏ."));
+        return fishingCatchInventory.ensureCatches(inventory).stream()
+                .map(c -> new FishingCatchItemDto(c.getId(), c.getLengthCm(), c.isShiny(), c.getCaughtAt()))
+                .toList();
     }
 
     @Transactional
@@ -442,11 +463,15 @@ public class MinigameService {
                 if (row.getQuantity() <= 0 && row.getShinyQuantity() <= 0) continue;
                 FishSpec spec = FishCatalog.findByCode(row.getFishCode()).orElse(null);
                 if (spec == null) continue;
+                List<UserFishingCatch> catches = fishingCatchInventory.ensureCatches(row);
+                removeCatches(catches);
                 totalSold += row.getQuantity() + row.getShinyQuantity();
                 totalEarned += row.getQuantity() * spec.sellPrice()
                         + row.getShinyQuantity() * FishCatalog.shinySellPrice(spec);
                 row.setQuantity(0);
                 row.setShinyQuantity(0);
+                row.setMinLengthCm(0);
+                row.setMaxLengthCm(0);
                 fishingInventoryRepository.save(row);
             }
             if (totalSold == 0) {
@@ -465,9 +490,24 @@ public class MinigameService {
             boolean sellShiny = Boolean.TRUE.equals(request.shiny());
             int available = sellShiny ? row.getShinyQuantity() : row.getQuantity();
             int qtyToSell = request.quantity() != null ? request.quantity() : 1;
+            List<UserFishingCatch> catches = fishingCatchInventory.ensureCatches(row);
+            List<UserFishingCatch> matching = catches.stream().filter(c -> c.isShiny() == sellShiny).toList();
+            List<UserFishingCatch> selected;
+            if (request.catchId() != null) {
+                if (qtyToSell != 1) throw new IllegalArgumentException("Mỗi lần chọn chỉ bán một con.");
+                selected = matching.stream().filter(c -> c.getId().equals(request.catchId())).toList();
+                if (selected.isEmpty()) throw new IllegalArgumentException("Con đã chọn không còn trong giỏ.");
+            } else {
+                if (qtyToSell < available && available > 1) {
+                    throw new IllegalArgumentException("Hãy chọn từng con muốn bán trong giỏ.");
+                }
+                selected = matching.stream().limit(Math.max(0, qtyToSell)).toList();
+            }
             if (qtyToSell < 1 || qtyToSell > available) {
                 throw new IllegalArgumentException("Số lượng bán không hợp lệ (đang có " + available + ").");
             }
+            removeCatches(selected);
+            fishingCatchInventory.updateLengthRange(row, catches.stream().filter(c -> !selected.contains(c)).toList());
             if (sellShiny) {
                 row.setShinyQuantity(row.getShinyQuantity() - qtyToSell);
                 totalEarned = qtyToSell * FishCatalog.shinySellPrice(spec);
@@ -484,6 +524,11 @@ public class MinigameService {
         aquariumInventoryService.removeUnownedSlots(user.getId());
         FishingStateDto state = getFishingState(email);
         return new SellFishResponse(totalSold, totalEarned, state.coins(), state.inventory());
+    }
+
+    private void removeCatches(List<UserFishingCatch> catches) {
+        aquariumInventoryService.removeSoldCatches(catches.stream().map(UserFishingCatch::getId).toList());
+        fishingCatchRepository.deleteAll(catches);
     }
 
     @Transactional

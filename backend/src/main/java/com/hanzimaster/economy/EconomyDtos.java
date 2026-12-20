@@ -211,15 +211,20 @@ public final class EconomyDtos {
             FishInventoryItemDto fish,
             boolean newDiscovery,
             Integer caughtLengthCm,
-            boolean shiny
+            boolean shiny,
+            Long catchId
     ) {
+    }
+
+    public record FishingCatchItemDto(Long id, Integer lengthCm, boolean shiny, Instant caughtAt) {
     }
 
     public record SellFishRequest(
             String fishCode,
             Integer quantity,
             Boolean sellAll,
-            Boolean shiny
+            Boolean shiny,
+            Long catchId
     ) {
     }
 

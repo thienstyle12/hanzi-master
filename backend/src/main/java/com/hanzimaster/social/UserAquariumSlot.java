@@ -38,6 +38,9 @@ public class UserAquariumSlot {
     @Column(name = "is_shiny", nullable = false)
     private boolean shiny = false;
 
+    @Column(name = "fishing_catch_id")
+    private Long fishingCatchId;
+
     @Column(name = "pos_x")
     private Double posX;
 

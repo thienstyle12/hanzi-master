@@ -188,6 +188,14 @@ export interface FishingCatchResult {
   newDiscovery: boolean
   caughtLengthCm?: number | null
   shiny?: boolean
+  catchId?: number | null
+}
+
+export interface FishingCatchItem {
+  id: number
+  lengthCm: number | null
+  shiny: boolean
+  caughtAt: string | null
 }
 
 export interface SellFishResult {
@@ -243,7 +251,9 @@ export const minigameApi = {
     apiFetch<FishingCatchResult>(`/api/v1/games/fishing/miss?usePremiumBait=${usePremiumBait ? 'true' : 'false'}`, {
       method: 'POST',
     }),
-  sellFish: (payload: { fishCode?: string; quantity?: number; sellAll?: boolean; shiny?: boolean }) =>
+  getFishingCatches: (code: string) =>
+    apiFetch<FishingCatchItem[]>(`/api/v1/games/fishing/catches/${encodeURIComponent(code)}`),
+  sellFish: (payload: { fishCode?: string; quantity?: number; sellAll?: boolean; shiny?: boolean; catchId?: number }) =>
     apiFetch<SellFishResult>('/api/v1/games/fishing/sell', {
       method: 'POST',
       body: JSON.stringify(payload),

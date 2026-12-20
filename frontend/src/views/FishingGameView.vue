@@ -10,11 +10,13 @@ import {
   type FishingCatchResult,
   type FishingChallenge,
   type FishingState,
+  type SellFishResult,
 } from '../api/economy'
 import { useEconomyStore } from '../stores/economy'
 import { useMusicStore } from '../stores/music'
 import { usePlacementStore } from '../stores/placement'
 import FishArtwork from '../components/FishArtwork.vue'
+import FishSalePicker from '../components/FishSalePicker.vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
 import { getSpriteDefaultFacing } from '../data/fishSpriteCatalog'
 
@@ -234,6 +236,7 @@ const challengeTotalTime = ref(15)
 const selectedOption = ref<string | null>(null)
 const selectedTokenIndices = ref<number[]>([])
 const catchResult = ref<FishingCatchResult | null>(null)
+const saleTarget = ref<{ code: string; name: string; shiny: boolean; price: number } | null>(null)
 const blindChars = ref<string[]>([])
 const blindCharIndex = ref(0)
 
@@ -929,12 +932,27 @@ async function handleSellAllFish() {
   }
 }
 
+async function handleSelectedSale(result: SellFishResult) {
+  showToast(`Đã bán con đã chọn (+${result.coinsEarned} Xu)!`, 'success')
+  await loadFishingState()
+}
+
 async function sellCaughtImmediately() {
   const fish = catchResult.value?.fish
-  if (!fish) return
-  await handleSellFish(fish, 1, Boolean(catchResult.value?.shiny))
-  catchResult.value = null
-  phase.value = 'IDLE'
+  const catchId = catchResult.value?.catchId
+  if (!fish || !catchId || busyAction.value) return
+  busyAction.value = true
+  try {
+    const result = await minigameApi.sellFish({ fishCode: fish.code, shiny: Boolean(catchResult.value?.shiny), catchId, quantity: 1 })
+    showToast(`Đã bán ${fish.nameVi} (+${result.coinsEarned} Xu)!`, 'success')
+    await loadFishingState()
+    catchResult.value = null
+    phase.value = 'IDLE'
+  } catch (err: unknown) {
+    showToast(err instanceof Error ? err.message : 'Không thể bán cá.', 'warn')
+  } finally {
+    busyAction.value = false
+  }
 }
 </script>
 
@@ -1970,9 +1988,9 @@ async function sellCaughtImmediately() {
                 type="button"
                 class="flex-1 inline-flex items-center justify-center rounded-xl border border-[#D4CFC4] dark:border-white/15 bg-[#EAE7DF] hover:bg-[#DFDBD1] dark:bg-[#3F474E] dark:hover:bg-[#4B545C] text-[#2F3633] dark:text-white px-3 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-45"
                 :disabled="busyAction"
-                @click="handleSellFish(entry.item, 1, entry.isShiny)"
+                @click="saleTarget = { code: entry.item.code, name: entry.item.nameVi, shiny: entry.isShiny, price: entry.unitPrice }"
               >
-                Bán 1 (+{{ entry.unitPrice }} Xu)
+                Chọn con để bán
               </button>
               <button
                 v-if="entry.qty > 1"
@@ -2262,6 +2280,8 @@ async function sellCaughtImmediately() {
       </div>
     </section>
   </div>
+  <FishSalePicker v-if="saleTarget" :open="true" :code="saleTarget.code" :name="saleTarget.name"
+    :shiny="saleTarget.shiny" :price="saleTarget.price" @close="saleTarget = null" @sold="handleSelectedSale" />
 </template>
 
 <style scoped>

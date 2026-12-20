@@ -412,12 +412,20 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(jsonPath("$.data.caught").value(true))
                 .andExpect(jsonPath("$.data.baitRemaining").value(2))
                 .andExpect(jsonPath("$.data.newDiscovery").value(true))
+                .andExpect(jsonPath("$.data.catchId").isNumber())
+                .andExpect(jsonPath("$.data.caughtLengthCm").isNumber())
                 .andExpect(jsonPath("$.data.fish.zoneCode").value("HSK1"))
                 .andExpect(jsonPath("$.data.fish.sellPrice", greaterThan(0)))
                 .andReturn();
 
         JsonNode caughtFish = objectMapper.readTree(catchRes.getResponse().getContentAsString())
                 .path("data").path("fish");
+        JsonNode caught = objectMapper.readTree(catchRes.getResponse().getContentAsString()).path("data");
+        mockMvc.perform(get("/api/v1/games/fishing/catches/" + caughtFish.path("code").asText())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(caught.path("catchId").asLong()))
+                .andExpect(jsonPath("$.data[0].lengthCm").value(caught.path("caughtLengthCm").asInt()));
         int expectedSellPrice = caughtFish.path("sellPrice").asInt();
 
         // Catch in HSK2 zone (2 -> 1) and HSK3 zone (1 -> 0) and verify zone-specific fish

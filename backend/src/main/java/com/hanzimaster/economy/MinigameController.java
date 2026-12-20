@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/games")
 @RequiredArgsConstructor
@@ -17,6 +19,12 @@ public class MinigameController {
     @GetMapping("/fishing/state")
     public ApiResponse<FishingStateDto> getFishingState(Authentication authentication) {
         return ApiResponse.ok(minigameService.getFishingState(authentication.getName()));
+    }
+
+    @GetMapping("/fishing/catches/{fishCode}")
+    public ApiResponse<List<FishingCatchItemDto>> getFishingCatches(
+            Authentication authentication, @PathVariable String fishCode) {
+        return ApiResponse.ok(minigameService.getFishingCatches(authentication.getName(), fishCode));
     }
 
     @PostMapping("/fishing/buy-bait")

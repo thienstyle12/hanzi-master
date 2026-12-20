@@ -8,6 +8,8 @@ import com.hanzimaster.curriculum.*;
 import com.hanzimaster.economy.FishCatalog;
 import com.hanzimaster.economy.UserFishingInventory;
 import com.hanzimaster.economy.UserFishingInventoryRepository;
+import com.hanzimaster.economy.UserFishingCatch;
+import com.hanzimaster.economy.UserFishingCatchRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,9 @@ class SocialAndDungeonControllerTest {
 
     @Autowired
     private UserFishingInventoryRepository fishingInventoryRepository;
+
+    @Autowired
+    private UserFishingCatchRepository fishingCatchRepository;
 
     @Autowired
     private CourseRepository courseRepository;
@@ -297,11 +302,17 @@ class SocialAndDungeonControllerTest {
                 .andExpect(jsonPath("$.data.catchOptions[?(@.code=='RIVER_CARP')].shinyDiscovered").value(org.hamcrest.Matchers.hasItem(true)));
 
         // Selling placed items removes only the excess slots; normal and shiny are separate.
-        mockMvc.perform(post("/api/v1/games/fishing/sell")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("fishCode", "EMPTY_SHELL", "quantity", 2))))
-                .andExpect(status().isOk());
+        MvcResult shellCatches = mockMvc.perform(get("/api/v1/games/fishing/catches/EMPTY_SHELL")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn();
+        var shellList = objectMapper.readTree(shellCatches.getResponse().getContentAsString()).path("data");
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/api/v1/games/fishing/sell")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of("fishCode", "EMPTY_SHELL", "catchId", shellList.get(i).path("id").asLong()))))
+                    .andExpect(status().isOk());
+        }
         mockMvc.perform(post("/api/v1/games/fishing/sell")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -318,6 +329,56 @@ class SocialAndDungeonControllerTest {
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "slotType", "CREATURE", "slotIndex", 0, "fishCode", "RIVER_CARP"))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void sellingSelectedCatchKeepsOtherSizesAndRemovesItsAquariumSlot() throws Exception {
+        String token = registerUser("fish_sizes@example.com", "Fish Sizes");
+        User user = userRepository.findByEmailIgnoreCase("fish_sizes@example.com").orElseThrow();
+        UserFishingInventory inventory = new UserFishingInventory();
+        inventory.setUser(user);
+        inventory.setFishCode("RIVER_CARP");
+        inventory.setQuantity(2);
+        inventory.setShinyQuantity(1);
+        inventory.setTotalCaught(3);
+        inventory.setShinyTotalCaught(1);
+        inventory.setMinLengthCm(55);
+        inventory.setMaxLengthCm(90);
+        fishingInventoryRepository.save(inventory);
+        UserFishingCatch small = new UserFishingCatch();
+        small.setInventory(inventory);
+        small.setLengthCm(55);
+        fishingCatchRepository.save(small);
+        UserFishingCatch large = new UserFishingCatch();
+        large.setInventory(inventory);
+        large.setLengthCm(90);
+        fishingCatchRepository.save(large);
+        UserFishingCatch shiny = new UserFishingCatch();
+        shiny.setInventory(inventory);
+        shiny.setLengthCm(75);
+        shiny.setShiny(true);
+        fishingCatchRepository.save(shiny);
+
+        mockMvc.perform(post("/api/v1/social/aquarium/place").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("slotType", "CREATURE", "slotIndex", 0, "fishCode", "RIVER_CARP"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.aquarium.slots[0].lengthCm").value(90));
+        mockMvc.perform(post("/api/v1/games/fishing/sell").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("fishCode", "RIVER_CARP", "catchId", small.getId()))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/social/profile").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.aquarium.slots[0].lengthCm").value(90));
+        mockMvc.perform(post("/api/v1/games/fishing/sell").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("fishCode", "RIVER_CARP", "catchId", large.getId()))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/social/profile").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.aquarium.slots.length()").value(0));
+        mockMvc.perform(get("/api/v1/games/fishing/catches/RIVER_CARP").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].lengthCm").value(75)).andExpect(jsonPath("$.data[0].shiny").value(true));
     }
 
     @Test

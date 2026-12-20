@@ -44,4 +44,11 @@ public class AquariumInventoryService {
         var retained = new HashSet<>(owned);
         slotRepository.deleteAll(slots.stream().filter(slot -> !retained.contains(slot)).toList());
     }
+
+    public void removeSoldCatches(List<Long> catchIds) {
+        if (!catchIds.isEmpty()) {
+            slotRepository.deleteAll(slotRepository.findByFishingCatchIdIn(catchIds));
+            slotRepository.flush();
+        }
+    }
 }

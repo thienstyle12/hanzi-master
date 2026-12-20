@@ -8,6 +8,8 @@ import com.hanzimaster.economy.FishCatalog;
 import com.hanzimaster.economy.FishCatalog.FishSpec;
 import com.hanzimaster.economy.UserFishingInventory;
 import com.hanzimaster.economy.UserFishingInventoryRepository;
+import com.hanzimaster.economy.FishingCatchInventory;
+import com.hanzimaster.economy.UserFishingCatch;
 import com.hanzimaster.social.SkinCatalog.SkinRarity;
 import com.hanzimaster.social.SkinCatalog.SkinSpec;
 import com.hanzimaster.social.SocialDtos.*;
@@ -51,6 +53,7 @@ public class ProfileAndSocialService {
     private final UserAquariumSlotRepository aquariumSlotRepository;
     private final UserFishingInventoryRepository fishingInventoryRepository;
     private final AquariumInventoryService aquariumInventoryService;
+    private final FishingCatchInventory fishingCatchInventory;
     private final FriendshipRepository friendshipRepository;
 
     @Transactional(readOnly = true)
@@ -250,7 +253,21 @@ public class ProfileAndSocialService {
                     + (wantShiny ? " ✨ Shiny" : "") + "; không thể đặt thêm vào bể.");
         }
 
-        int chosenLengthCm = resolveFittingLengthCm(fishSpec, inv, tierSpec.maxLengthCm(), isItem);
+        Set<Long> occupiedCatches = new HashSet<>();
+        for (UserAquariumSlot s : allSlots) {
+            if (!(slotType.equals(s.getSlotType()) && s.getSlotIndex() == targetIndex) && s.getFishingCatchId() != null) {
+                occupiedCatches.add(s.getFishingCatchId());
+            }
+        }
+        UserFishingCatch chosenCatch = fishingCatchInventory.ensureCatches(inv).stream()
+                .filter(c -> c.isShiny() == wantShiny && !occupiedCatches.contains(c.getId()))
+                .filter(c -> isItem || c.getLengthCm() == null || c.getLengthCm() <= tierSpec.maxLengthCm())
+                .sorted(Comparator.comparing(UserFishingCatch::getLengthCm, Comparator.nullsLast(Comparator.reverseOrder())))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Không còn con phù hợp với kích thước bể hiện tại."));
+        int chosenLengthCm = chosenCatch.getLengthCm() != null
+                ? Math.min(chosenCatch.getLengthCm(), tierSpec.maxLengthCm())
+                : resolveFittingLengthCm(fishSpec, inv, tierSpec.maxLengthCm(), isItem);
 
         final int finalSlotIndex = resolvedIndex;
         UserAquariumSlot slot = existingSlot.orElseGet(() -> {
@@ -263,6 +280,7 @@ public class ProfileAndSocialService {
         slot.setFishCode(fishSpec.code());
         slot.setLengthCm(chosenLengthCm);
         slot.setShiny(wantShiny);
+        slot.setFishingCatchId(chosenCatch.getId());
         if ("ITEM".equals(slotType)) {
             double defaultX = clampPercent(18.0 + ((finalSlotIndex * 17) % 68), 8.0, 92.0);
             double chosenX = request.posX() != null
