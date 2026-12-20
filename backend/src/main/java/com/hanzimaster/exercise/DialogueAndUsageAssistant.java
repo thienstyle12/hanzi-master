@@ -118,6 +118,17 @@ public class DialogueAndUsageAssistant {
             );
         }
 
+        String pronunciationNote = knownPronunciationNote(sentence);
+        if (pronunciationNote != null) {
+            result = new SentenceUsageExplanationDto(
+                    result.fullSentenceZh(),
+                    result.structureVi(),
+                    result.contextVi(),
+                    pronunciationNote,
+                    result.vocabHighlights()
+            );
+        }
+
         if (exerciseId != null) {
             if (usageCache.size() > MAX_CACHE_ENTRIES) {
                 usageCache.clear();
@@ -207,6 +218,11 @@ public class DialogueAndUsageAssistant {
                 Pinyin: %s
                 Nghĩa tiếng Việt: %s
                 Ngữ pháp liên quan trong bài: [%s]
+
+                Quy tắc phát âm bắt buộc:
+                - Dùng Pinyin được cung cấp làm căn cứ cho thanh điệu từ điển; không tự gán thanh điệu khác cho một chữ.
+                - Chỉ giải thích biến điệu thanh 3 khi hai âm tiết thanh 3 đứng liền nhau. Pinyin chuẩn vẫn giữ cách viết từ điển; nếu cần, phân biệt riêng cách đọc thực tế.
+                - 忙 đọc là máng, thanh 2. Với câu 你忙吗, đọc theo Pinyin chuẩn là Nǐ máng ma; không nói 忙 là thanh 3 và không giải thích 你 đổi thành ní.
 
                 Hãy giải thích thật dễ hiểu, gần gũi bằng tiếng Việt, trả về DUY NHẤT 1 JSON object hợp lệ (không bọc markdown):
                 {
@@ -341,7 +357,7 @@ public class DialogueAndUsageAssistant {
 
         // Tone sandhi & practical notes
         if (sentence.contains("你好") || sentence.contains("很好") || sentence.contains("我也")) {
-            notes.add("Biến điệu thanh 3: hai âm tiết thanh 3 đứng liền nhau (như 你好 nǐ hǎo → ní hǎo) thì chữ đầu đọc thành thanh 2.");
+            notes.add("Biến điệu thanh 3: khi hai âm tiết thanh 3 đứng liền nhau (như 你好), âm đầu trong lời nói chuyển sang đường nét gần thanh 2 (ní hǎo); cách viết Pinyin chuẩn vẫn là nǐ hǎo.");
         }
         if (sentence.contains("不")) {
             notes.add("Lưu ý chữ 不 (bù): khi đứng trước âm tiết thanh 4 (như 不是, 不去, 不客气) sẽ đọc đổi sang thanh 2 (bú).");
@@ -849,6 +865,18 @@ public class DialogueAndUsageAssistant {
         if (sb.length() == 0) {
             sb.append(fallback);
         }
+    }
+
+    private static String knownPronunciationNote(String sentence) {
+        if (sentence == null) {
+            return null;
+        }
+
+        String normalized = sentence.replaceAll("[\\p{P}\\s]", "");
+        if ("你忙吗".equals(normalized)) {
+            return "你 đọc là nǐ (thanh 3), còn 忙 đọc là máng (thanh 2). Vì 忙 không phải thanh 3 nên không có biến điệu thanh 3 trong câu này; Pinyin chuẩn là Nǐ máng ma, không đổi thành Ní máng ma.";
+        }
+        return null;
     }
 
     private static String nonBlankOrDefault(String value, String fallback) {
