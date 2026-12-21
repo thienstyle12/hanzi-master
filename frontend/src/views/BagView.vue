@@ -435,7 +435,7 @@ const sidebarTabs = computed(() => [
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl pb-12">
+  <div class="no-snow-cap mx-auto max-w-4xl pb-12">
     <!-- Toast -->
     <Transition name="holyy-fade">
       <div
