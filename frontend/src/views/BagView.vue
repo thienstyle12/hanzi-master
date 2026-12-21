@@ -629,10 +629,6 @@ const sidebarTabs = computed(() => [
                     {{ item.qty }}
                   </span>
                   </button>
-                  <div v-if="item.kind === 'fish' && item.fishItem" class="mt-1.5 flex gap-1">
-                    <button type="button" class="flex-1 rounded-lg border border-[#BFA579] bg-[#E9DEC8] px-1.5 py-1.5 text-[10px] font-black text-[#4F3920] hover:bg-[#DFD2B8]" @click="selectedItemKey = item.key">Xem chi tiết</button>
-                    <button type="button" class="flex-1 rounded-lg bg-[#B48A3B] px-1.5 py-1.5 text-[10px] font-black text-white hover:brightness-110 disabled:opacity-50" :disabled="busy" @click="handleSellFish(item.fishItem, item.qty, Boolean(item.isShiny))">Bán ({{ item.qty * (item.unitPrice ?? 0) }} Xu)</button>
-                  </div>
                 </div>
               </div>
             </div>
@@ -811,32 +807,6 @@ const sidebarTabs = computed(() => [
                 </RouterLink>
               </template>
 
-              <template v-else-if="selectedItem.kind === 'fish' && selectedItem.fishItem">
-                <button
-                  type="button"
-                  @click="selectedItemKey = null; activeTab = 'aquarium'"
-                  class="rounded-xl border border-[#BFA579] bg-[#E9DEC8] px-3.5 py-2 text-xs font-black text-[#4F3920] hover:bg-[#DFD2B8] transition cursor-pointer"
-                >
-                  Đặt vào Bể cá
-                </button>
-                <button
-                  type="button"
-                  :disabled="busy"
-                  @click="saleTarget = { code: selectedItem.fishItem.code, name: selectedItem.name, shiny: Boolean(selectedItem.isShiny), price: selectedItem.unitPrice ?? 0 }"
-                  class="rounded-xl bg-[#B48A3B] px-3.5 py-2 text-xs font-black text-[#FFF9EC] hover:brightness-110 transition cursor-pointer disabled:opacity-50"
-                >
-                  Chọn con để bán
-                </button>
-                <button
-                  v-if="selectedItem.qty > 1"
-                  type="button"
-                  :disabled="busy"
-                  @click="handleSellFish(selectedItem.fishItem, selectedItem.qty, Boolean(selectedItem.isShiny))"
-                  class="rounded-xl bg-[#8A5A2B] px-3.5 py-2 text-xs font-black text-[#FFF9EC] hover:brightness-110 transition cursor-pointer disabled:opacity-50"
-                >
-                  Bán hết (+{{ selectedItem.qty * (selectedItem.unitPrice ?? 0) }} Xu)
-                </button>
-              </template>
             </div>
           </div>
         </div>
