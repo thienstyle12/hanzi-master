@@ -549,18 +549,17 @@ const sidebarTabs = computed(() => [
                 v-else
                 class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 sm:gap-3"
               >
-                <button
-                  v-for="item in visibleItems"
-                  :key="item.key"
-                  type="button"
-                  @click="selectedItemKey = item.key"
-                  :title="item.name"
-                  class="group relative aspect-square rounded-xl border-2 p-1.5 flex items-center justify-center shadow-inner transition-transform hover:scale-[1.04] active:scale-[0.98] cursor-pointer overflow-hidden"
-                  :class="[
-                    tileClasses(item.rarity, item.isShiny),
-                    selectedItemKey === item.key ? 'ring-2 ring-[#F7DC88] ring-offset-1 ring-offset-[#F5ECDB]' : '',
-                  ]"
-                >
+                <div v-for="item in visibleItems" :key="item.key" class="min-w-0">
+                  <button
+                    type="button"
+                    @click="selectedItemKey = item.key"
+                    :title="item.name"
+                    class="group relative aspect-square w-full rounded-xl border-2 p-1.5 flex items-center justify-center shadow-inner transition-transform hover:scale-[1.04] active:scale-[0.98] cursor-pointer overflow-hidden"
+                    :class="[
+                      tileClasses(item.rarity, item.isShiny),
+                      selectedItemKey === item.key ? 'ring-2 ring-[#F7DC88] ring-offset-1 ring-offset-[#F5ECDB]' : '',
+                    ]"
+                  >
                   <!-- Subtle inner diagonal gloss -->
                   <span class="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-black/20" />
 
@@ -629,7 +628,12 @@ const sidebarTabs = computed(() => [
                   >
                     {{ item.qty }}
                   </span>
-                </button>
+                  </button>
+                  <div v-if="item.kind === 'fish' && item.fishItem" class="mt-1.5 flex gap-1">
+                    <button type="button" class="flex-1 rounded-lg border border-[#BFA579] bg-[#E9DEC8] px-1.5 py-1.5 text-[10px] font-black text-[#4F3920] hover:bg-[#DFD2B8]" @click="selectedItemKey = item.key">Xem chi tiết</button>
+                    <button type="button" class="flex-1 rounded-lg bg-[#B48A3B] px-1.5 py-1.5 text-[10px] font-black text-white hover:brightness-110 disabled:opacity-50" :disabled="busy" @click="handleSellFish(item.fishItem, item.qty, Boolean(item.isShiny))">Bán ({{ item.qty * (item.unitPrice ?? 0) }} Xu)</button>
+                  </div>
+                </div>
               </div>
             </div>
 

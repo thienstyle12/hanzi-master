@@ -17,6 +17,7 @@ import { useMusicStore } from '../stores/music'
 import { usePlacementStore } from '../stores/placement'
 import FishArtwork from '../components/FishArtwork.vue'
 import FishSalePicker from '../components/FishSalePicker.vue'
+import FishDetailModal from '../components/FishDetailModal.vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
 import { getSpriteDefaultFacing } from '../data/fishSpriteCatalog'
 
@@ -217,6 +218,14 @@ const phase = ref<Phase>('IDLE')
 const activeTab = ref<BottomTab>('shop')
 const loadingState = ref(false)
 const busyAction = ref(false)
+const showQuickSell = ref(false)
+const isQuickSelling = ref(false)
+const quickSellError = ref('')
+const quickSellTiers = ref<string[]>([])
+const rarityNameVi: Record<string, string> = {
+  JUNK: 'Cùi bắp', TRASH: 'Cùi bắp', COMMON: 'Thường', RARE: 'Hiếm',
+  SUPER_RARE: 'Siêu hiếm', MYTHIC: 'Huyền thoại',
+}
 const statusText = ref('Sẵn sàng thả cần! Khi mặt hồ động, canh đúng nhịp để giật cá.')
 const toastMsg = ref<string | null>(null)
 const toastKind = ref<'info' | 'success' | 'warn'>('info')
@@ -333,6 +342,19 @@ const basketEntries = computed<BasketEntry[]>(() => {
 })
 
 const totalBasketCount = computed(() => basketEntries.value.reduce((acc, e) => acc + e.qty, 0))
+const rarityTotals = computed(() => {
+  const totals = new Map<FishRarity, { count: number; coins: number }>()
+  for (const entry of basketEntries.value) {
+    const total = totals.get(entry.item.rarity) ?? { count: 0, coins: 0 }
+    total.count += entry.qty
+    total.coins += entry.qty * entry.unitPrice
+    totals.set(entry.item.rarity, total)
+  }
+  return [...totals.entries()].map(([rarity, value]) => ({ rarity, ...value }))
+})
+const selectedQuickEntries = computed(() => basketEntries.value.filter(entry => quickSellTiers.value.includes(entry.item.rarity)))
+const quickSellCount = computed(() => selectedQuickEntries.value.reduce((count, entry) => count + entry.qty, 0))
+const quickSellCoins = computed(() => selectedQuickEntries.value.reduce((coins, entry) => coins + entry.qty * entry.unitPrice, 0))
 const totalBasketValue = computed(() =>
   basketEntries.value.reduce((acc, e) => acc + e.qty * e.unitPrice, 0),
 )
@@ -915,6 +937,30 @@ async function handleSellFish(item: FishItem, qty: number, isShiny = false) {
     showToast(err instanceof Error ? err.message : 'Không thể bán cá.', 'warn')
   } finally {
     busyAction.value = false
+  }
+}
+
+async function confirmQuickSell() {
+  if (isQuickSelling.value || selectedQuickEntries.value.length === 0) return
+  isQuickSelling.value = true
+  quickSellError.value = ''
+  let soldCount = 0
+  let coinsEarned = 0
+  try {
+    for (const entry of selectedQuickEntries.value) {
+      const result = await minigameApi.sellFish({ fishCode: entry.item.code, quantity: entry.qty, shiny: entry.isShiny })
+      soldCount += result.soldCount
+      coinsEarned += result.coinsEarned
+    }
+    await loadFishingState()
+    showToast(`Đã bán ${soldCount} món theo độ hiếm (+${coinsEarned} Xu)!`, 'success')
+    showQuickSell.value = false
+    quickSellTiers.value = []
+  } catch (err: unknown) {
+    quickSellError.value = err instanceof Error ? err.message : 'Không thể hoàn tất bán nhanh.'
+    if (soldCount > 0) await loadFishingState()
+  } finally {
+    isQuickSelling.value = false
   }
 }
 
@@ -1918,9 +1964,9 @@ async function sellCaughtImmediately() {
             type="button"
             class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-[#C4933E] hover:bg-[#B28332] px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition cursor-pointer disabled:opacity-45"
             :disabled="busyAction || totalBasketCount === 0"
-            @click="handleSellAllFish"
+            @click="showQuickSell = true"
           >
-            Bán tất cả (+{{ totalBasketValue }} Xu)
+            Bán nhanh
           </button>
         </div>
 
@@ -1986,20 +2032,19 @@ async function sellCaughtImmediately() {
             <div class="flex gap-2">
               <button
                 type="button"
-                class="flex-1 inline-flex items-center justify-center rounded-xl border border-[#D4CFC4] dark:border-white/15 bg-[#EAE7DF] hover:bg-[#DFDBD1] dark:bg-[#3F474E] dark:hover:bg-[#4B545C] text-[#2F3633] dark:text-white px-3 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-45"
+                class="flex-1 inline-flex items-center justify-center rounded-xl border border-[#D4CFC4] dark:border-white/15 bg-[#EAE7DF] dark:bg-[#3F474E] text-[#2F3633] dark:text-white px-3 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-45"
                 :disabled="busyAction"
                 @click="saleTarget = { code: entry.item.code, name: entry.item.nameVi, shiny: entry.isShiny, price: entry.unitPrice }"
               >
-                Chọn con để bán
+                Xem chi tiết
               </button>
               <button
-                v-if="entry.qty > 1"
                 type="button"
                 class="flex-1 inline-flex items-center justify-center rounded-xl bg-[#C4933E] hover:bg-[#B28332] text-white px-3 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-45"
                 :disabled="busyAction"
                 @click="handleSellFish(entry.item, entry.qty, entry.isShiny)"
               >
-                Bán hết (+{{ entry.qty * entry.unitPrice }} Xu)
+                Bán (+{{ entry.qty * entry.unitPrice }} Xu)
               </button>
             </div>
           </div>
@@ -2158,131 +2203,29 @@ async function sellCaughtImmediately() {
         </div>
       </div>
 
-      <!-- Codex Detail Modal when clicking any tile -->
-      <div
+      <FishDetailModal
         v-if="selectedCodexSpecies"
-        class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
-        @click.self="selectedCodexSpecies = null"
-      >
-        <div class="relative w-full max-w-sm rounded-3xl border-2 border-[#8CB1BD]/60 bg-gradient-to-b from-[#5A7F8A] to-[#43646E] dark:from-[#263C44] dark:to-[#1B2C33] p-6 text-center text-white shadow-2xl space-y-4">
-          <button
-            type="button"
-            class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
-            @click="selectedCodexSpecies = null"
-          >
-            <X class="w-4 h-4 text-white" />
-          </button>
-
-          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <span
-              class="px-3 py-1 rounded-full text-xs font-black shadow-xs"
-              :class="rarityTileStyle(selectedCodexSpecies.rarity, selectedCodexSpecies.discovered).pill"
-            >
-              {{ selectedCodexSpecies.rarityLabel }}
-            </span>
-            <span
-              v-if="selectedCodexSpecies.zoneNameVi"
-              class="px-2.5 py-1 rounded-full text-xs font-bold bg-black/25 border border-white/15"
-            >
-              {{ selectedCodexSpecies.zoneNameVi }}
-            </span>
-          </div>
-
-          <div
-            class="mx-auto w-40 h-40 rounded-3xl border-2 flex items-center justify-center"
-            :class="
-              codexPreviewShiny && selectedCodexSpecies.shinyDiscovered
-                ? 'bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 border-amber-300 shadow-[0_0_24px_rgba(56,189,248,0.45)]'
-                : rarityTileStyle(selectedCodexSpecies.rarity, selectedCodexSpecies.discovered).showcase
-            "
-          >
-            <FishArtwork
-              v-if="selectedCodexSpecies.discovered"
-              :code="selectedCodexSpecies.code"
-              :shiny="codexPreviewShiny && Boolean(selectedCodexSpecies.shinyDiscovered)"
-              :size="136"
-            />
-            <span
-              v-else
-              class="text-6xl font-black drop-shadow select-none"
-              :class="rarityTileStyle(selectedCodexSpecies.rarity, false).qText"
-            >
-              ?
-            </span>
-          </div>
-
-          <!-- Toggle Normal vs Shiny inside Codex Modal -->
-          <div
-            v-if="selectedCodexSpecies.discovered"
-            class="inline-flex items-center gap-1 rounded-xl bg-black/25 p-1 border border-white/15"
-          >
-            <button
-              type="button"
-              @click="codexPreviewShiny = false"
-              class="px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer"
-              :class="!codexPreviewShiny ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
-            >
-              Bản thường
-            </button>
-            <button
-              type="button"
-              :disabled="!selectedCodexSpecies.shinyDiscovered"
-              @click="codexPreviewShiny = true"
-              class="px-3 py-1 rounded-lg text-xs font-extrabold transition"
-              :class="
-                !selectedCodexSpecies.shinyDiscovered
-                  ? 'text-white/40 cursor-not-allowed'
-                  : codexPreviewShiny
-                    ? 'bg-gradient-to-r from-fuchsia-500 to-amber-500 text-white shadow-xs cursor-pointer'
-                    : 'text-amber-200 hover:bg-white/10 cursor-pointer'
-              "
-            >
-              {{ selectedCodexSpecies.shinyDiscovered ? '✨ Bản Shiny' : '🔒 Shiny (1%)' }}
-            </button>
-          </div>
-
-          <h3 class="text-xl font-black">
-            {{
-              selectedCodexSpecies.discovered
-                ? `${codexPreviewShiny && selectedCodexSpecies.shinyDiscovered ? '✨ Shiny ' : ''}${selectedCodexSpecies.nameVi}`
-                : 'Chưa khám phá'
-            }}
-          </h3>
-          <p class="text-sm text-white/85 leading-relaxed">
-            {{
-              selectedCodexSpecies.discovered
-                ? codexPreviewShiny && selectedCodexSpecies.shinyDiscovered
-                  ? `${selectedCodexSpecies.loreVi} (Chủ đề: ${getShinyArtSpec(selectedCodexSpecies.code).shinyLabelVi})`
-                  : selectedCodexSpecies.loreVi
-                : `Hãy thả cần tại ${selectedCodexSpecies.zoneNameVi || 'hồ Holyy'} để mở khóa loài này vào bộ sưu tập!`
-            }}
-          </p>
-
-          <div class="rounded-2xl bg-black/20 border border-white/15 py-2.5 px-4 flex flex-wrap items-center justify-around gap-2 text-xs font-bold">
-            <span>
-              🪙 Giá:
-              <strong class="text-[#FDE047]">
-                {{ codexPreviewShiny && selectedCodexSpecies.shinyDiscovered ? (selectedCodexSpecies.shinySellPrice || selectedCodexSpecies.sellPrice * 3) : selectedCodexSpecies.sellPrice }} Xu
-              </strong>
-            </span>
-            <span>
-              🎣 Đã câu:
-              <strong>
-                {{ selectedCodexSpecies.totalCaught }} lần
-                <template v-if="selectedCodexSpecies.shinyTotalCaught"> ({{ selectedCodexSpecies.shinyTotalCaught }} ✨)</template>
-              </strong>
-            </span>
-            <span v-if="selectedCodexSpecies.discovered && (selectedCodexSpecies.maxLengthCm ?? 0) > 0">
-              📏 Dài: <strong>{{ ((selectedCodexSpecies.minLengthCm || 0) / 100).toFixed(2) }}m – {{ ((selectedCodexSpecies.maxLengthCm || 0) / 100).toFixed(2) }}m</strong>
-            </span>
-          </div>
-        </div>
-      </div>
+        :fish="selectedCodexSpecies"
+        :shiny-preview="codexPreviewShiny"
+        @close="selectedCodexSpecies = null"
+        @update:shiny-preview="codexPreviewShiny = $event"
+      />
     </section>
   </div>
   <FishSalePicker v-if="saleTarget" :open="true" :code="saleTarget.code" :name="saleTarget.name"
     :shiny="saleTarget.shiny" :price="saleTarget.price" @close="saleTarget = null" @sold="handleSelectedSale" />
-</template>
+  <div v-if="showQuickSell" class="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4" @click.self="showQuickSell = false">
+    <section class="no-snow-cap w-full max-w-md rounded-3xl border-2 border-[#D6C3A1] bg-[#F5ECDB] p-5 text-[#3B3025] shadow-2xl dark:border-[#8A6D4A]/70 dark:bg-gradient-to-b dark:from-[#3B332B] dark:to-[#29231E] dark:text-[#F6EBD8]">
+      <h2 class="mb-4 text-lg font-black">Bán nhanh theo độ hiếm</h2>
+      <label v-for="tier in rarityTotals" :key="tier.rarity" class="mb-2 flex cursor-pointer items-center gap-3 rounded-xl border border-[#D6C3A1] bg-[#FBF7EF] p-3 text-sm dark:border-[#80694D]/50 dark:bg-black/20">
+        <input v-model="quickSellTiers" type="checkbox" :value="tier.rarity" class="accent-[#B7791F] dark:accent-amber-500" />
+        <span class="flex-1 font-bold" :class="rarityStyle(tier.rarity).text">{{ rarityNameVi[tier.rarity] ?? tier.rarity }}</span><span class="font-bold text-[#8A5A12] dark:text-amber-200">{{ tier.coins }} Xu</span>
+      </label>
+      <p class="my-4 rounded-xl bg-[#E8D8B9] p-3 text-sm font-bold text-[#5A3B0A] dark:bg-black/25 dark:text-amber-100">Tổng Xu: {{ quickSellCoins }} Xu</p>
+      <p v-if="quickSellError" class="mb-3 text-sm text-red-600 dark:text-red-300">{{ quickSellError }}</p>
+      <div class="flex justify-end gap-2"><button class="rounded-xl border border-[#BFA579] bg-[#E9DEC8] px-4 py-2 text-sm font-bold text-[#4F3920] hover:bg-[#DFD2B8] disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-stone-200 dark:hover:bg-white/15" :disabled="isQuickSelling" @click="showQuickSell = false">Hủy</button><button class="rounded-xl bg-gradient-to-r from-[#C78C32] to-[#A96821] px-4 py-2 text-sm font-black text-white shadow-md hover:brightness-110 disabled:opacity-50" :disabled="isQuickSelling || !quickSellTiers.length" @click="confirmQuickSell">{{ isQuickSelling ? 'Đang bán...' : 'Xác nhận bán' }}</button></div>
+    </section>
+  </div></template>
 
 <style scoped>
 @keyframes holyyBob {
