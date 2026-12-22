@@ -367,7 +367,7 @@ watch(activeTab, stopSpeech)
             <button
               type="button"
               @click="selectedHanzi = ch"
-              class="holyy-btn holyy-btn-soft mt-4 w-full py-2 text-xs"
+              class="holyy-btn holyy-btn-soft lesson-hanzi-cta mt-4 w-full py-2 text-xs"
             >
               Xem nét &amp; Tập viết
             </button>
