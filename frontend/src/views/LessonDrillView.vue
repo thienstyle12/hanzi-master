@@ -98,7 +98,7 @@ onBeforeUnmount(stopSpeech)
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-5">
+  <div class="no-snow-cap mx-auto max-w-2xl space-y-5">
     <div class="flex items-center justify-between">
       <RouterLink
         :to="`/lessons/${lessonId}`"

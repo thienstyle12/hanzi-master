@@ -228,7 +228,7 @@ async function handleLogout() {
 <template>
   <div class="xmas-shell min-h-screen flex flex-col text-stone-900">
     <!-- Gentle diagonal snowfall overlay -->
-    <SnowfallOverlay v-if="snowEnabled" />
+    <SnowfallOverlay v-if="snowEnabled && !route.path.startsWith('/lessons/')" />
 
     <header class="xmas-header no-snow-cap sticky top-0 z-30 border-b border-[#D8CBB8]/80 bg-stone-50/92 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">

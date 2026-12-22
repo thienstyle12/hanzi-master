@@ -105,7 +105,7 @@ watch(activeTab, stopSpeech)
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="no-snow-cap space-y-5">
     <div v-if="store.loading" class="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
       Đang tải bài học...
     </div>

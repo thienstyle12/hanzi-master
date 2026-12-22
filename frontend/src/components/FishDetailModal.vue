@@ -27,7 +27,7 @@ function rarityTileStyle(rarity: FishRarity, discovered = true) {
 
 <template>
   <Teleport to="body">
-    <div v-if="fish" class="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-xs" @click.self="emit('close')">
+    <div v-if="fish" class="no-snow-cap fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-xs" @click.self="emit('close')">
       <div class="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-3xl border-2 border-[#8CB1BD]/60 bg-gradient-to-b from-[#5A7F8A] to-[#43646E] p-6 text-center text-white shadow-2xl dark:from-[#263C44] dark:to-[#1B2C33]">
       <button type="button" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer" @click="emit('close')">
         <X class="w-4 h-4 text-white" />
