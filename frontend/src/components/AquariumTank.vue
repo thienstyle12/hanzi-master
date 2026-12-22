@@ -843,7 +843,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
         @click.self="pickerTarget = null"
       >
-        <div class="w-full max-w-lg rounded-3xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-5 shadow-2xl space-y-4">
+        <div class="no-snow-cap w-full max-w-lg rounded-3xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-5 shadow-2xl space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-black text-stone-900 dark:text-stone-100">
               {{ pickerTarget.slotType === 'CREATURE' ? '🐠 Chọn sinh vật thả vào bể' : '🦪 Chọn vật phẩm đặt đáy bể' }}
