@@ -577,7 +577,7 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.soldCount").value(3))
                 .andExpect(jsonPath("$.data.coinsEarned").value(totalFishCoins))
-                .andExpect(jsonPath("$.data.coins").value(20 + totalFishCoins));
+                .andExpect(jsonPath("$.data.coins").value(20 + 3 * 30 + totalFishCoins));
 
         // Archery hit tier 0 (+3 Xu) and tier 4 (+7 Xu), total 10/100 Xu today
         mockMvc.perform(post("/api/v1/games/archery/hit")
@@ -588,7 +588,7 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(jsonPath("$.data.coinsEarned").value(3))
                 .andExpect(jsonPath("$.data.dailyCoinsEarned").value(3))
                 .andExpect(jsonPath("$.data.dailyCoinCap").value(100))
-                .andExpect(jsonPath("$.data.coins").value(20 + totalFishCoins + 3));
+                .andExpect(jsonPath("$.data.coins").value(20 + 3 * 30 + totalFishCoins + 3));
 
         mockMvc.perform(post("/api/v1/games/archery/hit")
                         .header("Authorization", "Bearer " + token)
@@ -597,7 +597,7 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.coinsEarned").value(7))
                 .andExpect(jsonPath("$.data.dailyCoinsEarned").value(10))
-                .andExpect(jsonPath("$.data.coins").value(20 + totalFishCoins + 10));
+                .andExpect(jsonPath("$.data.coins").value(20 + 3 * 30 + totalFishCoins + 10));
 
         // 9 more hits at tier 7 (+10 Xu each) reach 100 Xu/day cap; subsequent hits still allowed with 0 Xu earned
         for (int i = 0; i < 9; i++) {
@@ -617,7 +617,7 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(jsonPath("$.data.coinsEarned").value(0))
                 .andExpect(jsonPath("$.data.dailyCoinsEarned").value(100))
                 .andExpect(jsonPath("$.data.dailyCoinCap").value(100))
-                .andExpect(jsonPath("$.data.coins").value(20 + totalFishCoins + 100));
+                .andExpect(jsonPath("$.data.coins").value(20 + 3 * 30 + totalFishCoins + 100));
     }
 
     @Autowired

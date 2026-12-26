@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fallbackSkin, skinImage } from '../data/skinImages'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -414,14 +415,14 @@ function backToOwnProfile() {
                 ? 'ring-2 ring-amber-500 border-amber-400'
                 : skin.owned
                   ? 'border-[#E6CDA6] dark:border-stone-700 hover:-translate-y-0.5'
-                  : 'border-stone-200 dark:border-stone-800 opacity-55 grayscale-[60%]'
+                  : 'border-stone-200 dark:border-stone-800 opacity-90 saturate-75 hover:opacity-100 hover:saturate-100'
             "
           >
             <div class="relative p-3 flex items-center justify-center bg-[#FAF2E4]/70 dark:bg-stone-950/60">
               <img
-                :src="skin.imageUrl"
+                :src="skinImage(skin.imageUrl)" @error="fallbackSkin"
                 :alt="skin.nameVi"
-                class="h-28 w-28 rounded-xl object-cover"
+                class="h-28 w-28 rounded-xl object-contain"
               />
               <span
                 v-if="skin.owned && skin.quantity > 1"

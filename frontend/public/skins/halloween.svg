@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240" stroke="#180f11" stroke-linecap="round" stroke-linejoin="round">
+<style>@media(prefers-reduced-motion:no-preference){#tail{transform-origin:139px 184px;animation:wag 1.7s ease-in-out infinite alternate}@keyframes wag{to{transform:rotate(6deg)}}}</style>
+<g id="tail">
+<path d="M113 183Q145 183 155 143Q164 100 216 117C191 131 224 201 161 202Q125 203 113 183Z" fill="#ff8346" stroke-width="4"/>
+<path d="M155 151Q166 106 211 117Q198 127 202 157L187 142L175 156L171 138Z" fill="#ffe9cf" stroke-width="0"/>
+</g>
+<path d="M65 177H146L156 222Q146 231 123 226L112 204H99L87 226Q61 230 56 223Z" fill="#ff8346" stroke-width="4"/>
+<path d="M58 223Q65 200 88 221L85 225H62ZM124 222Q142 202 153 222L146 225H126Z" fill="#753927" stroke-width="0"/>
+<circle cx="41" cy="168" r="11" fill="#753927" stroke-width="4"/>
+<circle cx="164" cy="168" r="11" fill="#753927" stroke-width="4"/>
+<path d="M74 112L135 112L178 161L155 178L141 151L156 201Q108 215 54 201L68 150L50 177L31 160Z" fill="#443369" stroke-width="4"/>
+<path d="M75 119L105 154L135 119L146 127L113 166L115 197L153 192L155 202L56 202L58 192L103 197L103 166L66 128Z M31 160L40 149L56 164L49 176Z M156 176L149 165L169 149L178 161Z" fill="#ae74db" stroke-width="2"/>
+<g transform="translate(23 12) scale(.91 .87)">
+<path d="M38 90Q7 65 19 9Q34 4 77 46Z" fill="#753927" stroke-width="4"/>
+<path d="M31 78L21 42L31 48L38 28L62 54Z" fill="#ff8346" stroke-width="0"/>
+<path d="M37 70Q23 50 29 25L58 59L48 54L51 67Z" fill="#ffe9cf" stroke-width="2"/>
+<g transform="translate(180 0) scale(-1 1)">
+<path d="M38 90Q7 65 19 9Q34 4 77 46Z" fill="#753927" stroke-width="4"/>
+<path d="M31 78L21 42L31 48L38 28L62 54Z" fill="#ff8346" stroke-width="0"/>
+<path d="M37 70Q23 50 29 25L58 59L48 54L51 67Z" fill="#ffe9cf" stroke-width="2"/>
+</g>
+<path d="M26 78Q35 39 68 34L63 25L86 33L80 22L106 32Q146 36 154 77L172 88L160 99L169 107L147 110L151 118Q116 118 90 130Q70 120 29 118L34 111L12 108L21 98L8 89Z" fill="#ff8346" stroke-width="4"/>
+<path d="M20 107L34 98L25 92Q50 83 67 94Q91 78 113 94Q133 83 153 92L145 98L160 106L140 109L144 116Q113 116 90 127Q70 117 35 116L42 108Z" fill="#ffe9cf" stroke-width="0"/>
+<path d="M54 80C54 62 71 62 71 80C71 97 54 97 54 80Z" fill="#180f11" stroke-width="2"/>
+<circle cx="60" cy="74" r="3" fill="#fffcf4" stroke-width="0"/>
+<path d="M55 59Q61 55 66 58" fill="none" stroke="#fff3ce" stroke-width="4"/>
+<path d="M36 94Q45 88 57 94Q48 104 36 94Z" fill="#ffaf91" stroke-width="0"/>
+<g transform="translate(180 0) scale(-1 1)">
+<path d="M54 80C54 62 71 62 71 80C71 97 54 97 54 80Z" fill="#180f11" stroke-width="2"/>
+<circle cx="60" cy="74" r="3" fill="#fffcf4" stroke-width="0"/>
+<path d="M55 59Q61 55 66 58" fill="none" stroke="#fff3ce" stroke-width="4"/>
+<path d="M36 94Q45 88 57 94Q48 104 36 94Z" fill="#ffaf91" stroke-width="0"/>
+</g>
+<path d="M75 99Q89 110 106 99Q91 133 75 99Z" fill="#fe8391" stroke-width="3"/>
+<path d="M70 100Q81 106 90 96Q98 107 111 100" fill="none" stroke-width="3"/>
+<path d="M84 92Q90 87 97 92Q91 103 84 92Z" fill="#180f11" stroke-width="2"/>
+</g>
+<path d="M30 59L59 40L91 5L159 19L171 31L133 26L146 50L186 65Q113 53 30 59Z" fill="#433152" stroke-width="4"/>
+<path d="M60 41L146 45L151 55L55 52Z" fill="#ff8346" stroke-width="3"/>
+<g transform="translate(141 45) scale(0.9)">
+<path d="M0 -15L4 -5L15 -3L7 5L9 15L0 9L-10 14L-7 4L-15 -4L-5 -5Z" fill="#ffbd47" stroke-width="3"/>
+</g>
+<g transform="translate(171 33) scale(0.6)">
+<path d="M0 -15L4 -5L15 -3L7 5L9 15L0 9L-10 14L-7 4L-15 -4L-5 -5Z" fill="#ffbd47" stroke-width="3"/>
+</g>
+<path d="M168 187L177 121L183 124L174 188Z" fill="#753927" stroke-width="3"/>
+<g transform="translate(180 121) scale(1.2)">
+<path d="M0 -15L4 -5L15 -3L7 5L9 15L0 9L-10 14L-7 4L-15 -4L-5 -5Z" fill="#ffbd47" stroke-width="3"/>
+</g>
+<path d="M14 185Q24 137 58 182" fill="none" stroke-width="3"/>
+<circle cx="35" cy="191" r="23" fill="#f57a20" stroke-width="3"/>
+<path d="M19 184L29 188H21ZM49 183L48 189H39ZM26 199L32 196L40 200L46 197" fill="#180f11" stroke-width="2"/>
+</svg>

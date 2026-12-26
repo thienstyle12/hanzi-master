@@ -221,9 +221,7 @@ watch(
 
         <div class="relative z-10 flex flex-col gap-5 justify-between h-full">
           <div class="flex items-start gap-4">
-            <div class="hidden sm:flex shrink-0 flex-col items-center rounded-2xl bg-white/10 p-3 ring-1 ring-white/20 backdrop-blur-xs">
-              <FoxLogo :size="68" class="holyy-float" />
-            </div>
+            <FoxLogo head-only :size="86" class="holyy-float" />
 
             <div class="space-y-2.5 max-w-2xl">
               <div class="flex flex-wrap items-center gap-2">

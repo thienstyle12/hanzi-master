@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed } from 'vue'
 import type { SkinRarity } from '../api/social'
 
@@ -70,7 +71,7 @@ const ringStyle = computed(() => {
 })
 
 const initial = computed(() => (props.displayName || 'H').trim().slice(0, 1).toUpperCase())
-const imageSrc = computed(() => props.skinImageUrl || props.avatarUrl || '')
+const imageSrc = computed(() => props.skinImageUrl ? skinImage(props.skinImageUrl) : props.avatarUrl || '')
 </script>
 
 <template>
@@ -84,7 +85,9 @@ const imageSrc = computed(() => props.skinImageUrl || props.avatarUrl || '')
       :src="imageSrc"
       :alt="displayName || 'Avatar'"
       referrerpolicy="no-referrer"
-      class="h-full w-full object-cover"
+      class="h-full w-full"
+      :class="skinImageUrl ? 'object-contain' : 'object-cover'"
+      @error="skinImageUrl && fallbackSkin($event)"
     />
     <span v-else>{{ initial }}</span>
     <span

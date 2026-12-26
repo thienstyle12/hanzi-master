@@ -324,7 +324,7 @@ public class MinigameService {
 
     @Transactional
     public FishingCatchResponse resolveCatch(String email, String challengeId, boolean success, Boolean usePremiumBait) {
-        User user = economyService.findUser(email);
+        User user = economyService.lockUser(email);
         ActiveChallenge active = activeChallenges.remove(challengeId);
         if (active == null || !active.userId().equals(user.getId())) {
             throw new IllegalArgumentException("Phiên thử thách câu cá không hợp lệ hoặc đã hết hạn.");
@@ -391,6 +391,9 @@ public class MinigameService {
         if (inv.getId() != null) fishingCatchInventory.ensureCatches(inv);
 
         boolean isNewDiscovery = inv.getTotalCaught() == 0;
+        if (isNewDiscovery) {
+            economyService.adjustCoins(user, 30, "FISH_DISCOVERY", "Lần đầu câu được " + caught.nameVi());
+        }
         inv.setTotalCaught(inv.getTotalCaught() + 1);
         if (isShiny) {
             inv.setShinyQuantity(inv.getShinyQuantity() + 1);

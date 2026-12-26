@@ -60,34 +60,34 @@ public final class SkinCatalog {
 
     private static final List<SkinSpec> ALL_SKINS = List.of(
             // D — White (50%)
-            new SkinSpec("HOLYY_CUNG_THU", "Holyy Cung Thủ", SkinRarity.D, "/skins/cung-thu.webp"),
+            new SkinSpec("HOLYY_CUNG_THU", "Holyy Cung Thủ", SkinRarity.D, "/skins/cung-thu.svg"),
 
             // C — Green (30%)
-            new SkinSpec("HOLYY_MOT_SACH", "Holyy Mọt Sách", SkinRarity.C, "/skins/mot-sach.webp"),
-            new SkinSpec("HOLYY_NHA_THAM_HIEM", "Holyy Nhà Thám Hiểm", SkinRarity.C, "/skins/nha-tham-hiem.webp"),
+            new SkinSpec("HOLYY_MOT_SACH", "Holyy Mọt Sách", SkinRarity.C, "/skins/mot-sach.svg"),
+            new SkinSpec("HOLYY_NHA_THAM_HIEM", "Holyy Nhà Thám Hiểm", SkinRarity.C, "/skins/nha-tham-hiem.svg"),
 
             // B — Blue (15%)
-            new SkinSpec("HOLYY_DU_HANH_THOI_GIAN", "Holyy Du Hành Thời Gian", SkinRarity.B, "/skins/du-hanh-thoi-gian.webp"),
-            new SkinSpec("HOLYY_TRUNG_THU", "Holyy Lễ Hội Trung Thu", SkinRarity.B, "/skins/le-hoi-trung-thu.webp"),
-            new SkinSpec("HOLYY_MUA_HE", "Holyy Mùa Hè", SkinRarity.B, "/skins/mua-he.webp"),
-            new SkinSpec("HOLYY_PHI_HANH_GIA", "Holyy Phi Hành Gia", SkinRarity.B, "/skins/phi-hanh-gia.webp"),
-            new SkinSpec("HOLYY_THU_AM_AP", "Holyy Thu Ấm Áp", SkinRarity.B, "/skins/thu-am-ap.webp"),
+            new SkinSpec("HOLYY_DU_HANH_THOI_GIAN", "Holyy Du Hành Thời Gian", SkinRarity.B, "/skins/du-hanh-thoi-gian.svg"),
+            new SkinSpec("HOLYY_TRUNG_THU", "Holyy Lễ Hội Trung Thu", SkinRarity.B, "/skins/le-hoi-trung-thu.svg"),
+            new SkinSpec("HOLYY_MUA_HE", "Holyy Mùa Hè", SkinRarity.B, "/skins/mua-he.svg"),
+            new SkinSpec("HOLYY_PHI_HANH_GIA", "Holyy Phi Hành Gia", SkinRarity.B, "/skins/phi-hanh-gia.svg"),
+            new SkinSpec("HOLYY_THU_AM_AP", "Holyy Thu Ấm Áp", SkinRarity.B, "/skins/thu-am-ap.svg"),
 
             // A — Purple (4.5%)
-            new SkinSpec("HOLYY_CHIEM_TINH", "Holyy Chiêm Tinh Pháp Sư", SkinRarity.A, "/skins/chiem-tinh-phap-su.webp"),
-            new SkinSpec("HOLYY_DAU_NGAO_NGO", "Holyy Dâu Ngáo Ngơ", SkinRarity.A, "/skins/dau-ngao-ngo.webp"),
-            new SkinSpec("HOLYY_GIANG_SINH", "Holyy Giáng Sinh An Lành", SkinRarity.A, "/skins/giang-sinh-an-lanh.webp"),
-            new SkinSpec("HOLYY_HALLOWEEN", "Holyy Halloween", SkinRarity.A, "/skins/halloween.webp"),
-            new SkinSpec("HOLYY_CHOI_TET", "Holyy Chơi Tết", SkinRarity.A, "/skins/holyy-choi-tet.webp"),
-            new SkinSpec("HOLYY_MAT_PHUONG_HUONG", "Holyy Mất Phương Hướng", SkinRarity.A, "/skins/mat-phuong-huong.webp"),
-            new SkinSpec("HOLYY_NGOC_HOANG", "Holyy Ngọc Hoàng Đại Đế", SkinRarity.A, "/skins/ngoc-hoang-dai-de.webp"),
-            new SkinSpec("HOLYY_PHONG_THU", "Holyy Phòng Thủ Tuyệt Đối", SkinRarity.A, "/skins/phong-thu-tuyet-doi.webp"),
+            new SkinSpec("HOLYY_CHIEM_TINH", "Holyy Chiêm Tinh Pháp Sư", SkinRarity.A, "/skins/chiem-tinh-phap-su.svg"),
+            new SkinSpec("HOLYY_DAU_NGAO_NGO", "Holyy Dâu Ngáo Ngơ", SkinRarity.A, "/skins/dau-ngao-ngo.svg"),
+            new SkinSpec("HOLYY_GIANG_SINH", "Holyy Giáng Sinh An Lành", SkinRarity.A, "/skins/giang-sinh-an-lanh.svg"),
+            new SkinSpec("HOLYY_HALLOWEEN", "Holyy Halloween", SkinRarity.A, "/skins/halloween.svg"),
+            new SkinSpec("HOLYY_CHOI_TET", "Holyy Chơi Tết", SkinRarity.A, "/skins/holyy-choi-tet.svg"),
+            new SkinSpec("HOLYY_MAT_PHUONG_HUONG", "Holyy Mất Phương Hướng", SkinRarity.A, "/skins/mat-phuong-huong.svg"),
+            new SkinSpec("HOLYY_NGOC_HOANG", "Holyy Ngọc Hoàng Đại Đế", SkinRarity.A, "/skins/ngoc-hoang-dai-de.svg"),
+            new SkinSpec("HOLYY_PHONG_THU", "Holyy Phòng Thủ Tuyệt Đối", SkinRarity.A, "/skins/phong-thu-tuyet-doi.svg"),
 
             // S — Red (0.5%)
-            new SkinSpec("HOLYY_BUON_CUA_ANH", "Holyy Buồn Của Anh", SkinRarity.S, "/skins/buon-cua-anh.webp"),
-            new SkinSpec("HOLYY_EM_BE_LAN", "Holyy Em Bé Lân", SkinRarity.S, "/skins/em-be-lan.webp"),
-            new SkinSpec("HOLYY_ANH_DAO", "Holyy Lễ Hội Anh Đào", SkinRarity.S, "/skins/le-hoi-anh-dao.webp"),
-            new SkinSpec("HOLYY_DUA_HAU", "Holyy Một Bụng Dưa Hấu", SkinRarity.S, "/skins/mot-bung-dua-hau.webp")
+            new SkinSpec("HOLYY_BUON_CUA_ANH", "Holyy Buồn Của Anh", SkinRarity.S, "/skins/buon-cua-anh.svg"),
+            new SkinSpec("HOLYY_EM_BE_LAN", "Holyy Em Bé Lân", SkinRarity.S, "/skins/em-be-lan.svg"),
+            new SkinSpec("HOLYY_ANH_DAO", "Holyy Lễ Hội Anh Đào", SkinRarity.S, "/skins/le-hoi-anh-dao.svg"),
+            new SkinSpec("HOLYY_DUA_HAU", "Holyy Một Bụng Dưa Hấu", SkinRarity.S, "/skins/mot-bung-dua-hau.svg")
     );
 
     private static final Map<String, SkinSpec> BY_CODE;

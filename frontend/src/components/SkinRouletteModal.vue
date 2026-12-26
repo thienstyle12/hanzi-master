@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, nextTick, ref, watch } from 'vue'
 import { KeyRound, Sparkles, X } from 'lucide-vue-next'
 import { socialApi, type SkinItem, type SkinRarity, type SkinSpinResponse } from '../api/social'
@@ -218,9 +219,9 @@ async function handleEquipWon() {
             >
               <div class="relative flex-1 flex items-center justify-center p-2 bg-[#FAF2E4]/70 dark:bg-[#1E1612]/60">
                 <img
-                  :src="item.imageUrl"
+                  :src="skinImage(item.imageUrl)" @error="fallbackSkin"
                   :alt="item.nameVi"
-                  class="h-24 w-24 rounded-xl object-cover shadow-xs"
+                  class="h-24 w-24 rounded-xl object-contain shadow-xs"
                 />
               </div>
               <div class="px-2 py-1.5 bg-[#FFFDF8] dark:bg-[#261D17]">
@@ -256,9 +257,9 @@ async function handleEquipWon() {
         >
           <div class="flex items-center gap-3.5">
             <img
-              :src="spinResult.wonSkin.imageUrl"
+              :src="skinImage(spinResult.wonSkin.imageUrl)" @error="fallbackSkin"
               :alt="spinResult.wonSkin.nameVi"
-              class="h-16 w-16 rounded-2xl object-cover border-2 shadow-sm"
+              class="h-16 w-16 rounded-2xl object-contain border-2 shadow-sm"
               :style="{ borderColor: rarityColor(spinResult.wonSkin.rarity) }"
             />
             <div>
@@ -267,7 +268,7 @@ async function handleEquipWon() {
               </div>
               <div class="text-xs mt-0.5">
                 <span v-if="spinResult.isNew" class="text-emerald-700 dark:text-emerald-300 font-extrabold">
-                  ✨ Mở khóa Skin mới thành công!
+                  ✨ Skin mới · +50 🪙
                 </span>
                 <span v-else class="text-amber-700 dark:text-amber-300 font-extrabold">
                   ♻️ Đã sở hữu — thưởng +{{ spinResult.duplicateBonusCoins }} Xu!

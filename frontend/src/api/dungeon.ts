@@ -33,6 +33,7 @@ export interface DungeonPlayer {
   equippedSkinRarity?: SkinRarity | null
   row: number
   col: number
+  hearts: number
   energy: number
   maxEnergy: number
 }
@@ -55,6 +56,7 @@ export interface DungeonSessionState {
   maxHearts: number
   host: DungeonPlayer
   guest?: DungeonPlayer | null
+  finalBoss?: 'lion' | 'tiger' | 'leopard' | 'spider' | 'shark' | null
   myRole: 'HOST' | 'GUEST'
   grid: DungeonCell[][]
   eventLog: string[]
@@ -73,7 +75,10 @@ export interface WaitingCoopRoom {
   createdAt: string
 }
 
+export interface TicketBalance { tickets: number; coins: number }
+
 export interface DungeonLobby {
+  balance: TicketBalance
   skinKeys: number
   premiumBait: number
   recentSessions: DungeonSessionState[]
@@ -91,6 +96,9 @@ export interface BossChallengeResponse {
 }
 
 export const dungeonApi = {
+  buyTickets: (quantity: number) => apiFetch<TicketBalance>('/api/v1/dungeon/tickets', {
+    method: 'POST', body: JSON.stringify({ quantity }),
+  }),
   getLobby: () => apiFetch<DungeonLobby>('/api/v1/dungeon/lobby'),
   start: (mode: DungeonMode, hskLevel: DungeonHskLevel, invitedFriendId?: number | null) =>
     apiFetch<DungeonSessionState>('/api/v1/dungeon/start', {

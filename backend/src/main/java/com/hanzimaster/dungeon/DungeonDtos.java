@@ -32,6 +32,7 @@ public final class DungeonDtos {
             String equippedSkinRarity,
             int row,
             int col,
+            int hearts,
             int energy,
             int maxEnergy
     ) {
@@ -56,6 +57,7 @@ public final class DungeonDtos {
             int maxHearts,
             DungeonPlayerDto host,
             DungeonPlayerDto guest,
+            String finalBoss,
             String myRole, // HOST | GUEST
             List<List<DungeonCellDto>> grid,
             List<String> eventLog,
@@ -76,7 +78,11 @@ public final class DungeonDtos {
     ) {
     }
 
+    public record TicketRequest(@jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(99) int quantity) {}
+    public record TicketBalance(int tickets, int coins) {}
+
     public record DungeonLobbyDto(
+            TicketBalance balance,
             int skinKeys,
             int premiumBait,
             List<DungeonSessionDto> recentSessions,

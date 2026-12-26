@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Camera,
@@ -449,14 +450,14 @@ async function handleMoveAquariumItem(payload: {
                       ? 'border-[#EA580C] shadow-[4px_4px_0_#FDBA74]'
                       : skin.owned
                         ? 'border-black dark:border-white hover:-translate-y-0.5 shadow-[3px_3px_0_#0A0A0A]'
-                        : 'border-black/25 dark:border-white/25 opacity-55 grayscale-[60%]'
+                        : 'border-black/25 dark:border-white/25 opacity-90 saturate-75 hover:opacity-100 hover:saturate-100'
                   "
                 >
                   <div class="relative p-3 flex items-center justify-center bg-[#FAF2E4]/70 dark:bg-stone-950/60">
                     <img
-                      :src="skin.imageUrl"
+                      :src="skinImage(skin.imageUrl)" @error="fallbackSkin"
                       :alt="skin.nameVi"
-                      class="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl object-cover"
+                      class="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl object-contain"
                     />
                     <span
                       v-if="skin.owned && skin.quantity > 1"

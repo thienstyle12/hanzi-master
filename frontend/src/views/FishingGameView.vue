@@ -237,10 +237,14 @@ const blindChars = ref<string[]>([])
 const blindCharIndex = ref(0)
 const detailEntry = computed(() => basketEntries.value.find((e) => e.key === detailKey.value) ?? null)
 
-function sellEntry(entry: BasketEntry) {
+const confirmingSale = ref(false)
+function sellEntry(entry: BasketEntry, confirmed = false) {
   const precious = entry.isShiny || entry.item.rarity === 'SUPER_RARE' || entry.item.rarity === 'MYTHIC'
-  const question = `Bán ${entry.qty}x ${entry.isShiny ? 'Shiny ' : ''}${entry.item.nameVi} lấy ${entry.qty * entry.unitPrice} Xu?`
-  if (precious && !window.confirm(question)) return
+  if (precious && !confirmed) {
+    confirmingSale.value = true
+    return
+  }
+  confirmingSale.value = false
   void handleSellFish(entry.item, entry.qty, entry.isShiny)
 }
 
@@ -1736,7 +1740,7 @@ async function sellCaughtImmediately() {
             v-if="catchResult.newDiscovery"
             class="px-2.5 py-1 rounded-full text-xs font-black bg-[#FEF08A] text-[#854D0E] border border-[#EAB308]"
           >
-            ✨ Khám phá mới!
+            ✨ Khám phá mới · +30 🪙
           </span>
         </div>
 
@@ -2088,6 +2092,18 @@ async function sellCaughtImmediately() {
     @sold="handleSelectedSale"
     @sell-all="sellEntry(detailEntry)"
   />
+  <FishingDialog v-if="confirmingSale && detailEntry" label="Xác nhận bán" @close="confirmingSale = false">
+    <section class="fish-panel max-w-sm p-5 text-center gap-4">
+      <h2 class="text-xl font-black">Bán vật phẩm quý?</h2>
+      <p>{{ detailEntry.qty }} × {{ detailEntry.isShiny ? 'Shiny ' : '' }}{{ detailEntry.item.nameVi }}</p>
+      <div class="flex gap-3">
+        <button class="holyy-btn holyy-btn-ghost flex-1 py-2" autofocus @click="confirmingSale = false">Giữ lại</button>
+        <button class="holyy-btn holyy-btn-seal flex-1 py-2" @click="sellEntry(detailEntry, true)">
+          Bán · 🪙 {{ detailEntry.qty * detailEntry.unitPrice }}
+        </button>
+      </div>
+    </section>
+  </FishingDialog>
 </template>
 
 <style scoped>

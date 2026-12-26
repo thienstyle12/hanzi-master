@@ -26,10 +26,10 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class DungeonService {
 
-    public static final int COOP_INITIAL_ENERGY = 250;
-    public static final int COOP_MOVE_UNLIT_COST = 5;
-    public static final int COOP_MINIBOSS_COST = 5;
-    public static final int COOP_FINAL_BOSS_COST = 10;
+    public static final int INITIAL_ENERGY = 300;
+    public static final int MOVE_UNLIT_COST = 5;
+    public static final int MINIBOSS_COST = 5;
+    public static final int FINAL_BOSS_COST = 10;
 
     @Getter
     @Setter
@@ -63,6 +63,7 @@ public class DungeonService {
     @Setter
     @NoArgsConstructor
     public static class MapState {
+        private String finalBoss;
         private List<List<CellState>> grid = new ArrayList<>();
         private Map<String, ActiveBossChallengeState> activeChallenges = new HashMap<>();
         private List<String> eventLog = new ArrayList<>();
@@ -74,7 +75,19 @@ public class DungeonService {
     private final MinigameService minigameService;
     private final ProfileAndSocialService socialService;
     private final UserRepository userRepository;
+    private final jakarta.persistence.EntityManager entityManager;
     private final ObjectMapper objectMapper;
+
+    @Transactional
+    public TicketBalance buyTickets(String email, int quantity) {
+        if (quantity < 1 || quantity > 99) throw new IllegalArgumentException("Chọn từ 1 đến 99 vé.");
+        User user = economyService.lockUser(email);
+        int cost = quantity * 100;
+        if (user.getCoins() < cost) throw new IllegalArgumentException("Không đủ tiền mua vé.");
+        user.setDungeonTickets(Math.addExact(user.getDungeonTickets(), quantity));
+        economyService.adjustCoins(user, -cost, "DUNGEON_TICKET", "Mua " + quantity + " vé thám hiểm");
+        return new TicketBalance(user.getDungeonTickets(), user.getCoins());
+    }
 
     @Transactional(readOnly = true)
     public DungeonLobbyDto getLobby(String email) {
@@ -113,12 +126,13 @@ public class DungeonService {
                 })
                 .toList();
 
-        return new DungeonLobbyDto(me.getSkinKeys(), me.getPremiumBait(), recentDtos, waitingRooms);
+        return new DungeonLobbyDto(new TicketBalance(me.getDungeonTickets(), me.getCoins()), me.getSkinKeys(), me.getPremiumBait(), recentDtos, waitingRooms);
     }
 
     @Transactional
     public DungeonSessionDto startDungeon(String email, StartDungeonRequest request) {
-        User host = economyService.findUser(email);
+        User host = economyService.lockUser(email);
+        if (host.getDungeonTickets() < 1) throw new IllegalArgumentException("Bạn cần 1 vé thám hiểm.");
         String mode = request.mode() != null && "COOP".equalsIgnoreCase(request.mode().trim()) ? "COOP" : "SOLO";
         String hskLevel = FishCatalog.normalizeZone(request.hskLevel());
         boolean isCoop = "COOP".equals(mode);
@@ -135,7 +149,14 @@ public class DungeonService {
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người bạn được mời."));
         }
 
+        // Waiting rooms do not charge either player until both can enter.
+        if (!isCoop) host.setDungeonTickets(host.getDungeonTickets() - 1);
         MapState mapState = generateMap(rows, cols, isCoop);
+        mapState.setFinalBoss(switch (hskLevel) {
+            case "HSK2" -> "spider";
+            case "HSK3" -> "shark";
+            default -> List.of("tiger", "leopard", "lion").get(ThreadLocalRandom.current().nextInt(3));
+        });
         String startMsg = host.getDisplayName() + " bắt đầu " + (isCoop ? "chế độ Co-op 8x16" : "thám hiểm 6x12")
                 + " (" + hskLevel + ")!";
         appendLog(mapState, startMsg);
@@ -151,9 +172,9 @@ public class DungeonService {
         session.setGuestUser(invitedFriend);
         session.setHearts(3);
         session.setMaxHearts(3);
-        session.setHostEnergy(isCoop ? COOP_INITIAL_ENERGY : 0);
-        session.setGuestEnergy(isCoop ? COOP_INITIAL_ENERGY : 0);
-        session.setMaxEnergy(COOP_INITIAL_ENERGY);
+        session.setHostEnergy(INITIAL_ENERGY);
+        session.setGuestEnergy(INITIAL_ENERGY);
+        session.setMaxEnergy(INITIAL_ENERGY);
         session.setHostRow(0);
         session.setHostCol(0);
         session.setGuestRow(0);
@@ -171,7 +192,7 @@ public class DungeonService {
         User guest = economyService.findUser(email);
         DungeonSession session;
         if (request.sessionId() != null) {
-            session = sessionRepository.findById(request.sessionId())
+            session = sessionRepository.findLockedById(request.sessionId())
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng thám hiểm."));
         } else if (request.roomCode() != null && !request.roomCode().isBlank()) {
             session = sessionRepository.findByRoomCodeIgnoreCase(request.roomCode().trim())
@@ -196,6 +217,20 @@ public class DungeonService {
             throw new IllegalArgumentException("Trận thám hiểm này đã kết thúc.");
         }
 
+        if ("IN_PROGRESS".equals(session.getStatus())) return toSessionDto(session, guest.getId(), null, 0);
+
+        // Re-read both balances under locks in ID order before committing either ticket.
+        var players = List.of(session.getHostUser(), guest).stream()
+                .sorted(java.util.Comparator.comparing(User::getId)).toList();
+        entityManager.flush();
+        for (User player : players) {
+            entityManager.refresh(player, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+            if (player.getDungeonTickets() < 1) {
+                throw new IllegalArgumentException(player.getId().equals(guest.getId())
+                        ? "Bạn cần 1 vé thám hiểm." : "Chủ phòng chưa có vé.");
+            }
+        }
+        players.forEach(player -> player.setDungeonTickets(player.getDungeonTickets() - 1));
         session.setGuestUser(guest);
         session.setStatus("IN_PROGRESS");
         MapState state = deserializeState(session.getStateJson());
@@ -211,14 +246,14 @@ public class DungeonService {
     @Transactional(readOnly = true)
     public DungeonSessionDto getSessionState(String email, Long sessionId) {
         User me = economyService.findUser(email);
-        DungeonSession session = loadParticipantSession(sessionId, me.getId());
+        DungeonSession session = loadParticipantSession(sessionId, me.getId(), false);
         return toSessionDto(session, me.getId(), null, 0);
     }
 
     @Transactional
     public void abandonSession(String email, Long sessionId) {
         User me = economyService.findUser(email);
-        DungeonSession session = loadParticipantSession(sessionId, me.getId());
+        DungeonSession session = loadParticipantSession(sessionId, me.getId(), true);
         if ("WAITING".equals(session.getStatus()) || "IN_PROGRESS".equals(session.getStatus())) {
             session.setStatus("ABANDONED");
             MapState state = deserializeState(session.getStateJson());
@@ -232,7 +267,7 @@ public class DungeonService {
     @Transactional
     public DungeonSessionDto move(String email, Long sessionId, MoveRequest request) {
         User me = economyService.findUser(email);
-        DungeonSession session = loadParticipantSession(sessionId, me.getId());
+        DungeonSession session = loadParticipantSession(sessionId, me.getId(), true);
         ensurePlayable(session);
 
         int targetRow = request.row();
@@ -242,6 +277,9 @@ public class DungeonService {
         }
 
         boolean isHost = session.getHostUser().getId().equals(me.getId());
+        if ((isHost ? session.getHearts() : session.getGuestHearts()) <= 0) {
+            throw new IllegalArgumentException("Bạn đã hết tim.");
+        }
         int curRow = isHost ? session.getHostRow() : session.getGuestRow();
         int curCol = isHost ? session.getHostCol() : session.getGuestCol();
 
@@ -270,13 +308,12 @@ public class DungeonService {
             }
         }
 
-        boolean isCoop = "COOP".equals(session.getMode());
         boolean wasVisitedBefore = target.isVisited();
 
-        // Co-op mana check: 5 mana when moving into an unvisited cell (except Final Chest after defeating Final Boss)
-        if (isCoop && !wasVisitedBefore && !isSameCell && !"FINAL_CHEST".equals(target.getType())) {
-            consumeCoopEnergy(session, isHost, COOP_MOVE_UNLIT_COST,
-                    "cần " + COOP_MOVE_UNLIT_COST + " năng lượng để khám phá ô mới");
+        // Exploration cost: 5 mana when moving into an unvisited cell (except Final Chest after defeating Final Boss)
+        if (!wasVisitedBefore && !isSameCell && !"FINAL_CHEST".equals(target.getType())) {
+            consumeEnergy(session, isHost, MOVE_UNLIT_COST,
+                    "cần " + MOVE_UNLIT_COST + " năng lượng để khám phá ô mới");
         }
 
         // Reveal target + its 4 orthogonal neighbors
@@ -341,7 +378,7 @@ public class DungeonService {
     @Transactional
     public BossChallengeResponse startBossChallenge(String email, Long sessionId, BossChallengeRequest request) {
         User me = economyService.findUser(email);
-        DungeonSession session = loadParticipantSession(sessionId, me.getId());
+        DungeonSession session = loadParticipantSession(sessionId, me.getId(), true);
         ensurePlayable(session);
 
         int r = request.row();
@@ -351,6 +388,9 @@ public class DungeonService {
         }
 
         boolean isHost = session.getHostUser().getId().equals(me.getId());
+        if ((isHost ? session.getHearts() : session.getGuestHearts()) <= 0) {
+            throw new IllegalArgumentException("Bạn đã hết tim.");
+        }
         int curRow = isHost ? session.getHostRow() : session.getGuestRow();
         int curCol = isHost ? session.getHostCol() : session.getGuestCol();
         if (Math.abs(curRow - r) + Math.abs(curCol - c) > 1) {
@@ -367,9 +407,9 @@ public class DungeonService {
         }
 
         boolean isFinalBoss = "FINAL_BOSS".equals(cell.getType());
-        if ("COOP".equals(session.getMode())) {
-            int cost = isFinalBoss ? COOP_FINAL_BOSS_COST : COOP_MINIBOSS_COST;
-            consumeCoopEnergy(session, isHost, cost,
+        {
+            int cost = isFinalBoss ? FINAL_BOSS_COST : MINIBOSS_COST;
+            consumeEnergy(session, isHost, cost,
                     "cần " + cost + " năng lượng để đánh " + (isFinalBoss ? "Boss Cuối" : "Miniboss"));
         }
 
@@ -404,7 +444,7 @@ public class DungeonService {
     @Transactional
     public DungeonSessionDto resolveBossChallenge(String email, Long sessionId, ResolveBossRequest request) {
         User me = economyService.findUser(email);
-        DungeonSession session = loadParticipantSession(sessionId, me.getId());
+        DungeonSession session = loadParticipantSession(sessionId, me.getId(), true);
         ensurePlayable(session);
 
         MapState state = deserializeState(session.getStateJson());
@@ -420,7 +460,9 @@ public class DungeonService {
         String eventMsg;
         int coinsEarned = 0;
 
-        if (request.success()) {
+        if (bossCell.isCleared()) {
+            eventMsg = "Đồng đội đã hạ gục " + bossName + "!";
+        } else if (request.success()) {
             int nextHp = Math.max(0, bossCell.getBossHp() - 1);
             bossCell.setBossHp(nextHp);
             if (nextHp == 0) {
@@ -440,9 +482,10 @@ public class DungeonService {
                 eventMsg = me.getDisplayName() + " đánh trúng " + bossName + "! Còn " + nextHp + "/" + bossCell.getBossMaxHp() + " máu.";
             }
         } else {
-            int nextHearts = Math.max(0, session.getHearts() - 1);
-            session.setHearts(nextHearts);
-            if (nextHearts == 0) {
+            int nextHearts = Math.max(0, (isHost ? session.getHearts() : session.getGuestHearts()) - 1);
+            if (isHost) session.setHearts(nextHearts);
+            else session.setGuestHearts(nextHearts);
+            if (session.getHearts() == 0 && ("SOLO".equals(session.getMode()) || session.getGuestHearts() == 0)) {
                 session.setStatus("LOST");
                 eventMsg = me.getDisplayName() + " trả lời sai — hết 3 trái tim! Thám hiểm thất bại.";
             } else {
@@ -667,7 +710,7 @@ public class DungeonService {
         };
     }
 
-    private void consumeCoopEnergy(DungeonSession session, boolean isHost, int cost, String reasonMsg) {
+    private void consumeEnergy(DungeonSession session, boolean isHost, int cost, String reasonMsg) {
         int cur = isHost ? session.getHostEnergy() : session.getGuestEnergy();
         if (cur < cost) {
             throw new IllegalArgumentException("Bạn đã hết năng lượng (" + reasonMsg + ", hiện còn " + cur + " ⚡)!");
@@ -689,8 +732,8 @@ public class DungeonService {
         }
     }
 
-    private DungeonSession loadParticipantSession(Long sessionId, Long userId) {
-        DungeonSession session = sessionRepository.findById(sessionId)
+    private DungeonSession loadParticipantSession(Long sessionId, Long userId, boolean lock) {
+        DungeonSession session = (lock ? sessionRepository.findLockedById(sessionId) : sessionRepository.findById(sessionId))
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy trận thám hiểm."));
         boolean isHost = session.getHostUser().getId().equals(userId);
         boolean isGuest = session.getGuestUser() != null && session.getGuestUser().getId().equals(userId);
@@ -757,12 +800,13 @@ public class DungeonService {
                 session.getHostUser(),
                 session.getHostRow(),
                 session.getHostCol(),
+                session.getHearts(),
                 session.getHostEnergy(),
                 session.getMaxEnergy()
         );
         DungeonPlayerDto guestDto = session.getGuestUser() != null
                 ? toPlayerDto(session.getGuestUser(), session.getGuestRow(), session.getGuestCol(),
-                        session.getGuestEnergy(), session.getMaxEnergy())
+                        session.getGuestHearts(), session.getGuestEnergy(), session.getMaxEnergy())
                 : null;
 
         String myRole = session.getHostUser().getId().equals(viewerId) ? "HOST" : "GUEST";
@@ -776,10 +820,11 @@ public class DungeonService {
                 session.getStatus(),
                 session.getRowsCount(),
                 session.getColsCount(),
-                session.getHearts(),
+                "HOST".equals(myRole) ? session.getHearts() : session.getGuestHearts(),
                 session.getMaxHearts(),
                 hostDto,
                 guestDto,
+                state.getFinalBoss(),
                 myRole,
                 maskedGrid,
                 state.getEventLog(),
@@ -790,7 +835,7 @@ public class DungeonService {
         );
     }
 
-    private static DungeonPlayerDto toPlayerDto(User u, int row, int col, int energy, int maxEnergy) {
+    private static DungeonPlayerDto toPlayerDto(User u, int row, int col, int hearts, int energy, int maxEnergy) {
         var skin = SkinCatalog.findByCode(u.getEquippedSkinCode()).orElse(null);
         return new DungeonPlayerDto(
                 u.getId(),
@@ -800,6 +845,7 @@ public class DungeonService {
                 skin != null ? skin.rarity().name() : null,
                 row,
                 col,
+                hearts,
                 energy,
                 maxEnergy
         );

@@ -46,7 +46,10 @@ public class DungeonSession {
     private User guestUser;
 
     @Column(nullable = false)
-    private int hearts = 3;
+    private int hearts = 3; // host
+
+    @Column(name = "guest_hearts", nullable = false)
+    private int guestHearts = 3;
 
     @Column(name = "max_hearts", nullable = false)
     private int maxHearts = 3;
@@ -58,7 +61,7 @@ public class DungeonSession {
     private int guestEnergy = 0;
 
     @Column(name = "max_energy", nullable = false)
-    private int maxEnergy = 250;
+    private int maxEnergy = 300;
 
     @Column(name = "host_row", nullable = false)
     private int hostRow = 0;

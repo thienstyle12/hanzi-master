@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import type { DungeonCellType, DungeonHskLevel } from '../api/dungeon'
+import BossArt from './BossArt.vue'
+import { bossKind } from '../data/dungeonBoss'
+import type { DungeonSessionState, DungeonCellType, DungeonHskLevel } from '../api/dungeon'
 
 defineProps<{
   type: DungeonCellType
   hskLevel: DungeonHskLevel | string
+  finalBoss?: DungeonSessionState['finalBoss']
   cleared: boolean
   bossHp: number
   bossMaxHp: number
@@ -12,26 +15,19 @@ defineProps<{
 
 <template>
   <div class="relative flex h-full w-full items-center justify-center select-none pointer-events-none">
-    <!-- DUNGELOT-STYLE CHUNKY ROCK / OBSTACLE PILE -->
-    <svg v-if="type === 'ROCK'" viewBox="0 0 64 64" class="h-[84%] w-[84%] drop-shadow-[0_4px_4px_rgba(0,0,0,0.65)]">
-      <ellipse cx="32" cy="52" rx="22" ry="6" fill="#090D16" opacity="0.65" />
-      <template v-if="hskLevel === 'HSK2'">
-        <polygon points="10,49 18,24 34,15 51,25 55,49 33,54" fill="#475569" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round" />
-        <polygon points="18,24 34,15 35,36 18,43" fill="#64748B" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round" />
-        <polygon points="27,20 34,6 42,19 36,30" fill="#A855F7" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
-        <polygon points="41,28 49,17 53,29 45,36" fill="#38BDF8" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round" />
-      </template>
-      <template v-else-if="hskLevel === 'HSK3'">
-        <polygon points="10,49 16,25 34,17 51,26 55,49 32,54" fill="#334155" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round" />
-        <path d="M19 29 C15 14 24 10 27 22 C30 10 38 13 36 27 Z" fill="#F43F5E" stroke="#0F172A" stroke-width="2" stroke-linejoin="round" />
-        <path d="M39 33 C41 19 50 20 47 34 Z" fill="#FB923C" stroke="#0F172A" stroke-width="1.8" />
-      </template>
-      <template v-else>
-        <polygon points="9,49 17,24 33,15 49,23 55,49 32,54" fill="#525E70" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round" />
-        <polygon points="17,24 33,15 35,35 19,42" fill="#707F94" stroke="#0F172A" stroke-width="1.5" stroke-linejoin="round" />
-        <polygon points="35,28 47,23 54,48 33,53" fill="#3B4554" stroke="#0F172A" stroke-width="1.5" stroke-linejoin="round" />
-        <path d="M18 24 Q27 16 38 20 Q41 26 30 27 Q20 27 18 24 Z" fill="#4ADE80" stroke="#0F172A" stroke-width="1.8" />
-      </template>
+    <svg v-if="type === 'ROCK'" viewBox="0 0 80 80" class="h-full w-full" stroke="#1a1524" stroke-width="3" stroke-linejoin="round">
+      <ellipse cx="41" cy="65" rx="35" ry="9" opacity=".55"/>
+      <path fill="#595267" d="M5 58L9 35L23 30L26 17L41 8L61 18L69 46L55 64L23 69Z"/>
+      <path fill="#928799" d="M9 36L23 31L42 36L53 23L61 18L41 8L26 17L23 31Z"/>
+      <path fill="#b6a8aa" stroke="none" d="M28 18L41 10L57 18L41 14L26 25Z"/>
+      <path fill="#393649" d="M23 32L38 45L42 36L49 40L57 29L52 49L25 63Z"/>
+      <path fill="#685f76" d="M33 64L38 44L58 36L73 47L76 61L57 71Z"/>
+      <path fill="#afa0a0" d="M38 44L58 36L72 47L57 52Z"/>
+      <path fill="#92879a" d="M7 64L16 51L31 54L37 66L20 71Z"/>
+      <path fill="none" d="M42 10L37 23L46 26L42 36M57 52L60 59L53 66"/>
+      <path v-if="hskLevel==='HSK1'" fill="#85a754" d="M20 31L12 15L23 20L29 9L33 23L28 32L21 43Z"/>
+      <path v-else-if="hskLevel==='HSK2'" fill="#b480ff" d="M21 42L6 23L8 14L21 22L24 6L34 16L29 39Z"/>
+      <path v-else d="M20 40L24 23L20 10M24 24L33 15M21 34L11 27L11 19" stroke="#fc856d" stroke-linecap="round" stroke-width="6" fill="none"/>
     </svg>
 
     <!-- DUNGELOT-STYLE TIED LEATHER LOOT SACK -->
@@ -55,71 +51,9 @@ defineProps<{
       </g>
     </svg>
 
-    <!-- DUNGELOT MINIBOSS WITH CORNER SWORD + RED HEART HP -->
-    <template v-else-if="type === 'MINIBOSS' && !cleared">
-      <svg viewBox="0 0 64 64" class="h-[88%] w-[88%] drop-shadow-[0_4px_5px_rgba(0,0,0,0.75)]">
-        <ellipse cx="32" cy="52" rx="20" ry="6" fill="#090D16" opacity="0.7" />
-        <template v-if="hskLevel === 'HSK2'">
-          <!-- Spectral Cave Ghost inside frost aura (inspired by Dungelot screenshot!) -->
-          <circle cx="32" cy="31" r="21" fill="#38BDF8" opacity="0.18" stroke="#7DD3FC" stroke-width="1.6" />
-          <path d="M15 44 C14 23 22 14 33 14 C44 14 50 24 48 39 L53 45 L43 44 L38 50 L32 45 L24 50 L20 44 Z" fill="#C4B5FD" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M20 26 L11 33 L18 35 M46 27 L55 32 L48 35" stroke="#0F172A" stroke-width="2.4" fill="#DDD6FE" stroke-linecap="round" />
-          <circle cx="27" cy="26" r="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6" />
-          <circle cx="38" cy="26" r="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6" />
-          <circle cx="27.5" cy="26.5" r="1.4" fill="#0F172A" />
-          <circle cx="38.5" cy="26.5" r="1.4" fill="#0F172A" />
-        </template>
-        <template v-else-if="hskLevel === 'HSK3'">
-          <!-- Armored Abyssal Skeleton / Crab Brute -->
-          <ellipse cx="32" cy="36" rx="17" ry="13" fill="#E11D48" stroke="#0F172A" stroke-width="2.8" />
-          <path d="M11 26 C6 15 19 13 21 25 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.2" />
-          <path d="M53 26 C58 15 45 13 43 25 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.2" />
-          <circle cx="25" cy="32" r="3.6" fill="#FEF08A" stroke="#0F172A" stroke-width="1.4" />
-          <circle cx="39" cy="32" r="3.6" fill="#FEF08A" stroke="#0F172A" stroke-width="1.4" />
-          <path d="M24 41 L28 38 L32 41 L36 38 L40 41" stroke="#FFF1F2" stroke-width="2.2" fill="none" stroke-linecap="round" />
-        </template>
-        <template v-else>
-          <!-- Comic Grinning Meadow Scarecrow (inspired by Dungelot!) -->
-          <line x1="32" y1="38" x2="32" y2="52" stroke="#78350F" stroke-width="4.5" stroke-linecap="round" />
-          <line x1="13" y1="31" x2="51" y2="31" stroke="#78350F" stroke-width="4" stroke-linecap="round" />
-          <path d="M22 25 L42 25 L44 43 C38 46 26 46 20 43 Z" fill="#D97706" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
-          <circle cx="32" cy="34" r="6.5" fill="#FDE68A" stroke="#DC2626" stroke-width="2.2" />
-          <circle cx="32" cy="34" r="2.5" fill="#DC2626" />
-          <ellipse cx="32" cy="17" rx="9" ry="8.5" fill="#F3D9B1" stroke="#0F172A" stroke-width="2.4" />
-          <circle cx="28.5" cy="16" r="1.8" fill="#0F172A" />
-          <circle cx="35.5" cy="16" r="1.8" fill="#0F172A" />
-          <path d="M27 21 Q32 23 37 21" stroke="#0F172A" stroke-width="1.8" fill="none" stroke-linecap="round" />
-        </template>
-      </svg>
-      <!-- Bottom-left tiny sword icon + bottom-right crimson heart HP shield (Dungelot HUD style) -->
-      <span class="absolute bottom-0.5 left-0.5 text-[10px] font-black text-slate-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-        ⚔
-      </span>
-      <span class="absolute bottom-0.5 right-0.5 flex items-center gap-0.5 text-[11px] font-black text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">
-        <span class="text-rose-500">❤</span>{{ bossHp }}
-      </span>
-    </template>
-
-    <!-- DUNGELOT FINAL BOSS OVERLORD -->
-    <template v-else-if="type === 'FINAL_BOSS' && !cleared">
-      <svg viewBox="0 0 64 64" class="h-[92%] w-[92%] drop-shadow-[0_5px_7px_rgba(0,0,0,0.85)]">
-        <ellipse cx="32" cy="53" rx="22" ry="6.5" fill="#090D16" opacity="0.75" />
-        <path d="M12 24 C4 12 13 5 22 17" fill="#FACC15" stroke="#0F172A" stroke-width="2.2" />
-        <path d="M52 24 C60 12 51 5 42 17" fill="#FACC15" stroke="#0F172A" stroke-width="2.2" />
-        <path d="M14 47 C13 22 22 13 32 13 C42 13 51 22 50 47 C47 55 17 55 14 47 Z" fill="#991B1B" stroke="#0F172A" stroke-width="2.8" />
-        <polygon points="21,15 26,6 32,12 38,6 43,15" fill="#FACC15" stroke="#0F172A" stroke-width="2" />
-        <polygon points="20,28 29,32 21,34" fill="#FEF08A" />
-        <polygon points="44,28 35,32 43,34" fill="#FEF08A" />
-        <rect x="21" y="39" width="22" height="8.5" rx="3" fill="#450A0A" stroke="#0F172A" stroke-width="1.6" />
-        <polygon points="24,39 26.5,45 29,39" fill="#FFFFFF" />
-        <polygon points="35,39 37.5,45 40,39" fill="#FFFFFF" />
-      </svg>
-      <span class="absolute bottom-0.5 left-0.5 text-[10px] font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-        ⚔
-      </span>
-      <span class="absolute bottom-0.5 right-0.5 flex items-center gap-0.5 text-[11px] font-black text-amber-200 drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">
-        <span class="text-rose-500">❤</span>{{ bossHp }}
-      </span>
+    <template v-else-if="(type === 'MINIBOSS' || type === 'FINAL_BOSS') && !cleared">
+      <BossArt :kind="bossKind(hskLevel, type === 'FINAL_BOSS', finalBoss)" />
+      <span class="absolute right-0 bottom-0 rounded bg-[#300d21] px-1 text-[10px] font-black text-rose-100">♥ {{ bossHp }}</span>
     </template>
 
     <!-- DUNGELOT LOCKED SKULL STONE DOOR / TREASURE VAULT -->

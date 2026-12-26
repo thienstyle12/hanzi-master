@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import HanziWriter from 'hanzi-writer'
@@ -10,7 +11,6 @@ import {
   PlusCircle,
   Search,
   Sparkles,
-  Swords,
   User as UserIcon,
   Users,
   Volume2,
@@ -27,8 +27,11 @@ import {
 } from '../api/dungeon'
 import { socialApi, type FriendEntry } from '../api/social'
 import type { FishingChallenge } from '../api/economy'
+import BossArena from '../components/BossArena.vue'
+import AdventureTickets from '../components/AdventureTickets.vue'
+import type { TicketBalance } from '../api/dungeon'
+import type { BattlePhase } from '../data/dungeonBoss'
 import DungeonTileSprite from '../components/DungeonTileSprite.vue'
-import FoxLogo from '../components/FoxLogo.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import dungeonCardHsk1 from '../assets/minigames/dungeon-card-hsk1.jpg'
 import dungeonCardHsk2 from '../assets/minigames/dungeon-card-hsk2.jpg'
@@ -41,6 +44,16 @@ const route = useRoute()
 const economyStore = useEconomyStore()
 const authStore = useAuthStore()
 
+const tickets = ref<InstanceType<typeof AdventureTickets> | null>(null)
+const ticketGain = ref<{ id: number; quantity: number } | null>(null)
+let purchaseId = 0
+function onBought(balance: TicketBalance, quantity: number) {
+  ticketGain.value = { id: ++purchaseId, quantity }
+  if (lobby.value) lobby.value.balance = balance
+  else void loadLobby()
+}
+const phase = ref<BattlePhase>('intro')
+const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 const lobby = ref<DungeonLobby | null>(null)
 const friends = ref<FriendEntry[]>([])
 const session = ref<DungeonSessionState | null>(null)
@@ -57,7 +70,6 @@ const joinRoomCode = ref('')
 
 // Reveal cloud poof & event log spellbook drawer
 const poofKeys = ref<Set<string>>(new Set())
-const showEventBook = ref(false)
 
 // Boss combat state
 const activeBossCombat = ref<BossChallengeResponse | null>(null)
@@ -127,6 +139,7 @@ const currentTheme = computed(() => {
   return HSK_CARDS.find((c) => c.level === lvl) || HSK_CARDS[0]!
 })
 
+const partner = computed(() => session.value?.myRole === 'HOST' ? session.value.guest : session.value?.host)
 const mePlayer = computed(() => {
   if (!session.value) return null
   return session.value.myRole === 'HOST' ? session.value.host : session.value.guest
@@ -207,7 +220,10 @@ function startPollingIfNeeded() {
       return
     }
     try {
-      const updated = await dungeonApi.getSession(session.value.id)
+      const previous = session.value
+      if (actionBusy.value) return
+      const updated = await dungeonApi.getSession(previous.id)
+      if (session.value !== previous || actionBusy.value) return
       triggerPoofs(session.value, updated)
       session.value = updated
       if (updated.status === 'WON' || updated.status === 'LOST' || updated.status === 'ABANDONED') {
@@ -238,6 +254,7 @@ async function loadLobby() {
 onMounted(loadLobby)
 
 onUnmounted(() => {
+  activeBossCombat.value = null
   stopPolling()
   clearCombatTimers()
 })
@@ -256,6 +273,7 @@ async function openCoopStep() {
 }
 
 async function startSolo() {
+  if (lobby.value?.balance.tickets === 0) return tickets.value?.show()
   if (actionBusy.value) return
   actionBusy.value = true
   try {
@@ -271,6 +289,7 @@ async function startSolo() {
 }
 
 async function createCoopRoom(invitedFriendId?: number | null) {
+  if (lobby.value?.balance.tickets === 0) return tickets.value?.show()
   if (actionBusy.value) return
   if (friends.value.length === 0) {
     showToast('Cần kết bạn trước trong mục Bạn bè để chơi Co-op.', 'error')
@@ -298,6 +317,11 @@ async function handleJoinRoom(payload: { sessionId?: number; roomCode?: string }
     session.value = res
     startPollingIfNeeded()
   } catch (err: unknown) {
+    if (err instanceof Error && err.message.includes('Bạn cần 1 vé')) {
+      await loadLobby()
+      tickets.value?.show()
+      return
+    }
     showToast(err instanceof Error ? err.message : 'Không thể vào phòng.', 'error')
   } finally {
     actionBusy.value = false
@@ -326,7 +350,7 @@ function isAdjacentToMe(cell: DungeonCell): boolean {
 }
 
 function canInteractCell(cell: DungeonCell): boolean {
-  if (!session.value || session.value.status !== 'IN_PROGRESS' || !mePlayer.value || activeBossCombat.value) {
+  if (!session.value || session.value.status !== 'IN_PROGRESS' || !mePlayer.value || mePlayer.value.hearts <= 0 || activeBossCombat.value) {
     return false
   }
   if (cell.revealed && cell.type === 'ROCK') return false
@@ -372,9 +396,15 @@ async function triggerBossCombat(cell: DungeonCell) {
   actionBusy.value = true
   clearCombatTimers()
   try {
-    const res = await dungeonApi.startBossChallenge(session.value.id, cell.row, cell.col)
+    const id = session.value.id
+    const res = await dungeonApi.startBossChallenge(id, cell.row, cell.col)
+    if (session.value?.id !== id) return
     session.value = res.session
+    phase.value = 'intro'
     activeBossCombat.value = res
+    await delay(1700)
+    if (activeBossCombat.value?.challenge.challengeId !== res.challenge.challengeId) return
+    phase.value = 'question'
     selectedOption.value = null
     selectedTokenIndices.value = []
     blindChars.value = []
@@ -403,6 +433,7 @@ async function triggerBossCombat(cell: DungeonCell) {
       }
     }, 100)
   } catch (err: unknown) {
+    activeBossCombat.value = null
     showToast(err instanceof Error ? err.message : 'Không thể khiêu chiến Boss.', 'error')
   } finally {
     actionBusy.value = false
@@ -449,6 +480,7 @@ function mountBlindWriter(char: string) {
 function handleOptionPick(option: string) {
   if (!bossChallenge.value || selectedOption.value) return
   selectedOption.value = option
+  clearCombatTimers()
   const ok = option.trim() === bossChallenge.value.correctAnswer.trim()
   window.setTimeout(() => {
     void finishBossCombat(ok)
@@ -474,9 +506,11 @@ function submitReorderAnswer() {
 
 async function finishBossCombat(success: boolean) {
   if (!session.value || !activeBossCombat.value) return
-  const currentChallengeId = activeBossCombat.value.challenge.challengeId
+  if (phase.value !== 'question') return
+  const fight = activeBossCombat.value
+  const currentChallengeId = fight.challenge.challengeId
   clearCombatTimers()
-  activeBossCombat.value = null
+  phase.value = 'resolving'
   actionBusy.value = true
   try {
     const prev = session.value
@@ -485,8 +519,17 @@ async function finishBossCombat(success: boolean) {
       currentChallengeId,
       success,
     )
-    triggerPoofs(prev, updated)
+    phase.value = success ? 'counter' : 'hit'
+    await delay(540)
+    const target = updated.grid[fight.bossRow]?.[fight.bossCol]
+    if (target) fight.bossHp = target.bossHp
     session.value = updated
+    await delay(400)
+    if (target?.cleared) {
+      phase.value = 'defeat'
+      await delay(1500)
+    }
+    triggerPoofs(prev, updated)
     if (updated.lastEventMessage) {
       showToast(updated.lastEventMessage, success ? 'success' : 'error')
     }
@@ -499,6 +542,7 @@ async function finishBossCombat(success: boolean) {
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Lỗi đánh Boss.', 'error')
   } finally {
+    activeBossCombat.value = null
     actionBusy.value = false
   }
 }
@@ -544,16 +588,25 @@ watch(
       </div>
     </Transition>
 
+    <Teleport to="body">
+      <div v-if="ticketGain" :key="ticketGain.id" class="ticket-gain" role="status"
+        @animationend="ticketGain = null">
+        <img src="/adventure-ticket.png" alt="" />
+        +{{ ticketGain.quantity }} vé
+      </div>
+    </Teleport>
+
     <!-- ILLUSTRATED LEVEL SELECTOR (Zero extra tags, clean storybook cards) -->
     <template v-if="!session">
       <div class="holyy-card p-5 sm:p-8 space-y-6">
         <div class="flex items-center gap-3.5">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2E9E68] to-[#147451] text-2xl text-white shadow-md">
+          <div class="hidden sm:flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2E9E68] to-[#147451] text-2xl text-white shadow-md">
             🧭
           </div>
           <h1 class="text-xl sm:text-2xl font-black text-[#1E1612] dark:text-[#FFF8EC]">
             Thám hiểm cùng Holyy
           </h1>
+          <AdventureTickets ref="tickets" :balance="lobby?.balance" @bought="onBought" />
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -595,7 +648,7 @@ watch(
       <!-- POPUP: Chơi đơn / Chơi với bạn (Tạo phòng / Tìm phòng) -->
       <Teleport to="body">
         <div
-          v-if="modePopupOpen"
+          v-if="modePopupOpen" role="dialog" aria-modal="true" aria-label="Chọn chế độ"
           class="fixed inset-0 z-50 flex items-center justify-center bg-[#1C140E]/55 backdrop-blur-sm p-4"
           @click.self="modePopupOpen = false"
         >
@@ -613,6 +666,7 @@ watch(
               </button>
             </div>
 
+            <p class="text-center text-sm font-bold">Mỗi người dùng 1 vé khi bắt đầu trận · 3 ❤️ · 300 ⚡</p>
             <!-- STEP 1: Chơi đơn / Chơi với bạn -->
             <div v-if="popupStep === 'MODE'" class="grid grid-cols-1 gap-3">
               <button
@@ -799,40 +853,19 @@ watch(
         <div
           class="relative overflow-hidden rounded-[30px] border-[5px] border-[#0E1117] bg-[#1C212C] shadow-[0_26px_70px_rgba(0,0,0,0.62)]"
         >
-          <!-- Top Carved Dark Stone HUD Bar (Dungelot style) -->
-          <div class="relative z-20 flex items-center justify-between bg-gradient-to-b from-[#363E4D] via-[#272D38] to-[#1D222B] border-b-[4px] border-[#0B0E14] px-3.5 py-2.5 text-white">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="inline-flex items-center gap-1 rounded-full bg-black/40 border border-amber-400/35 px-2.5 py-1 text-xs font-black text-amber-300 shadow-inner">
-                🪙 {{ economyStore.coins.toLocaleString('vi-VN') }}
+          <div class="dungeon-hud flex flex-wrap items-center justify-between gap-2 border-b-4 border-[#0B0E14] bg-gradient-to-b from-[#363E4D] to-[#1D222B] px-2 py-2.5 text-xs font-black text-white sm:px-3.5">
+            <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-black/40 px-2 py-1 text-amber-300 shadow-inner">
+              <span>🪙 {{ economyStore.coins.toLocaleString('vi-VN') }}</span>
+              <span class="inline-flex items-center gap-0.5 border-l border-amber-300/30 pl-2" title="Năng lượng">
+                <Zap class="size-3.5 fill-amber-400" /> {{ mePlayer?.energy ?? 0 }}
               </span>
-              <button
-                v-if="session.mode === 'COOP'"
-                type="button"
-                @click="copyRoomCode(session.roomCode)"
-                class="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-2 py-1 text-[10px] font-black text-slate-200 cursor-pointer"
-                title="Sao chép mã phòng"
-              >
-                {{ session.roomCode }} <Copy class="h-3 w-3" />
-              </button>
             </div>
-
-            <!-- Overlapping Circular Holyy Medallion -->
-            <div class="pointer-events-none absolute left-1/2 -bottom-4 -translate-x-1/2 z-30 flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-[#D99B26] bg-gradient-to-b from-[#453224] to-[#231912] shadow-[0_4px_12px_rgba(0,0,0,0.75)]">
-              <FoxLogo :size="30" />
-            </div>
-
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-black tracking-wider text-slate-200 uppercase">
-                {{ session.hskLevel }}
+            <div class="ml-auto flex items-center gap-2">
+              <span class="inline-flex gap-0.5" role="img" :aria-label="(mePlayer?.hearts ?? 0) + ' trên ' + session.maxHearts + ' tim'">
+                <Heart v-for="h in session.maxHearts" :key="h" class="size-4"
+                  :class="h <= (mePlayer?.hearts ?? 0) ? 'fill-rose-500 text-rose-400' : 'text-slate-500'" />
               </span>
-              <button
-                type="button"
-                @click="leaveAndAbandonDungeon"
-                class="rounded-xl bg-rose-600/85 hover:bg-rose-600 px-2.5 py-1 text-[11px] font-black text-white shadow cursor-pointer"
-                title="Thoát trận"
-              >
-                <LogOut class="h-3.5 w-3.5" />
-              </button>
+              <span class="tracking-wider text-slate-200">{{ session.hskLevel }}</span>
             </div>
           </div>
 
@@ -859,7 +892,8 @@ watch(
                     type="button"
                     :disabled="!canInteractCell(cell) || actionBusy"
                     @click="handleCellClick(cell)"
-                    class="relative aspect-square rounded-[9px] sm:rounded-[11px] border-2 flex items-center justify-center transition-all duration-150 select-none overflow-hidden"
+                    :aria-label="cell.type + ' ' + (cell.row + 1) + ', ' + (cell.col + 1)"
+                    class="dungeon-stone relative aspect-square rounded-[9px] sm:rounded-[11px] border-2 flex items-center justify-center transition-all duration-150 select-none overflow-hidden"
                     :class="[
                       !cell.revealed
                         ? `${currentTheme.hiddenTile} border-t-[3px] border-b-[5px] shadow-[0_3px_6px_rgba(0,0,0,0.5)]`
@@ -889,27 +923,11 @@ watch(
                       ☁️
                     </span>
 
-                    <!-- Hero Avatar Token -->
-                    <div
-                      v-if="isHostHere(cell.row, cell.col) || isGuestHere(cell.row, cell.col)"
-                      class="relative z-20 flex items-center justify-center rounded-lg bg-amber-400/25 p-0.5 ring-1 ring-amber-300/60"
-                    >
-                      <UserAvatar
-                        v-if="isHostHere(cell.row, cell.col)"
-                        :display-name="session.host.displayName"
-                        :avatar-url="session.host.avatarUrl"
-                        :skin-image-url="session.host.equippedSkinImageUrl"
-                        :skin-rarity="session.host.equippedSkinRarity"
-                        size="xs"
-                      />
-                      <UserAvatar
-                        v-if="isGuestHere(cell.row, cell.col) && session.guest"
-                        :display-name="session.guest.displayName"
-                        :avatar-url="session.guest.avatarUrl"
-                        :skin-image-url="session.guest.equippedSkinImageUrl"
-                        :skin-rarity="session.guest.equippedSkinRarity"
-                        size="xs"
-                      />
+                    <div v-if="isHostHere(cell.row, cell.col) || isGuestHere(cell.row, cell.col)" class="party">
+                      <img v-if="isHostHere(cell.row, cell.col)" :alt="session.host.displayName"
+                        :src="skinImage(session.host.equippedSkinImageUrl)" @error="fallbackSkin" />
+                      <img v-if="session.guest && isGuestHere(cell.row, cell.col)" :alt="session.guest.displayName"
+                        :src="skinImage(session.guest.equippedSkinImageUrl)" @error="fallbackSkin" />
                     </div>
 
                     <!-- Unrevealed Fog Pulse Dot -->
@@ -926,6 +944,7 @@ watch(
                       :type="cell.type"
                       :hsk-level="session.hskLevel"
                       :cleared="cell.cleared"
+                      :final-boss="session.finalBoss"
                       :boss-hp="cell.bossHp"
                       :boss-max-hp="cell.bossMaxHp"
                     />
@@ -935,81 +954,25 @@ watch(
             </div>
           </div>
 
-          <!-- Dungelot Bottom Carved Parapet / Hero Alcove -->
-          <div class="relative border-t-[4px] border-[#0B0E14] bg-gradient-to-b from-[#2A303D] via-[#1C2029] to-[#13161D] px-4 pt-3 pb-3.5 text-white">
-            <div class="flex items-end justify-between gap-2">
-              <!-- Left: Illustrated Leather Adventurer Backpack -->
-              <RouterLink
-                to="/bag"
-                class="group flex flex-col items-center gap-0.5 rounded-2xl bg-black/30 border border-white/10 p-2 hover:border-amber-400/60 transition"
-                title="Mở Túi đồ"
-              >
-                <svg viewBox="0 0 44 44" class="h-10 w-10 drop-shadow-[0_3px_4px_rgba(0,0,0,0.7)] group-hover:scale-105 transition-transform">
-                  <rect x="8" y="12" width="28" height="24" rx="6" fill="#9A5424" stroke="#0F172A" stroke-width="2.4" />
-                  <path d="M8 17 C8 10 36 10 36 17 L34 24 H10 Z" fill="#B86B32" stroke="#0F172A" stroke-width="2.2" />
-                  <rect x="19" y="21" width="6" height="7" rx="1.5" fill="#FACC15" stroke="#0F172A" stroke-width="1.6" />
-                  <rect x="14" y="29" width="16" height="5" rx="2" fill="#7C3F18" stroke="#0F172A" stroke-width="1.6" />
-                </svg>
-              </RouterLink>
-
-              <!-- Center: Hero Pedestal + Hearts & Mana Stat Strip -->
-              <div class="flex flex-col items-center gap-1.5 flex-1 min-w-0">
-                <div class="relative -mt-7 rounded-full border-[3px] border-[#0F172A] bg-[#1E2430] p-1 shadow-[0_6px_16px_rgba(0,0,0,0.8)]">
-                  <UserAvatar
-                    v-if="mePlayer"
-                    :display-name="mePlayer.displayName"
-                    :avatar-url="mePlayer.avatarUrl"
-                    :skin-image-url="mePlayer.equippedSkinImageUrl"
-                    :skin-rarity="mePlayer.equippedSkinRarity"
-                    size="md"
-                  />
-                </div>
-
-                <!-- Dungelot Gold Frame Progress / Hearts Strip -->
-                <div class="flex flex-wrap items-center justify-center gap-2 rounded-full border border-[#5B452D] bg-[#10141B] px-3 py-1 shadow-inner">
-                  <div class="inline-flex items-center gap-0.5">
-                    <Heart
-                      v-for="h in session.maxHearts"
-                      :key="h"
-                      class="h-4 w-4"
-                      :class="h <= session.hearts ? 'fill-rose-500 text-rose-400 drop-shadow-[0_0_4px_rgba(244,63,94,0.7)]' : 'text-stone-700'"
-                    />
-                  </div>
-                  <template v-if="session.mode === 'COOP'">
-                    <span class="text-[11px] font-black text-amber-300 flex items-center gap-0.5">
-                      <Zap class="h-3 w-3 fill-amber-400" /> {{ mePlayer?.energy ?? 0 }}
-                    </span>
-                  </template>
-                </div>
-              </div>
-
-              <!-- Right: Illustrated Red Spellbook Tome (toggles Event Log) -->
-              <button
-                type="button"
-                @click="showEventBook = !showEventBook"
-                class="group flex flex-col items-center gap-0.5 rounded-2xl bg-black/30 border p-2 transition cursor-pointer"
-                :class="showEventBook ? 'border-amber-400 bg-amber-950/40' : 'border-white/10 hover:border-amber-400/60'"
-                title="Nhật ký thám hiểm"
-              >
-                <svg viewBox="0 0 44 44" class="h-10 w-10 drop-shadow-[0_3px_4px_rgba(0,0,0,0.7)] group-hover:scale-105 transition-transform">
-                  <path d="M10 10 L32 6 L37 32 L15 37 Z" fill="#B91C1C" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
-                  <path d="M10 10 L15 37 L12 39 L7 12 Z" fill="#7F1D1D" stroke="#0F172A" stroke-width="2" />
-                  <polygon points="23,14 25,19 30,20 26,23 27,28 23,25 19,28 20,23 16,20 21,19" fill="#FACC15" stroke="#78350F" stroke-width="1" />
-                </svg>
+          <div v-if="session.status !== 'WON' && session.status !== 'LOST'"
+            class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t-4 border-[#0B0E14] bg-gradient-to-b from-[#2A303D] to-[#13161D] p-2.5 text-xs font-black text-white">
+            <template v-if="session.mode === 'COOP'">
+              <button type="button" @click="copyRoomCode(session.roomCode)" title="Sao chép mã phòng"
+                class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-2 py-2 hover:bg-white/20">
+                {{ session.roomCode }} <Copy class="size-3" />
               </button>
-            </div>
+              <span v-if="partner" class="text-cyan-200">Đồng đội · ♥ {{ partner.hearts }} · ⚡ {{ partner.energy }}</span>
+            </template>
+            <button type="button" @click="leaveAndAbandonDungeon" :disabled="actionBusy"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 hover:bg-rose-700 disabled:opacity-50">
+              <LogOut class="size-4" /> Thoát trận
+            </button>
           </div>
         </div>
 
-        <!-- Co-op Partner Status Strip (when Co-op) -->
-        <div
-          v-if="session.mode === 'COOP'"
-          class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 dark:border-stone-700 bg-white/85 dark:bg-stone-900/80 px-4 py-2 text-xs font-black"
-        >
-          <span class="text-amber-700 dark:text-amber-300">⚡ {{ session.host.displayName }}: {{ session.host.energy }}</span>
-          <span v-if="session.guest" class="text-cyan-700 dark:text-cyan-300">⚡ {{ session.guest.displayName }}: {{ session.guest.energy }}</span>
-        </div>
-
+        <p v-if="mePlayer?.hearts === 0 && session.status === 'IN_PROGRESS'" class="text-center font-bold">
+          Bạn đã hết tim. Hãy cổ vũ đồng đội!
+        </p>
         <!-- WON / LOST Banner -->
         <div
           v-if="session.status === 'WON'"
@@ -1065,41 +1028,15 @@ watch(
           </button>
         </div>
 
-        <!-- Expandable Chronicle Event Log when Spellbook is tapped -->
-        <Transition name="holyy-fade">
-          <div v-if="showEventBook" class="holyy-card p-4 space-y-2">
-            <div class="flex items-center justify-between text-xs font-black uppercase tracking-wider text-stone-500">
-              <span class="flex items-center gap-1.5">
-                <Swords class="h-3.5 w-3.5 text-amber-600" /> Nhật ký thám hiểm
-              </span>
-              <button type="button" @click="showEventBook = false" class="text-stone-400 hover:text-stone-700 cursor-pointer">
-                <X class="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <ul class="space-y-1 text-xs text-stone-700 dark:text-stone-300 max-h-32 overflow-y-auto">
-              <li v-for="(log, idx) in session.eventLog" :key="idx" class="border-b border-stone-100 dark:border-stone-800 pb-1">
-                {{ log }}
-              </li>
-            </ul>
-          </div>
-        </Transition>
       </div>
 
       <!-- BOSS COMBAT CHALLENGE MODAL -->
       <Teleport to="body">
-        <div
-          v-if="activeBossCombat && bossChallenge"
-          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4"
-        >
-          <div class="w-full max-w-lg rounded-3xl border-2 border-amber-400/70 bg-[#FFFDF8] dark:bg-stone-900 p-5 sm:p-6 shadow-2xl space-y-4">
+        <BossArena v-if="activeBossCombat && bossChallenge && mePlayer"
+          :fight="activeBossCombat" :player="mePlayer" :phase="phase">
+          <div v-if="phase === 'question'" class="w-full max-w-lg rounded-3xl border-2 border-amber-400/70 bg-[#FFFDF8] dark:bg-stone-900 p-4 shadow-2xl space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-sm font-black text-stone-900 dark:text-stone-100">
-                {{ activeBossCombat.isFinalBoss ? '👑 BOSS CUỐI CANH RƯƠNG' : '⚔️ MINIBOSS' }}
-                <span class="ml-2 text-xs font-black text-rose-600 dark:text-rose-300">
-                  (HP {{ activeBossCombat.bossHp }}/{{ activeBossCombat.bossMaxHp }})
-                </span>
-              </div>
-
+              <b>Đỡ đòn</b>
               <span class="rounded-full bg-amber-100 dark:bg-amber-950/60 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-200">
                 ⏱️ {{ challengeTimeLeft }}s
               </span>
@@ -1205,8 +1142,46 @@ watch(
               </button>
             </div>
           </div>
-        </div>
+        </BossArena>
       </Teleport>
     </template>
   </div>
 </template>
+
+<style scoped>
+.ticket-gain {
+  position: fixed;
+  z-index: 200;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: #fff1b1;
+  font-size: clamp(26px, 5vw, 38px);
+  font-weight: 950;
+  text-shadow: 0 3px 0 #672e16;
+  -webkit-text-stroke: 3px #672e16;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 4px 8px #5c291655);
+  animation: gain-ticket 1.8s ease-out both;
+}
+.ticket-gain img { width: 2.5em; transform: rotate(-12deg) }
+@keyframes gain-ticket {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(.65) }
+  16% { opacity: 1; transform: translate(-50%, -70%) scale(1.1) }
+  32% { transform: translate(-50%, -85%) }
+  60% { opacity: 1 }
+  100% { opacity: 0; transform: translate(-50%, -240%) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket-gain { animation-name: fade-ticket }
+  @keyframes fade-ticket { 60% { opacity: 1 } to { opacity: 0 } }
+}
+.party {position:absolute;inset:0;display:flex;align-items:end;justify-content:center;z-index:2;background:radial-gradient(#feca5c80,transparent 75%)}
+.party img {min-width:0;height:100%;object-fit:contain;filter:drop-shadow(0 2px 1px #120e0f)}
+.dungeon-stone::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 3px 0 #fff2,inset 3px 0 0 #fff1,inset -3px -4px 0 #130d1c60}
+</style>

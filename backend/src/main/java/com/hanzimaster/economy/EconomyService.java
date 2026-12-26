@@ -532,6 +532,11 @@ public class EconomyService {
         return LocalDate.now(StudyProgressService.VN_ZONE);
     }
 
+    public User lockUser(String email) {
+        return userRepository.findLockedByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng"));
+    }
+
     public User findUser(String email) {
         return userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng"));

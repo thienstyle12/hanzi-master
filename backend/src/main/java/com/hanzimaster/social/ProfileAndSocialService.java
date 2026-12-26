@@ -85,7 +85,7 @@ public class ProfileAndSocialService {
 
     @Transactional
     public SkinSpinResponse spinSkinRoulette(String email) {
-        User user = economyService.findUser(email);
+        User user = economyService.lockUser(email);
         if (user.getSkinKeys() < 1) {
             throw new IllegalArgumentException(
                     "Bạn chưa có Chìa! Hãy đi Thám hiểm cùng Holyy và hạ Boss cuối để nhận chìa.");
@@ -105,6 +105,7 @@ public class ProfileAndSocialService {
             created.setQuantity(1);
             created.setObtainedAt(Instant.now());
             userSkinRepository.save(created);
+            economyService.adjustCoins(user, 50, "NEW_SKIN", "Skin mới: " + won.nameVi());
         } else {
             UserSkin existing = existingOpt.get();
             existing.setQuantity(existing.getQuantity() + 1);

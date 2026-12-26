@@ -28,6 +28,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import CollapsibleHeader from './components/CollapsibleHeader.vue'
 import VietnamClock from './components/VietnamClock.vue'
+import FoxCompanion from './components/FoxCompanion.vue'
 import FoxLogo from './components/FoxLogo.vue'
 import ProfileModal from './components/ProfileModal.vue'
 import SnowfallOverlay from './components/SnowfallOverlay.vue'
@@ -804,6 +805,7 @@ async function handleLogout() {
           <component :is="Component" />
         </Transition>
       </RouterView>
+      <FoxCompanion v-if="auth.user?.equippedSkinImageUrl" :src="auth.user.equippedSkinImageUrl" />
     </main>
 
     <footer class="mt-10 border-t border-stone-200/80 bg-stone-50/80 backdrop-blur-xs">

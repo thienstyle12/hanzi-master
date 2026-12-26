@@ -10,6 +10,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "users")
+@org.hibernate.annotations.DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
@@ -71,6 +72,9 @@ public class User {
 
     @Column(name = "skin_keys", nullable = false)
     private int skinKeys = 0;
+
+    @Column(name = "dungeon_tickets", nullable = false)
+    private int dungeonTickets;
 
     @Column(name = "premium_bait", nullable = false)
     private int premiumBait = 0;

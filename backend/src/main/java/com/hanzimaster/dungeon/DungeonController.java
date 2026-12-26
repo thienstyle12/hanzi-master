@@ -19,6 +19,11 @@ public class DungeonController {
         return ApiResponse.ok(dungeonService.getLobby(authentication.getName()));
     }
 
+    @PostMapping("/tickets")
+    public ApiResponse<TicketBalance> buyTickets(Authentication authentication, @Valid @RequestBody TicketRequest request) {
+        return ApiResponse.ok(dungeonService.buyTickets(authentication.getName(), request.quantity()));
+    }
+
     @PostMapping("/start")
     public ApiResponse<DungeonSessionDto> startDungeon(
             Authentication authentication,
