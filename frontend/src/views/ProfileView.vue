@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -238,9 +239,7 @@ function backToOwnProfile() {
       </div>
     </Transition>
 
-    <div v-if="loading" class="holyy-card p-10 text-center text-sm font-bold text-stone-500">
-      Holyy đang mở hồ sơ...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <template v-else-if="profile">
       <!-- Viewing Friend Banner -->

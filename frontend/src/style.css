@@ -1265,15 +1265,15 @@ body {
   }
 
   .holyy-lesson-title {
-    color: #261810 !important;
+    color: var(--lesson-title, #261810) !important;
   }
 
   .holyy-lesson-desc {
-    color: #5b4637 !important;
+    color: var(--lesson-detail, #5b4637) !important;
   }
 
   .holyy-lesson-meta {
-    color: #614b3c !important;
+    color: var(--lesson-detail, #614b3c) !important;
   }
 
   .holyy-lesson-lock-bar {
@@ -1408,45 +1408,42 @@ body {
   }
 
   .holyy-milestone-banner {
-    background: linear-gradient(90deg, #241b3d 0%, #2d224c 52%, #3a2a58 100%) !important;
-    border: 1.5px solid #6e5bc2 !important;
-    color: #f6f2ff !important;
-    box-shadow: 0 8px 24px -10px rgba(90, 63, 196, 0.45);
+    background: linear-gradient(90deg, #9a3412 0%, #c2410c 58%, #ea580c 100%) !important;
+    border: 2px solid #14110f !important;
+    color: #ffffff !important;
+    box-shadow: 5px 5px 0 #fdba74;
   }
   .holyy-milestone-banner:hover {
-    border-color: #8e7be6 !important;
-    box-shadow: 0 12px 28px -10px rgba(105, 76, 224, 0.55);
+    border-color: #14110f !important;
+    box-shadow: 7px 7px 0 #fb923c;
   }
 }
 
 /* =========================================================================
-   HOLYY WARM MIDNIGHT LACQUER DARK MODE (html.dark)
+   HOLYY DARK MODE
    ========================================================================= */
-html.dark body {
-  color: #f5ede3;
-  background-color: #14100e;
-  background-image:
-    radial-gradient(ellipse 60% 40% at 0% -5%, rgba(242, 106, 27, 0.14), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 100% 0%, rgba(245, 183, 61, 0.1), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23473930' stroke-opacity='0.35' stroke-width='1'%3E%3Cpath d='M0 28a14 14 0 0 1 28 0a14 14 0 0 1 28 0'/%3E%3Cpath d='M7 28a7 7 0 0 1 14 0a7 7 0 0 1 14 0a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-html.dark .holyy-card {
-  background: rgba(31, 24, 21, 0.95);
-  border-color: #3d3028;
-  color: #f5ede3;
-  box-shadow: 0 6px 24px -8px rgba(0, 0, 0, 0.55);
+html.dark {
+  --night-page: #242128;
+  --night-panel: #353139;
+  --night-raised: #48414a;
+  --night-hover: #594b50;
+  --night-line: #615660;
+  --night-ink: #171419;
+  --night-paper: #ffe5c4;
+  --night-accent: #ffb575;
+  --night-offset: #d76a32;
+  --night-shadow: 5px 5px 0 var(--night-offset);
 }
 
 html.dark .holyy-tab-bar {
-  background: rgba(38, 29, 24, 0.95);
-  border-color: #46372e;
+  background: var(--night-panel);
+  border-color: var(--night-line);
 }
 
 html.dark .holyy-tab:not(.holyy-tab--active) {
-  color: #cbbba9;
-  border-color: #4a3a30;
-  background: rgba(42, 33, 28, 0.9);
+  color: #f0dccc;
+  border-color: var(--night-line);
+  background: var(--night-raised);
 }
 
 html.dark .holyy-tab:hover:not(.holyy-tab--active) {
@@ -1454,71 +1451,94 @@ html.dark .holyy-tab:hover:not(.holyy-tab--active) {
   background: rgba(255, 255, 255, 0.05);
 }
 
+html.dark .holyy-btn-icon-soft,
 html.dark .holyy-btn-secondary,
 html.dark .holyy-btn-soft,
 html.dark .holyy-btn-ghost {
   color: #f4e8d8;
-  border-color: #4a3b31;
-  background: linear-gradient(180deg, #2d231d 0%, #231a16 100%);
+  border-color: var(--night-line);
+  background: var(--night-raised);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 #120d0a;
 }
 
+html.dark .holyy-btn-icon-soft:hover:not(:disabled),
 html.dark .holyy-btn-secondary:hover:not(:disabled),
 html.dark .holyy-btn-soft:hover:not(:disabled),
 html.dark .holyy-btn-ghost:hover:not(:disabled) {
   color: #ffd59e;
   border-color: #8f4c24;
-  background: linear-gradient(180deg, #3b2c23 0%, #2c2019 100%);
+  background: var(--night-hover);
+}
+
+/* A small area of light paper keeps dense strokes legible. */
+html.dark .holyy-choice.lesson-hanzi-tile {
+  background: linear-gradient(#fff1da, var(--night-paper));
+  color: #2c1b17;
+}
+
+html.dark .holyy-choice.lesson-hanzi-tile:hover {
+  background: #fff2df;
+}
+
+html.dark .lesson-hanzi-note {
+  background-color: #503b36;
+  border-color: #ff9147;
+  color: #ffe2c5;
+}
+
+html.dark .lesson-hanzi-note strong {
+  color: var(--night-accent);
 }
 
 html.dark .lesson-hanzi-cta {
-  color: #fff1d7;
-  border-color: #a87843;
-  background: linear-gradient(180deg, #75512f 0%, #59391f 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 239, 210, 0.2),
-    0 3px 0 #382315,
-    0 6px 14px -6px rgba(0, 0, 0, 0.48);
+  color: #642609;
+  background: linear-gradient(#ffdbaf, #ffb879);
 }
 
 html.dark .lesson-hanzi-cta:hover:not(:disabled) {
-  color: #fff8e9;
-  border-color: #d2a05f;
-  background: linear-gradient(180deg, #89603a 0%, #6b4526 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 223, 0.25),
-    0 4px 0 #382315,
-    0 8px 18px -6px rgba(0, 0, 0, 0.52);
-}
-
-html.dark .lesson-hanzi-cta:active:not(:disabled) {
-  box-shadow: inset 0 1px 2px rgba(28, 17, 8, 0.38), 0 1px 0 #382315;
+  color: #572007;
+  background: linear-gradient(#ffe8c9, #ffca90);
 }
 
 html.dark .holyy-nav-pill--parchment,
 html.dark .holyy-nav-pill--soft {
   color: #f5ede3;
-  border-color: #4a3b31;
-  background: linear-gradient(180deg, #2b211c 0%, #211915 100%);
+  border-color: var(--night-line);
+  background: var(--night-raised);
 }
 
 html.dark .holyy-choice {
-  color: #f5ede3;
-  border-color: #46382f;
-  background: linear-gradient(180deg, #29201b 0%, #211915 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 0 #110c0a;
+  color: #fff8ef;
+  background: var(--night-raised);
 }
 
 html.dark .holyy-choice:hover:not(:disabled) {
-  color: #ffddae;
-  border-color: #d96b27;
-  background: linear-gradient(180deg, #372820 0%, #2b1f18 100%);
+  background: var(--night-hover);
+}
+
+html.dark .holyy-choice.holyy-choice--selected,
+html.dark .holyy-choice.holyy-choice--selected:hover:not(:disabled) {
+  background: #62412f;
+  border-color: var(--night-accent) !important;
+  color: #ffe3c6;
+}
+
+html.dark .holyy-choice.holyy-choice--correct {
+  background: #204c46;
+  border-color: #61d9ac !important;
+  color: #cdffec;
+}
+
+html.dark .holyy-choice.holyy-choice--wrong {
+  background: #603442;
+  border-color: #ff8f9e !important;
+  color: #ffe1e7;
 }
 
 html.dark .holyy-chip {
   color: #f5ede3;
-  border-color: #4c3d32;
-  background: linear-gradient(180deg, #2f241f 0%, #241b17 100%);
+  border-color: var(--night-line);
+  background: var(--night-raised);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 #120d0a;
 }
 
@@ -1535,11 +1555,16 @@ html.dark .holyy-chip {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
+html.dark .bg-stone-100,
+html.dark .bg-stone-50 {
+  background-color: var(--night-raised) !important;
+  color: #f5ede3;
+}
+
 html.dark .bg-white,
 html.dark .bg-white\/90,
 html.dark .bg-white\/85,
 html.dark .bg-white\/80,
-html.dark .bg-stone-50,
 html.dark .bg-stone-50\/70,
 html.dark .bg-stone-50\/80,
 html.dark .bg-stone-50\/90,
@@ -1563,14 +1588,13 @@ html.dark .bg-amber-50\/80,
 html.dark .bg-amber-50\/90,
 html.dark .bg-rose-50,
 html.dark .bg-rose-50\/70,
-html.dark .bg-rose-50\/90,
-html.dark .bg-stone-100 {
-  background-color: #221b17 !important;
+html.dark .bg-rose-50\/90 {
+  background-color: var(--night-panel) !important;
   color: #f5ede3;
 }
 
 html.dark .bg-indigo-50 {
-  background-color: #1f1b30 !important;
+  background-color: #373957 !important;
   color: #ede9fe;
 }
 
@@ -1581,19 +1605,19 @@ html.dark .bg-\[\#F3FCF8\],
 html.dark .bg-\[\#EEF9F1\],
 html.dark .bg-\[\#EAF8EF\],
 html.dark .bg-\[\#ECFDF5\] {
-  background-color: #18251f !important;
+  background-color: #243f42 !important;
   color: #e7f6ee;
 }
 
 html.dark .bg-\[\#FFF9E7\] {
-  background-color: #2a2115 !important;
+  background-color: #534032 !important;
   color: #fef3c7;
 }
 
 html.dark .bg-\[\#E8DAC2\],
 html.dark .bg-\[\#EFE3CE\] {
-  background-color: #332720 !important;
-  border-color: #4f3d31 !important;
+  background-color: var(--night-raised) !important;
+  border-color: var(--night-line) !important;
 }
 
 /* Override pastel linear-gradients so light gradient cards darken cleanly in dark mode */
@@ -1603,21 +1627,21 @@ html.dark .from-rose-50\/90:not(.holyy-btn),
 html.dark .from-stone-50:not(.holyy-btn),
 html.dark [class*="from-\[\#FFF"]:not(.holyy-btn):not(.holyy-game-scrim-r):not(.holyy-game-scrim-b):not(.archery-stage-hud),
 html.dark [class*="from-\[\#FCF"]:not(.holyy-btn) {
-  background-image: linear-gradient(135deg, #281f1a 0%, #1f1815 55%, #2d2119 100%) !important;
-  border-color: #4a382c !important;
+  background-image: linear-gradient(135deg, #42373c, var(--night-panel)) !important;
+  border-color: var(--night-line) !important;
   color: #f5ede3;
 }
 
 html.dark .from-indigo-50:not(.holyy-btn),
 html.dark [class*="from-\[\#F5F7FF\]"]:not(.holyy-btn) {
-  background-image: linear-gradient(135deg, #211c36 0%, #1c1828 55%, #261f1b 100%) !important;
+  background-image: linear-gradient(135deg, #403c60, var(--night-panel)) !important;
   border-color: #463a72 !important;
   color: #f5ede3;
 }
 
 html.dark .from-emerald-50:not(.holyy-btn),
 html.dark .from-sky-50:not(.holyy-btn) {
-  background-image: linear-gradient(135deg, #16261f 0%, #1a211e 100%) !important;
+  background-image: linear-gradient(135deg, #284a49, var(--night-panel)) !important;
   border-color: #2e5241 !important;
   color: #f5ede3;
 }
@@ -1661,7 +1685,55 @@ html.dark .text-\[\#6E5540\],
 html.dark .text-\[\#7B695E\],
 html.dark .text-\[\#7D6550\],
 html.dark .text-\[\#8A7768\] {
-  color: #c7b8a8 !important;
+  color: #d9cfc9 !important;
+}
+
+/* Shared frames used by menus, dialogs and inline character tiles. */
+html.dark :is(.dark\:border-\[\#FED7AA\], .dark\:border-\[\#FDBA74\]) {
+  border-color: var(--night-ink);
+  box-shadow: 2px 2px 0 var(--night-ink);
+}
+
+html.dark .holyy-menu {
+  box-shadow: var(--night-shadow);
+}
+
+html.dark .dark\:bg-\[\#2A2018\],
+html.dark .dark\:bg-\[\#14100D\] {
+  background-color: var(--night-raised) !important;
+}
+
+html.dark .holyy-menu :is(a, button):hover {
+  background-color: var(--night-hover);
+}
+
+html.dark .holyy-menu :is(.bg-stone-900, [aria-current="page"]) {
+  background: #62412f;
+  color: #ffe3c6;
+  box-shadow: inset 3px 0 var(--night-accent);
+}
+
+html.dark .holyy-menu .text-rose-700,
+html.dark .holyy-card .text-rose-700,
+html.dark .holyy-card .text-rose-600 {
+  color: var(--night-accent);
+}
+
+html.dark .holyy-review-stats.holyy-card {
+  border-color: var(--night-ink) !important;
+}
+
+html.dark .holyy-review-stats .text-emerald-700 {
+  color: #76e4b5;
+}
+
+html.dark .holyy-translation-options span {
+  background-color: var(--night-raised) !important;
+  color: var(--night-paper);
+}
+
+html.dark .holyy-translation-options svg {
+  color: var(--night-accent);
 }
 
 html.dark .border-stone-200,
@@ -1678,61 +1750,107 @@ html.dark .border-\[\#EFE3D2\],
 html.dark .border-\[\#E5D7C4\],
 html.dark .border-\[\#E6B86A\],
 html.dark .border-\[\#E6CDA6\] {
-  border-color: #46372e !important;
+  border-color: var(--night-line) !important;
 }
 
-html.dark input,
+html.dark input:not([type="range"]),
 html.dark textarea,
 html.dark select {
-  background-color: #191310 !important;
+  background-color: var(--night-raised) !important;
   color: #f5ede3 !important;
-  border-color: #46372e !important;
+  border-color: var(--night-line) !important;
 }
 
 /* =========================================================================
-   CHRISTMAS SEASONAL UPGRADE — Deep Pine, Cranberry Red, Snow Frost & Gold
-   Applies tastefully across ALL sections (.holyy-hero, .holyy-card, buttons)
+   BAUHAUS DESIGN SYSTEM — White & Orange (Deep → Light)
+   Geometric, functional, sharp 0px angles, bold offset block shadows.
+   No snow caps on UI (falling SnowfallOverlay remains active).
+   Note: Flashcards (.sp-*) intentionally use Soft Pastel rounded style.
    ========================================================================= */
+:root {
+  --bauhaus-orange-900: #9a3412;
+  --bauhaus-orange-700: #c2410c;
+  --bauhaus-orange-600: #ea580c;
+  --bauhaus-orange-500: #f97316;
+  --bauhaus-orange-400: #fb923c;
+  --bauhaus-orange-300: #fdba74;
+  --bauhaus-orange-200: #fed7aa;
+  --bauhaus-orange-100: #ffedd5;
+  --bauhaus-orange-50: #fff7ed;
+  --bauhaus-black: #14110f;
+  --bauhaus-white: #ffffff;
+}
+
 body {
+  background-color: #fffbf7 !important;
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(185, 48, 48, 0.065) 0%, transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(39, 98, 72, 0.085) 0%, transparent 44%),
-    radial-gradient(circle at 50% 100%, rgba(140, 185, 210, 0.1) 0%, transparent 50%);
+    linear-gradient(to right, rgba(234, 88, 12, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(234, 88, 12, 0.06) 1px, transparent 1px) !important;
+  background-size: 32px 32px !important;
+  color: var(--bauhaus-black);
 }
 
 html.dark body {
-  background-color: #11181c !important;
+  min-height: 100vh;
+  background-color: var(--night-page) !important;
   background-image:
-    radial-gradient(circle at 8% 0%, rgba(190, 48, 48, 0.14) 0%, transparent 40%),
-    radial-gradient(circle at 92% 4%, rgba(44, 118, 86, 0.2) 0%, transparent 44%),
-    radial-gradient(circle at 50% 100%, rgba(56, 98, 128, 0.14) 0%, transparent 52%);
+    linear-gradient(to right, rgb(255 182 117 / 5%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 182 117 / 5%) 1px, transparent 1px) !important;
+  background-size: 32px 32px !important;
+  color: #fff8ef;
 }
 
-/* Hero Banner: Deep Forest Pine + Cranberry Glow + Subtle Snowflake Filigree */
+/* Header: Crisp flat bar with bold Bauhaus orange stripe */
+.xmas-header {
+  border-bottom: 3px solid var(--bauhaus-black) !important;
+  background: var(--bauhaus-white) !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 4px 0 var(--bauhaus-orange-500) !important;
+}
+
+html.dark .xmas-header {
+  background: var(--night-panel) !important;
+  box-shadow: 0 4px 0 var(--night-offset) !important;
+}
+
+/* Hero Banner: Bold asymmetric Bauhaus White + Orange (deep → light) */
 .holyy-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0px !important;
+  border: 3px solid var(--bauhaus-black) !important;
   background:
-    radial-gradient(circle at 86% 18%, rgba(248, 214, 118, 0.24), transparent 44%),
-    radial-gradient(circle at 8% 105%, rgba(182, 42, 42, 0.42), transparent 52%),
-    linear-gradient(135deg, #163329 0%, #214a3b 52%, #5e2222 100%) !important;
-  border: 1px solid rgba(236, 206, 132, 0.42) !important;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.35),
-    0 14px 32px -12px rgba(20, 46, 36, 0.38) !important;
+    linear-gradient(
+      125deg,
+      var(--bauhaus-orange-900) 0%,
+      var(--bauhaus-orange-700) 42%,
+      var(--bauhaus-orange-500) 76%,
+      var(--bauhaus-orange-400) 100%
+    ) !important;
+  color: var(--bauhaus-white) !important;
+  box-shadow: 8px 8px 0 var(--bauhaus-orange-300) !important;
 }
 
 .holyy-hero::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M18 10v16M10 18h16M12.3 12.3l11.4 11.4M23.7 12.3L12.3 23.7'/%3E%3Ccircle cx='54' cy='52' r='1.6' fill='%23ffffff' fill-opacity='0.14' stroke='none'/%3E%3Ccircle cx='46' cy='22' r='1.2' fill='%23ffe6a3' fill-opacity='0.22' stroke='none'/%3E%3Cpath d='M54 38v10M49 43h10M50.5 39.5l7 7M57.5 39.5l-7 7'/%3E%3C/g%3E%3C/svg%3E") !important;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 92% 24%, var(--bauhaus-orange-100) 0%, var(--bauhaus-orange-100) 18px, transparent 19px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 40px 40px, 40px 40px !important;
 }
 
-/* All Sections / Cards: Frosted White-Top Snow Rim + Subtle Holly-Gold Ribbon */
+/* Cards & Sections: Sharp geometric rectangles, thick borders, offset orange block shadow */
 .holyy-card {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 248, 0.94) 100%) !important;
-  border: 1px solid rgba(190, 206, 198, 0.72) !important;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    0 8px 24px -12px rgba(26, 56, 44, 0.14) !important;
+  border-radius: 0px !important;
+  background: var(--bauhaus-white) !important;
+  border: 2.5px solid var(--bauhaus-black) !important;
+  box-shadow: 6px 6px 0 var(--bauhaus-orange-500) !important;
 }
 
 .holyy-card::before {
@@ -1740,132 +1858,325 @@ html.dark body {
   position: absolute;
   inset-inline: 0;
   top: 0;
-  height: 3px;
+  height: 5px;
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(184, 50, 50, 0.75) 0%,
-    rgba(220, 178, 86, 0.85) 28%,
-    rgba(47, 107, 79, 0.8) 50%,
-    rgba(220, 178, 86, 0.85) 72%,
-    rgba(184, 50, 50, 0.75) 100%
-  );
-  opacity: 0.78;
+    var(--bauhaus-orange-900) 0%,
+    var(--bauhaus-orange-600) 40%,
+    var(--bauhaus-orange-400) 75%,
+    var(--bauhaus-orange-200) 100%
+  ) !important;
 }
 
 html.dark .holyy-card {
-  background: linear-gradient(180deg, rgba(27, 40, 42, 0.94) 0%, rgba(20, 29, 32, 0.95) 100%) !important;
-  border-color: rgba(116, 152, 140, 0.28) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 12px 30px -14px rgba(0, 0, 0, 0.55) !important;
+  background: var(--night-panel) !important;
+  border-color: var(--night-ink) !important;
+  color: #fff8ef;
+  box-shadow: var(--night-shadow) !important;
 }
 
 html.dark .holyy-card::before {
-  opacity: 0.9;
+  height: 4px;
+  opacity: 1;
 }
 
-/* Primary Buttons: Warm Cranberry Holly Red */
+/* Sharp geometric buttons, tabs, nav pills, chips, choice tiles & icon buttons */
+.holyy-btn,
+.holyy-tab,
+.holyy-nav-pill,
+.holyy-choice,
+.holyy-chip,
+.holyy-btn-icon,
+.holyy-btn-icon-soft,
+.holyy-btn-icon-danger {
+  border-radius: 0px !important;
+  border: 2px solid var(--bauhaus-black) !important;
+  box-shadow: 3px 3px 0 var(--bauhaus-black) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.015em;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease !important;
+}
+
+html.dark .holyy-btn,
+html.dark .holyy-tab,
+html.dark .holyy-nav-pill,
+html.dark .holyy-choice,
+html.dark .holyy-chip,
+html.dark .holyy-btn-icon,
+html.dark .holyy-btn-icon-soft,
+html.dark .holyy-btn-icon-danger {
+  border-color: var(--night-ink) !important;
+  box-shadow: 3px 3px 0 var(--night-ink) !important;
+}
+
+.holyy-btn:hover:not(:disabled),
+.holyy-tab:hover:not(:disabled),
+.holyy-nav-pill:hover:not(:disabled),
+.holyy-choice:hover:not(:disabled),
+.holyy-chip:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--bauhaus-orange-600) !important;
+}
+
+html.dark .holyy-btn:hover:not(:disabled),
+html.dark .holyy-tab:hover:not(:disabled),
+html.dark .holyy-nav-pill:hover:not(:disabled),
+html.dark .holyy-choice:hover:not(:disabled),
+html.dark .holyy-chip:hover:not(:disabled) {
+  box-shadow: 4px 4px 0 var(--night-offset) !important;
+}
+
+.holyy-btn:active:not(:disabled),
+.holyy-tab:active:not(:disabled),
+.holyy-nav-pill:active:not(:disabled),
+.holyy-choice:active:not(:disabled),
+.holyy-chip:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--bauhaus-black) !important;
+}
+
+/* Primary Action Button: Deep → Vibrant Bauhaus Orange */
 .holyy-btn-primary {
-  background: linear-gradient(180deg, #cf4040 0%, #b32c2c 60%, #962222 100%) !important;
-  border-color: rgba(245, 210, 130, 0.5) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 238, 224, 0.35),
-    0 4px 12px -4px rgba(156, 36, 36, 0.45) !important;
+  background: var(--bauhaus-orange-600) !important;
+  color: var(--bauhaus-white) !important;
+  border-color: var(--bauhaus-black) !important;
 }
 
 .holyy-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #db4949 0%, #be3232 60%, #a02626 100%) !important;
+  background: var(--bauhaus-orange-700) !important;
+  color: var(--bauhaus-white) !important;
 }
 
-/* Festive Header Snow Rim */
-.xmas-header {
-  border-bottom: 1px solid rgba(47, 107, 79, 0.25) !important;
-  background: linear-gradient(180deg, rgba(250, 252, 250, 0.94) 0%, rgba(244, 248, 246, 0.9) 100%) !important;
+/* Gold / Accent Action Button: Bright Light Orange */
+.holyy-btn-gold,
+.holyy-btn-amber {
+  background: var(--bauhaus-orange-300) !important;
+  color: var(--bauhaus-black) !important;
+  border-color: var(--bauhaus-black) !important;
 }
 
-html.dark .xmas-header {
-  border-bottom: 1px solid rgba(116, 152, 140, 0.22) !important;
-  background: linear-gradient(180deg, rgba(20, 31, 34, 0.94) 0%, rgba(16, 25, 28, 0.92) 100%) !important;
+.holyy-btn-gold:hover:not(:disabled),
+.holyy-btn-amber:hover:not(:disabled) {
+  background: var(--bauhaus-orange-400) !important;
 }
 
-/* Subtle Festive Seal */
-.holyy-seal {
-  background: linear-gradient(135deg, #c63434 0%, #9c2222 100%) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(248, 218, 138, 0.72) !important;
+/* Active Tab & Chip: Vibrant Orange with crisp white text */
+.holyy-tab--active,
+.holyy-chip--active {
+  background: var(--bauhaus-orange-600) !important;
+  color: var(--bauhaus-white) !important;
+  border-color: var(--bauhaus-black) !important;
 }
 
-/* Snow caps stay global; selected screens opt out with .no-snow-cap. */
-:is(
-  button,
-  .holyy-btn,
-  .holyy-card,
-  .holyy-hero,
-  [role="button"],
-  article[class*="rounded-"][class*="border"],
-  section[class*="rounded-"][class*="border"],
-  div[class*="rounded-"][class*="border"][class*="shadow"],
-  div[class*="rounded-2xl"][class*="border"],
-  div[class*="rounded-3xl"][class*="border"]
-) {
+/* Nav Pill variants harmonized to White & Orange */
+.holyy-nav-pill--gold {
+  background: var(--bauhaus-orange-100) !important;
+  color: var(--bauhaus-orange-900) !important;
+}
+
+.holyy-nav-pill--amber {
+  background: var(--bauhaus-orange-300) !important;
+  color: var(--bauhaus-black) !important;
+}
+
+.holyy-nav-pill--jade {
+  background: var(--bauhaus-white) !important;
+  color: var(--bauhaus-black) !important;
+}
+
+html.dark .holyy-nav-pill--jade {
+  background: var(--night-raised) !important;
+  color: #fff6e8 !important;
+}
+
+html.dark .holyy-nav-pill--gold {
+  background: var(--night-paper) !important;
+}
+
+html.dark .holyy-btn-indigo-soft {
+  background: #504568;
+  color: #f1e8ff;
+}
+
+html.dark .holyy-btn-indigo-soft:hover:not(:disabled) {
+  background: #655686;
+}
+
+/* Simple, clean warm panel holding the lesson cards (no stark black/white box-in-box clash) */
+.holyy-course-panel {
   position: relative;
-  isolation: isolate;
+  border-radius: 0px;
+  background: #fff7ed;
+  border: 2px solid #fdba74;
+  box-shadow: 5px 5px 0 #fed7aa;
 }
 
-:is(
-  button,
-  .holyy-btn,
-  .holyy-card,
-  .holyy-hero,
-  [role="button"],
-  article[class*="rounded-"][class*="border"],
-  section[class*="rounded-"][class*="border"],
-  div[class*="rounded-"][class*="border"][class*="shadow"],
-  div[class*="rounded-2xl"][class*="border"],
-  div[class*="rounded-3xl"][class*="border"]
-)::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 auto;
-  height: 14px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(180deg, #fff 0%, #f8fcfd 62%, #e8f1f2 100%);
-  clip-path: polygon(
-    0 0, 100% 0, 100% 43%, 97% 51%, 94% 42%, 91% 62%, 87% 51%, 84% 72%,
-    80% 53%, 76% 65%, 72% 46%, 68% 63%, 64% 52%, 60% 75%, 56% 58%, 52% 69%,
-    48% 48%, 44% 64%, 40% 53%, 36% 76%, 32% 56%, 28% 67%, 24% 47%, 20% 62%,
-    16% 51%, 12% 71%, 8% 53%, 4% 64%, 0 48%
-  );
-  filter: drop-shadow(0 2px 1px rgba(46, 67, 74, 0.28));
+html.dark .holyy-course-panel {
+  background: #26232e;
+  border: 2px solid #96654a;
+  box-shadow: 5px 5px 0 #664334;
 }
 
-.no-snow-cap::before,
-.no-snow-cap *::before {
-  content: none !important;
-  display: none !important;
+/* Bauhaus Lesson Cards (sharp corners, clean warm white→orange) */
+.holyy-lesson-card {
+  border-radius: 0px !important;
+  border: 2px solid var(--bauhaus-orange-700) !important;
+  box-shadow: 4px 4px 0 var(--bauhaus-orange-300) !important;
+  transition: transform 140ms ease, box-shadow 140ms ease !important;
 }
 
-/* In the profile dialog, keep snow only along the large outer card's top edge. */
-.no-snow-cap .profile-modal-snow-card.profile-modal-snow-card::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute;
-  z-index: 30;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 12px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(180deg, #fff 0%, #f7fbfc 66%, rgba(225, 237, 239, 0.82) 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 48%, 96% 58%, 92% 42%, 88% 68%, 84% 49%, 80% 64%, 76% 45%, 72% 70%, 68% 52%, 64% 61%, 60% 43%, 56% 68%, 52% 50%, 48% 66%, 44% 44%, 40% 63%, 36% 51%, 32% 70%, 28% 48%, 24% 61%, 20% 43%, 16% 65%, 12% 49%, 8% 68%, 4% 52%, 0 63%);
-  filter: drop-shadow(0 2px 2px rgba(31, 45, 47, 0.32));
+.holyy-lesson-card:hover {
+  transform: translate(-2px, -2px) !important;
+  box-shadow: 6px 6px 0 var(--bauhaus-orange-500) !important;
 }
 
-/* Toasts must stay viewport-centered even though the global snow style
-   positions rounded cards relatively. */
+.holyy-lesson-ribbon {
+  border-radius: 0px !important;
+}
+
+.holyy-lesson-pill,
+.holyy-lesson-num,
+.holyy-lesson-cta,
+.holyy-lesson-unlock-cta,
+.holyy-lesson-lock-bar {
+  border-radius: 0px !important;
+  border: 2px solid var(--bauhaus-black) !important;
+}
+
+.holyy-lesson-pill {
+  background: var(--bauhaus-white) !important;
+  color: var(--bauhaus-black) !important;
+}
+
+.holyy-lesson-num {
+  border-width: 0 2px 0 0 !important;
+  margin-left: -0.2rem;
+  background: var(--bauhaus-orange-700) !important;
+  color: var(--bauhaus-white) !important;
+}
+
+.holyy-lesson-cta {
+  background: var(--bauhaus-orange-500) !important;
+  color: var(--bauhaus-white) !important;
+  box-shadow: 2px 2px 0 var(--bauhaus-black) !important;
+}
+
+.holyy-lesson-card--gold {
+  background: linear-gradient(155deg, #ffffff 0%, #ffedd5 100%) !important;
+}
+.holyy-lesson-card--gold .holyy-lesson-ribbon {
+  background: var(--bauhaus-orange-500) !important;
+}
+
+.holyy-lesson-card--peach {
+  background: linear-gradient(155deg, #fff7ed 0%, #fed7aa 100%) !important;
+}
+.holyy-lesson-card--peach .holyy-lesson-ribbon {
+  background: var(--bauhaus-orange-700) !important;
+}
+
+.holyy-lesson-card--apricot {
+  background: linear-gradient(155deg, #ffedd5 0%, #fdba74 100%) !important;
+}
+.holyy-lesson-card--apricot .holyy-lesson-ribbon {
+  background: var(--bauhaus-orange-900) !important;
+}
+
+.holyy-lesson-card--mint {
+  background: linear-gradient(155deg, #ffffff 0%, #fed7aa 100%) !important;
+}
+.holyy-lesson-card--mint .holyy-lesson-ribbon {
+  background: var(--bauhaus-orange-400) !important;
+}
+
+.holyy-lesson-card--rose {
+  background: linear-gradient(155deg, #fff7ed 0%, #fdba74 100%) !important;
+}
+.holyy-lesson-card--rose .holyy-lesson-ribbon {
+  background: var(--bauhaus-orange-600) !important;
+}
+
+html.dark .holyy-lesson-card {
+  --lesson-title: #fff8ef;
+  --lesson-detail: #f5e7de;
+  background: linear-gradient(145deg, #604848, #493941) !important;
+  border-color: #e2a16a !important;
+  box-shadow: 4px 4px 0 #ad5026, 0 10px 18px rgb(0 0 0 / 22%) !important;
+}
+
+html.dark .holyy-lesson-card:hover,
+html.dark .holyy-lesson-card:focus-visible {
+  border-color: var(--night-paper) !important;
+  box-shadow: 6px 6px 0 var(--night-offset) !important;
+}
+
+html.dark .holyy-lesson-pill {
+  background: var(--night-paper) !important;
+}
+
+html.dark .holyy-lesson-meta {
+  border-color: #826669;
+}
+
+/* Bauhaus Milestone Banner (replaces old rounded purple bar) */
+.holyy-milestone-banner {
+  border-radius: 0px !important;
+  border: 2.5px solid var(--bauhaus-black) !important;
+  background: linear-gradient(90deg, var(--bauhaus-orange-900) 0%, var(--bauhaus-orange-700) 58%, var(--bauhaus-orange-500) 100%) !important;
+  color: var(--bauhaus-white) !important;
+  box-shadow: 6px 6px 0 var(--bauhaus-orange-300) !important;
+}
+
+.holyy-milestone-banner:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 8px 8px 0 var(--bauhaus-orange-200) !important;
+}
+
+/* Seal Badge: Sharp Deep-Orange square with Black frame */
+.holyy-seal {
+  border-radius: 0px !important;
+  background: var(--bauhaus-orange-600) !important;
+  color: var(--bauhaus-white) !important;
+  border: 2px solid var(--bauhaus-black) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* High-contrast bold Bauhaus title text */
+.holyy-gradient-text {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--bauhaus-orange-700) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html.dark .holyy-gradient-text {
+  color: var(--bauhaus-orange-300) !important;
+}
+
+/* Responsive mobile tightening for Bauhaus offset shadows */
+@media (max-width: 640px) {
+  html.dark {
+    --night-shadow: 3px 3px 0 var(--night-offset);
+  }
+
+  .holyy-hero {
+    box-shadow: 5px 5px 0 var(--bauhaus-orange-300) !important;
+  }
+
+  .holyy-card {
+    box-shadow: 4px 4px 0 var(--bauhaus-orange-500) !important;
+  }
+
+  .holyy-lesson-card {
+    box-shadow: 4px 4px 0 var(--bauhaus-orange-600) !important;
+  }
+}
+
+/* Toasts: viewport-centered with matching light-green / light-red border (no orange border/shadow) */
 .holyy-toast {
   position: fixed !important;
   top: 50% !important;
@@ -1876,25 +2187,59 @@ html.dark .xmas-header {
   max-width: calc(100vw - 2rem) !important;
   transform: translate(-50%, -50%) !important;
   text-align: center;
+  border-radius: 0px !important;
+  border: 2.5px solid #e5e7eb !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
+}
+
+.holyy-toast[class*="bg-emerald"],
+.holyy-toast[class*="bg-green"] {
+  border-color: #86efac !important;
+  box-shadow: 0 12px 30px rgba(22, 163, 74, 0.25) !important;
+}
+
+.holyy-toast[class*="bg-rose"],
+.holyy-toast[class*="bg-red"] {
+  border-color: #fca5a5 !important;
+  box-shadow: 0 12px 30px rgba(220, 38, 38, 0.25) !important;
 }
 
 /* Keep the archery level and coin HUD readable over its painted scene in dark mode. */
 html.dark .archery-arena-card {
-  border-color: rgba(195, 214, 199, 0.62) !important;
+  border-color: var(--bauhaus-orange-200) !important;
 }
 
 html.dark .archery-stage-hud {
-  background-image: linear-gradient(180deg, rgba(18, 35, 33, 0.92) 0%, rgba(18, 35, 33, 0.76) 68%, rgba(18, 35, 33, 0) 100%) !important;
-  border-bottom: 1px solid rgba(235, 218, 183, 0.3);
+  background-image: linear-gradient(180deg, rgba(18, 14, 11, 0.94) 0%, rgba(18, 14, 11, 0.8) 68%, rgba(18, 14, 11, 0) 100%) !important;
+  border-bottom: 2px solid var(--bauhaus-orange-400);
   backdrop-filter: blur(5px);
 }
 
 html.dark .archery-stage-hud .archery-hud-tier {
-  color: #FFF7E6 !important;
+  color: #ffffff !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 html.dark .archery-stage-hud .archery-hud-coins {
-  color: #FFE3A1 !important;
+  color: #fdba74 !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Soft Pastel Circular 3D Flashcard Carousel (intentionally rounded & gentle) */
+.sp-carousel-stage {
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+.sp-card {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Cleanly keep .no-snow-cap safe as a no-op utility class */
+.no-snow-cap::before,
+.no-snow-cap *::before {
+  content: none !important;
+  display: none !important;
 }

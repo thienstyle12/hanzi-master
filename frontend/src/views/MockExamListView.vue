@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import {
   ArrowRight,
   Award,
@@ -143,9 +144,7 @@ onMounted(loadAll)
       </div>
     </section>
 
-    <div v-if="loading" class="holyy-card rounded-2xl p-8 text-center text-sm text-stone-500">
-      Đang tải danh sách bộ đề thi thử...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <div
       v-else-if="error"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import { onMounted, ref } from 'vue'
 import {
   Check,
@@ -252,9 +253,7 @@ function viewFriendProfile(userId: number) {
         👥 Danh sách bạn bè ({{ friendsOverview?.friends.length ?? 0 }})
       </h3>
 
-      <div v-if="loading" class="py-6 text-center text-xs text-stone-400">
-        Đang tải danh sách bạn bè...
-      </div>
+      <CitrusSpin v-if="loading" page />
 
       <div
         v-else-if="!friendsOverview || friendsOverview.friends.length === 0"

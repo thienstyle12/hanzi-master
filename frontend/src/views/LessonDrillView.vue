@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import { ArrowLeft, CheckCircle2, RotateCw, Square, Volume2, XCircle } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -126,9 +127,7 @@ onBeforeUnmount(stopSpeech)
       </button>
     </div>
 
-    <div v-if="loading" class="rounded-2xl border border-stone-200 bg-white p-10 text-center text-sm text-stone-500">
-      Đang sinh câu hỏi luyện mặt chữ trong phạm vi Bài 1..N...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
       {{ error }}

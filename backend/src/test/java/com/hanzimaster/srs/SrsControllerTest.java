@@ -247,6 +247,55 @@ class SrsControllerTest {
     }
 
     @Test
+    void prepOnlyUsesStandaloneWordsAndKeepsLegacyReviews() throws Exception {
+        String token = registerAndGetToken();
+        String bearer = "Bearer " + token;
+        // Simulate an existing deck containing 你, 哪 and 你好.
+        mockMvc.perform(post("/api/v1/srs/lessons/{lessonId}/enroll", lesson.getId())
+                        .header("Authorization", bearer))
+                .andExpect(jsonPath("$.data.totalLessonCards").value(3));
+
+        course.setCode("HANYU_1A");
+        courseRepository.save(course);
+        Vocabulary word = new Vocabulary();
+        word.setLesson(lesson);
+        word.setSimplified("你");
+        word.setPinyin("nǐ");
+        word.setMeaningVi("bạn");
+        vocabularyRepository.save(word);
+
+        HanziCharacter component = new HanziCharacter();
+        component.setCharValue("谢");
+        component.setPinyinDefault("xiè");
+        component.setStrokeCount(12);
+        component.setRadical("讠");
+        component.setMeaningVi("cảm ơn");
+        component.setFirstLesson(lesson);
+        hanziCharacterRepository.save(component);
+        Vocabulary thanks = new Vocabulary();
+        thanks.setLesson(lesson);
+        thanks.setSimplified("谢谢");
+        thanks.setPinyin("xièxie");
+        thanks.setMeaningVi("cảm ơn");
+        vocabularyRepository.save(thanks);
+
+        org.assertj.core.api.Assertions.assertThat(hanziCharacterRepository.findByFirstLessonIdOrderByCharValueAsc(lesson.getId()))
+                .extracting(HanziCharacter::getCharValue).containsExactly("你");
+        org.assertj.core.api.Assertions.assertThat(hanziCharacterRepository.countByFirstLessonId(lesson.getId())).isEqualTo(1);
+        mockMvc.perform(post("/api/v1/srs/lessons/{lessonId}/enroll", lesson.getId())
+                        .header("Authorization", bearer))
+                .andExpect(jsonPath("$.data.newlyCreatedCards").value(1))
+                .andExpect(jsonPath("$.data.totalLessonCards").value(3));
+        mockMvc.perform(get("/api/v1/srs/due").header("Authorization", bearer))
+                .andExpect(jsonPath("$.data.length()").value(3))
+                .andExpect(jsonPath("$.data[*].hanzi", org.hamcrest.Matchers.containsInAnyOrder("你", "你好", "谢谢")));
+        mockMvc.perform(get("/api/v1/srs/dashboard").header("Authorization", bearer))
+                .andExpect(jsonPath("$.data.totalCards").value(3));
+        User user = userRepository.findByEmailIgnoreCase("srs_learner@example.com").orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(userSrsCardRepository.findByUserId(user.getId())).hasSize(4);
+    }
+
+    @Test
     void singleCharVocabDeduplicatesAcrossEnrollSummaryDueAndDashboard() throws Exception {
         // Add a single-char vocabulary "你" matching HanziCharacter("你")
         Vocabulary singleCharVocab = new Vocabulary();

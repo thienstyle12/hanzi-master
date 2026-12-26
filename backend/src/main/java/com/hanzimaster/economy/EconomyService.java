@@ -87,6 +87,16 @@ public class EconomyService {
             new WeeklyDaySpec(7, 30, 0)
     );
 
+    // Each ticket represents 0.1 percentage points.
+    static LuckyWheelSliceDto wheelPrize(int ticket) {
+        int cumulative = 0;
+        for (LuckyWheelSliceDto slice : WHEEL_SLICES) {
+            cumulative += (int) Math.round(slice.weightPercent() * 10);
+            if (ticket < cumulative) return slice;
+        }
+        throw new IllegalArgumentException("Invalid wheel ticket: " + ticket);
+    }
+
     private static final List<LuckyWheelSliceDto> WHEEL_SLICES = List.of(
             new LuckyWheelSliceDto(0, "COIN_10", "10 Xu", "COIN", 10, 28),
             new LuckyWheelSliceDto(1, "BAIT_1", "1 Mồi", "BAIT", 1, 22),
@@ -95,7 +105,9 @@ public class EconomyService {
             new LuckyWheelSliceDto(4, "COIN_50", "50 Xu", "COIN", 50, 8),
             new LuckyWheelSliceDto(5, "LUCK_POTION_1", "Thuốc MM", "LUCK_POTION", 1, 7),
             new LuckyWheelSliceDto(6, "BAIT_3", "3 Mồi", "BAIT", 3, 5),
-            new LuckyWheelSliceDto(7, "COIN_100", "100 Xu", "COIN", 100, 3)
+            new LuckyWheelSliceDto(7, "COIN_100", "100 Xu", "COIN", 100, 2.4),
+            new LuckyWheelSliceDto(8, "COIN_300", "300 Xu", "COIN", 300, 0.5),
+            new LuckyWheelSliceDto(9, "COIN_999", "999 Xu", "COIN", 999, 0.1)
     );
 
     @Value("${app.minigames.archery-daily-coin-cap:100}")
@@ -373,16 +385,7 @@ public class EconomyService {
             adjustCoins(user, -LUCKY_WHEEL_EXTRA_SPIN_COST, "LUCKY_WHEEL_COST", "Quay thêm Vòng quay may mắn (-" + LUCKY_WHEEL_EXTRA_SPIN_COST + " Xu)");
         }
 
-        int roll = ThreadLocalRandom.current().nextInt(100);
-        int cumulative = 0;
-        LuckyWheelSliceDto chosen = WHEEL_SLICES.get(0);
-        for (LuckyWheelSliceDto slice : WHEEL_SLICES) {
-            cumulative += slice.weightPercent();
-            if (roll < cumulative) {
-                chosen = slice;
-                break;
-            }
-        }
+        LuckyWheelSliceDto chosen = wheelPrize(ThreadLocalRandom.current().nextInt(1000));
 
         if ("COIN".equals(chosen.rewardType())) {
             adjustCoins(user, chosen.amount(), "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Xu");

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import HanziWriter from 'hanzi-writer'
 import {
   ArrowLeft,
@@ -28,6 +29,7 @@ import FoxLogo from '../components/FoxLogo.vue'
 import HanziStrokeModal from '../components/HanziStrokeModal.vue'
 import { useCurriculumStore } from '../stores/curriculum'
 import { useSrsStore } from '../stores/srs'
+import { studyExamples } from '../utils/studyExamples'
 import { formatDecomposition } from '../utils/hanziFormat'
 import { useHolyySpeech } from '../utils/speech'
 
@@ -154,6 +156,7 @@ const speechRecognitionSupported = computed(() => {
 })
 
 const currentStudyItem = computed(() => sessionItems.value[studyIndex.value] ?? null)
+const examples = computed(() => currentStudyItem.value ? studyExamples(currentStudyItem.value) : [])
 const currentEntry = computed(() => challengeEntries.value[challengeIndex.value] ?? null)
 const currentChallenge = computed(() => currentEntry.value?.item ?? null)
 const currentChallengeMode = computed<ChallengeType>(() => currentEntry.value?.mode ?? 'write')
@@ -385,21 +388,190 @@ async function loadCards() {
   }
 }
 
+const PASTEL_THEMES = [
+  {
+    name: 'baby-blue',
+    bg: 'linear-gradient(150deg, #F5FBFF 0%, #DFEEF4 55%, #AEC6CF 100%)',
+    border: '#AEC6CF',
+    shadow: '0 22px 48px -12px rgba(130, 168, 182, 0.55), 0 8px 20px -8px rgba(174, 198, 207, 0.65)',
+    pillBg: 'rgba(174, 198, 207, 0.38)',
+    pillText: '#3A5864',
+    accent: '#7BA4B3',
+  },
+  {
+    name: 'millennial-pink',
+    bg: 'linear-gradient(150deg, #FFF9F6 0%, #FDE2D6 55%, #F7A583 100%)',
+    border: '#F7A583',
+    shadow: '0 22px 48px -12px rgba(247, 165, 131, 0.5), 0 8px 20px -8px rgba(247, 165, 131, 0.55)',
+    pillBg: 'rgba(247, 165, 131, 0.32)',
+    pillText: '#7D422B',
+    accent: '#F08E68',
+  },
+  {
+    name: 'mint-green',
+    bg: 'linear-gradient(150deg, #F6FFFD 0%, #D9FBF6 55%, #B2F7EF 100%)',
+    border: '#9CE9DF',
+    shadow: '0 22px 48px -12px rgba(120, 210, 198, 0.5), 0 8px 20px -8px rgba(178, 247, 239, 0.7)',
+    pillBg: 'rgba(178, 247, 239, 0.55)',
+    pillText: '#2A665E',
+    accent: '#68C9BD',
+  },
+  {
+    name: 'lavender',
+    bg: 'linear-gradient(150deg, #FCFAFF 0%, #EFEFFF 55%, #E6E6FA 100%)',
+    border: '#D1D1F2',
+    shadow: '0 22px 48px -12px rgba(168, 160, 218, 0.45), 0 8px 20px -8px rgba(230, 230, 250, 0.75)',
+    pillBg: 'rgba(214, 210, 248, 0.55)',
+    pillText: '#4F497A',
+    accent: '#A9A2DC',
+  },
+  {
+    name: 'cream',
+    bg: 'linear-gradient(150deg, #FFFFFF 0%, #FFFDF5 55%, #FFF2D8 100%)',
+    border: '#F3DFB8',
+    shadow: '0 22px 48px -12px rgba(226, 194, 140, 0.45), 0 8px 20px -8px rgba(255, 242, 216, 0.8)',
+    pillBg: 'rgba(247, 224, 178, 0.5)',
+    pillText: '#6B5532',
+    accent: '#E2BA74',
+  },
+] as const
+
+function pastelThemeFor(idx: number) {
+  const len = PASTEL_THEMES.length
+  const total = sessionItems.value.length
+  const safeIdx = ((idx % total) + total) % (total || 1)
+  let themeIdx = safeIdx % len
+  // Prevent the last card from sharing the same color as card #0 when wrapping circularly
+  if (total > 1 && safeIdx === total - 1 && themeIdx === 0) {
+    const prevThemeIdx = (safeIdx - 1) % len
+    themeIdx = prevThemeIdx === 2 ? 3 : 2
+  }
+  return PASTEL_THEMES[themeIdx]!
+}
+
+const carouselDragging = ref(false)
+const carouselDragX = ref(0)
+let carouselStartX = 0
+let carouselStartY = 0
+let pressedCard: number | null = null
+let carouselPointerId: number | null = null
+let carouselMoved = false
+
+function circularDelta(idx: number, activeIdx: number, total: number): number {
+  if (total <= 1) return 0
+  let d = idx - activeIdx
+  if (d > total / 2) d -= total
+  if (d < -total / 2) d += total
+  return d
+}
+
+const visibleCarouselCards = computed(() => {
+  const total = sessionItems.value.length
+  if (total === 0) return []
+  const result: Array<{ item: SessionItem; idx: number; delta: number; style: Record<string, string> }> = []
+  const dragShift = carouselDragging.value ? carouselDragX.value * 0.65 : 0
+  const maxVisible = total >= 5 ? 2 : total >= 3 ? 1 : total === 2 ? 1 : 0
+
+  for (let i = 0; i < total; i++) {
+    const delta = circularDelta(i, studyIndex.value, total)
+    if (Math.abs(delta) > maxVisible) continue
+    const absD = Math.abs(delta)
+    const translateX = delta * 215 + dragShift
+    const translateZ = -absD * 115
+    const rotateY = -delta * 20 + (carouselDragging.value ? carouselDragX.value * 0.04 : 0)
+    const scale = Math.max(0.7, 1 - absD * 0.14)
+    const opacity = absD === 0 ? 1 : absD === 1 ? 0.72 : 0.42
+    const zIndex = 30 - absD * 10
+    const theme = pastelThemeFor(i)
+
+    result.push({
+      item: sessionItems.value[i]!,
+      idx: i,
+      delta,
+      style: {
+        transform: `translate3d(${translateX}px, ${absD * 14}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+        opacity: String(opacity),
+        zIndex: String(zIndex),
+        background: theme.bg,
+        borderColor: theme.border,
+        boxShadow: theme.shadow,
+        transition: carouselDragging.value
+          ? 'none'
+          : 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease, box-shadow 420ms ease',
+      },
+    })
+  }
+  return result
+})
+
+function selectCarouselCard(idx: number) {
+  stopSpeech()
+  if (idx === studyIndex.value) {
+    flipped.value = !flipped.value
+    return
+  }
+  studyIndex.value = idx
+  flipped.value = false
+}
+
 function prevStudyCard() {
   stopSpeech()
-  if (studyIndex.value > 0) {
-    studyIndex.value--
-    flipped.value = false
-  }
+  const total = sessionItems.value.length
+  if (total === 0) return
+  studyIndex.value = (studyIndex.value - 1 + total) % total
+  flipped.value = false
 }
 
 function nextStudyCard() {
   stopSpeech()
-  if (studyIndex.value + 1 < sessionItems.value.length) {
-    studyIndex.value++
-    flipped.value = false
-  } else {
-    startMemoryChallenge(sessionItems.value)
+  const total = sessionItems.value.length
+  if (total === 0) return
+  studyIndex.value = (studyIndex.value + 1) % total
+  flipped.value = false
+}
+
+function onCarouselPointerDown(e: PointerEvent) {
+  const target = e.target as HTMLElement | null
+  if (!e.isPrimary || e.button !== 0 || target?.closest('button')) return
+  const card = target?.closest<HTMLElement>('[data-card-idx]')
+  pressedCard = card ? Number(card.dataset.cardIdx) : null
+  carouselStartY = e.clientY
+  carouselPointerId = e.pointerId
+  carouselStartX = e.clientX
+  carouselDragging.value = true
+  carouselDragX.value = 0
+  carouselMoved = false
+  ;(e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId)
+}
+
+function onCarouselPointerMove(e: PointerEvent) {
+  if (!carouselDragging.value || e.pointerId !== carouselPointerId) return
+  const dx = e.clientX - carouselStartX
+  carouselDragX.value = Math.max(-220, Math.min(220, dx))
+  if (Math.abs(dx) > 8 || Math.abs(e.clientY - carouselStartY) > 8) carouselMoved = true
+}
+
+function onCarouselPointerUp(e: PointerEvent) {
+  if (!carouselDragging.value || e.pointerId !== carouselPointerId) return
+  const dx = e.clientX - carouselStartX
+  const dy = e.clientY - carouselStartY
+  const idx = pressedCard
+  pressedCard = null
+  carouselDragging.value = false
+  carouselDragX.value = 0
+  carouselPointerId = null
+  try {
+    ;(e.currentTarget as HTMLElement | null)?.releasePointerCapture?.(e.pointerId)
+  } catch {
+    // ignore release errors
+  }
+  if (e.type === 'pointercancel' || (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx))) return
+  if (dx <= -55) {
+    nextStudyCard()
+  } else if (dx >= 55) {
+    prevStudyCard()
+  } else if (!carouselMoved && Math.abs(dx) < 9 && idx !== null) {
+    selectCarouselCard(idx)
   }
 }
 
@@ -830,10 +1002,10 @@ function replaySkippedDeck() {
   phase.value = 'study'
 }
 
-function openStrokeForItem(item: SessionItem, charOverride?: string) {
-  const fallbackChar = item.hanziChars[0] ?? Array.from(item.hanzi)[0] ?? item.hanzi
+function openStrokeForItem(item: SessionItem) {
+  if (!item.hanziChars.length) return
   strokeHanzi.value = {
-    charValue: charOverride || fallbackChar,
+    charValue: item.hanzi,
     pinyinDefault: item.pinyin,
     radical: item.radical,
     strokeCount: item.strokeCount,
@@ -846,9 +1018,10 @@ function openStrokeForItem(item: SessionItem, charOverride?: string) {
 
 function handleKeydown(e: KeyboardEvent) {
   if (strokeHanzi.value || phase.value !== 'study' || !currentStudyItem.value) return
+  if (e.target instanceof HTMLElement && e.target.closest('button, input, textarea, a')) return
   if (e.code === 'Space') {
     e.preventDefault()
-    flipped.value = !flipped.value
+    selectCarouselCard(studyIndex.value)
   } else if (e.code === 'ArrowRight' || e.code === 'Enter') {
     e.preventDefault()
     nextStudyCard()
@@ -907,9 +1080,7 @@ watch(() => props.lessonId, loadCards)
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="holyy-card rounded-3xl p-10 text-center text-sm text-stone-500">
-      Holyy đang chuẩn bị bộ thẻ chữ Hán...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <!-- Error -->
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800 dark:text-rose-100">
@@ -945,172 +1116,197 @@ watch(() => props.lessonId, loadCards)
     </div>
 
     <!-- =================================================================== -->
-    <!-- PHASE 1: FLASHCARD STUDY (1 Chinese Card per item, no 4-rating)     -->
+    <!-- PHASE 1: SOFT PASTEL CIRCULAR 3D CAROUSEL FLASHCARDS                -->
     <!-- =================================================================== -->
     <template v-else-if="phase === 'study' && currentStudyItem">
-      <div class="h-2 w-full overflow-hidden rounded-full bg-stone-200">
+      <!-- Soft pastel rounded progress pill -->
+      <div class="mx-auto max-w-md h-3 w-full overflow-hidden rounded-full bg-[#E6E6FA]/70 p-0.5 shadow-inner">
         <div
-          class="h-full bg-gradient-to-r from-amber-400 to-rose-600 transition-all duration-300"
+          class="h-full rounded-full bg-gradient-to-r from-[#AEC6CF] via-[#F7A583] to-[#B2F7EF] transition-all duration-500"
           :style="{ width: `${Math.round(((studyIndex + 1) / sessionItems.length) * 100)}%` }"
         />
       </div>
 
-      <div class="holyy-card rounded-3xl p-6 sm:p-8">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-full bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-700 ring-1 ring-sky-200 dark:text-sky-200">
-              Thẻ chữ Hán
-            </span>
-            <span class="rounded-full bg-stone-100 px-2.5 py-0.5 font-medium text-stone-600">
-              {{ currentStudyItem.targetType === 'HANZI' ? 'Chữ đơn' : 'Từ vựng' }}
-            </span>
-            <span
-              v-if="currentStudyItem.autoHard && currentStudyItem.totalStrokes"
-              class="rounded-full bg-rose-100 px-2.5 py-0.5 font-semibold text-rose-800"
-              :title="currentStudyItem.difficultyReason || undefined"
-            >
-              Nhiều nét · {{ currentStudyItem.totalStrokes }} nét
-            </span>
-          </div>
+      <!-- Circular 3D Carousel Stage with left < and right > controls -->
+      <div class="relative mx-auto w-full max-w-4xl py-4 sm:py-6">
+        <!-- Left < Arrow Button -->
+        <button
+          type="button"
+          @click="prevStudyCard"
+          class="sp-arrow-btn absolute left-1 sm:left-3 top-1/2 -translate-y-1/2 z-40 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white/90 text-[#5C5368] shadow-[0_8px_22px_rgba(174,198,207,0.55)] border-2 border-[#E6E6FA] hover:bg-[#FFFDF5] hover:scale-110 active:scale-95 transition cursor-pointer"
+          aria-label="Thẻ trước"
+          title="Thẻ trước (←)"
+        >
+          <ArrowLeft class="h-5 w-5" />
+        </button>
 
-          <div class="flex items-center gap-2">
-            <button
-              v-if="currentStudyItem.hanziChars.length > 0"
-              type="button"
-              @click="openStrokeForItem(currentStudyItem)"
-              class="holyy-btn holyy-btn-soft px-3 py-1.5 text-xs"
-            >
-              <Pencil class="h-3.5 w-3.5" />
-              Xem nét
-            </button>
-            <button
-              type="button"
-              @click="toggleSpeak(`fc-study-${studyIndex}`, currentStudyItem.hanzi)"
-              class="holyy-btn px-3 py-1.5 text-xs"
-              :class="isPlaying(`fc-study-${studyIndex}`) ? 'holyy-btn-ink' : 'holyy-btn-secondary'"
-              :title="getTitle(`fc-study-${studyIndex}`, 'Nghe phát âm')"
-            >
-              <Square v-if="isPlaying(`fc-study-${studyIndex}`)" class="h-3.5 w-3.5 fill-current" />
-              <Volume2 v-else class="h-3.5 w-3.5 text-rose-600" />
-              {{ getLabel(`fc-study-${studyIndex}`, 'Nghe') }}
-            </button>
-          </div>
-        </div>
+        <!-- Right > Arrow Button -->
+        <button
+          type="button"
+          @click="nextStudyCard"
+          class="sp-arrow-btn absolute right-1 sm:right-3 top-1/2 -translate-y-1/2 z-40 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white/90 text-[#5C5368] shadow-[0_8px_22px_rgba(247,165,131,0.5)] border-2 border-[#FDE2D6] hover:bg-[#FFFDF5] hover:scale-110 active:scale-95 transition cursor-pointer"
+          aria-label="Thẻ tiếp theo"
+          title="Thẻ tiếp theo (→)"
+        >
+          <ArrowRight class="h-5 w-5" />
+        </button>
 
-        <!-- Chinese Character Front (single unified card) -->
-        <div class="my-8 text-center">
-          <div class="hanzi-font text-6xl font-bold text-stone-900 sm:text-7xl">
-            {{ currentStudyItem.hanzi }}
-          </div>
-          <p
-            v-if="curriculumStore.showPinyin && !flipped"
-            class="mt-3 text-base font-semibold text-rose-600"
+        <!-- Drag/Swipe 3D Circular Track -->
+        <div
+          class="sp-carousel-stage relative mx-auto flex min-h-[430px] sm:min-h-[465px] w-full items-center justify-center overflow-hidden select-none touch-pan-y cursor-grab active:cursor-grabbing"
+          @pointerdown="onCarouselPointerDown"
+          @pointermove="onCarouselPointerMove"
+          @pointerup="onCarouselPointerUp"
+          @pointercancel="onCarouselPointerUp"
+        >
+          <div
+            v-for="entry in visibleCarouselCards"
+            :key="`sp-card-${entry.idx}-${entry.item.hanzi}`"
+            :data-card-idx="entry.idx"
+            class="sp-card w-[285px] sm:w-[355px] min-h-[385px] sm:min-h-[420px] rounded-[36px] border-2 text-[#4A4150]"
+            :class="entry.delta === 0 ? 'relative ring-4 ring-white/70' : 'absolute cursor-pointer'"
+            :style="entry.style"
           >
-            {{ currentStudyItem.pinyin }}
-          </p>
-          <p v-else-if="!flipped" class="mt-3 text-xs text-stone-400">
-            Ghi nhớ mặt chữ, âm đọc và nghĩa rồi bấm “Xem nghĩa” (Space)
-          </p>
-        </div>
+            <div class="study-turn" :class="{ turned: entry.delta === 0 && flipped }">
+              <div class="study-face study-front p-5 sm:p-7" :inert="entry.delta !== 0 || flipped">
+                <!-- Translucent soft white glossy overlay + cute doodle icons -->
+                <div class="pointer-events-none absolute inset-0 rounded-[34px] bg-gradient-to-br from-white/55 via-white/10 to-transparent" />
+                <Sparkles
+                  class="pointer-events-none absolute top-4 right-5 h-5 w-5 opacity-45"
+                  :style="{ color: pastelThemeFor(entry.idx).accent }"
+                  aria-hidden="true"
+                />
+                <span
+                  class="pointer-events-none absolute bottom-5 left-5 text-base opacity-40 select-none"
+                  :style="{ color: pastelThemeFor(entry.idx).accent }"
+                  aria-hidden="true"
+                >
+                  ♡
+                </span>
+                <span
+                  class="pointer-events-none absolute bottom-7 right-6 text-sm opacity-40 select-none"
+                  :style="{ color: pastelThemeFor(entry.idx).accent }"
+                  aria-hidden="true"
+                >
+                  ✦
+                </span>
 
-        <!-- Flip CTA -->
-        <div v-if="!flipped" class="flex justify-center">
-          <button
-            type="button"
-            @click="flipped = true"
-            class="holyy-btn holyy-btn-ink rounded-2xl px-8 py-3 text-sm"
-          >
-            <Eye class="h-4 w-4 text-amber-300" />
-            Xem nghĩa &amp; mẹo nhớ (Space)
-          </button>
-        </div>
+                <!-- Top Pill Badges & Actions -->
+                <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span
+                      class="rounded-full px-3 py-1 font-extrabold"
+                      :style="{ background: pastelThemeFor(entry.idx).pillBg, color: pastelThemeFor(entry.idx).pillText }"
+                    >
+                      {{ entry.idx + 1 }}/{{ sessionItems.length }} · {{ entry.item.targetType === 'HANZI' ? 'Chữ đơn' : 'Từ vựng' }}
+                    </span>
+                    <span
+                      v-if="entry.item.autoHard && entry.item.totalStrokes"
+                      class="rounded-full bg-white/80 px-2.5 py-0.5 font-bold text-[#9F5A45]"
+                    >
+                      {{ entry.item.totalStrokes }} nét
+                    </span>
+                  </div>
 
-        <!-- Back Details -->
-        <div v-else class="space-y-4 border-t border-stone-100 pt-5">
-          <div class="text-center space-y-1">
-            <div class="text-lg font-extrabold text-rose-600">{{ currentStudyItem.pinyin }}</div>
-            <div class="text-lg font-bold text-stone-900">{{ currentStudyItem.meaningVi }}</div>
+                  <div v-if="entry.delta === 0" class="flex items-center gap-1.5">
+                    <button
+                      v-if="entry.item.hanziChars.length > 0"
+                      type="button"
+                      @click.stop="openStrokeForItem(entry.item)"
+                      class="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-bold text-[#5A4E60] shadow-xs hover:bg-white transition cursor-pointer"
+                    >
+                      <Pencil class="h-3 w-3" />
+                      Nét
+                    </button>
+                    <button
+                      type="button"
+                      @click.stop="toggleSpeak(`fc-study-${entry.idx}`, entry.item.hanzi)"
+                      class="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-bold text-[#5A4E60] shadow-xs hover:bg-white transition cursor-pointer"
+                      :title="getTitle(`fc-study-${entry.idx}`, 'Nghe phát âm')"
+                    >
+                      <Square v-if="isPlaying(`fc-study-${entry.idx}`)" class="h-3 w-3 fill-current" />
+                      <Volume2 v-else class="h-3 w-3" />
+                      {{ getLabel(`fc-study-${entry.idx}`, 'Nghe') }}
+                    </button>
+                  </div>
+                </div>
 
-            <div
-              v-if="currentStudyItem.radical || currentStudyItem.strokeCount || currentStudyItem.decomposition"
-              class="flex flex-wrap justify-center gap-2 pt-1 text-xs text-stone-500"
-            >
-              <span v-if="currentStudyItem.radical">
-                Bộ: <strong>{{ currentStudyItem.radical }}</strong>
-              </span>
-              <span v-if="currentStudyItem.strokeCount">· {{ currentStudyItem.strokeCount }} nét</span>
-              <span v-if="formatDecomposition(currentStudyItem.decomposition)">
-                · {{ formatDecomposition(currentStudyItem.decomposition) }}
-              </span>
-            </div>
-          </div>
+                <!-- Main Character Body (fluffy soft typography) -->
+                <div class="relative z-10 my-4 text-center flex-1 flex flex-col items-center justify-center">
+                  <div :class="entry.item.hanzi.length > 3 ? 'text-3xl' : 'text-6xl sm:text-7xl'" class="hanzi-font font-bold text-[#3D3545] drop-shadow-[0_2px_0_rgba(255,255,255,0.9)]">
+                    {{ entry.item.hanzi }}
+                  </div>
 
-          <div v-if="currentStudyItem.mnemonicVi" class="rounded-xl bg-amber-50 p-3 text-xs text-amber-950 dark:text-amber-100">
-            <strong>Mẹo nhớ:</strong> {{ currentStudyItem.mnemonicVi }}
-          </div>
+                  <template v-if="entry.delta === 0">
+                    <p
+                      v-if="curriculumStore.showPinyin"
+                      class="mt-3 text-base font-extrabold text-[#6E5C7A]"
+                    >
+                      {{ entry.item.pinyin }}
+                    </p>
+                    <p v-else class="mt-3 text-xs font-semibold text-[#6F6575]/80">
+                      Bấm để lật thẻ · Vuốt để đổi thẻ
+                    </p>
+                  </template>
 
-          <div v-if="currentStudyItem.exampleSentenceZh" class="rounded-xl bg-stone-50 p-3 text-xs space-y-0.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="hanzi-font text-sm font-semibold text-stone-900">
-                {{ currentStudyItem.exampleSentenceZh }}
+                </div>
+                <button v-if="entry.delta === 0" type="button" class="flip-label"
+                  @click.stop="selectCarouselCard(entry.idx)">
+                  <Eye class="h-4 w-4" /> Xem nghĩa &amp; ví dụ (Space)
+                </button>
               </div>
-              <button
-                type="button"
-                @click="toggleSpeak(`fc-study-ex-${studyIndex}`, currentStudyItem.exampleSentenceZh!)"
-                class="p-1.5"
-                :class="isPlaying(`fc-study-ex-${studyIndex}`) ? 'holyy-btn-icon-soft' : 'holyy-btn-icon'"
-                :title="getTitle(`fc-study-ex-${studyIndex}`, 'Nghe câu ví dụ')"
-              >
-                <Square v-if="isPlaying(`fc-study-ex-${studyIndex}`)" class="h-3.5 w-3.5 fill-current" />
-                <Volume2 v-else class="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div v-if="currentStudyItem.exampleSentencePinyin" class="text-rose-700 dark:text-amber-200">
-              {{ currentStudyItem.exampleSentencePinyin }}
-            </div>
-            <div v-if="currentStudyItem.exampleSentenceVi" class="text-stone-600">
-              {{ currentStudyItem.exampleSentenceVi }}
+
+              <div v-if="entry.delta === 0" class="study-face study-back" :inert="!flipped">
+                <div class="text-center">
+                  <div class="hanzi-font text-3xl font-bold">{{ entry.item.hanzi }}</div>
+                  <div class="text-sm font-bold text-[#854066]">{{ entry.item.pinyin }}</div>
+                  <div class="font-extrabold">{{ entry.item.meaningVi }}</div>
+                  <div class="text-xs">
+                    <span v-if="entry.item.radical">Bộ {{ entry.item.radical }} · </span>
+                    <span v-if="entry.item.strokeCount">{{ entry.item.strokeCount }} nét </span>
+                    {{ formatDecomposition(entry.item.decomposition) }}
+                  </div>
+                </div>
+                <div v-for="(ex, i) in examples" :key="ex.zh" class="example">
+                  <button type="button" class="float-right ml-1 rounded-full p-1.5 cursor-pointer"
+                    :aria-label="'Nghe ví dụ ' + (i + 1)"
+                    @click.stop="toggleSpeak('example-' + entry.idx + '-' + i, ex.zh)">
+                    <Square v-if="isPlaying('example-' + entry.idx + '-' + i)" class="h-4 w-4 fill-current" />
+                    <Volume2 v-else class="h-4 w-4" />
+                  </button>
+                  <p class="hanzi-font text-base leading-relaxed">
+                    <template v-for="(part, k) in ex.parts" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template>
+                  </p>
+                  <p v-if="ex.pinyin" class="text-[#775075]">{{ ex.pinyin }}</p>
+                  <p>{{ ex.vi }}</p>
+                </div>
+                <p v-if="entry.item.mnemonicVi" class="text-xs leading-relaxed">
+                  <strong>Mẹo nhớ:</strong> {{ entry.item.mnemonicVi }}
+                </p>
+                <button type="button" class="flip-label" @click.stop="selectCarouselCard(entry.idx)">
+                  <RotateCcw class="h-4 w-4" /> Lật lại (Space)
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-
-        <!-- Bottom Prev / Next Card Flow -->
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
-          <button
-            type="button"
-            :disabled="studyIndex === 0"
-            @click="prevStudyCard"
-            class="holyy-btn holyy-btn-secondary px-4 py-2 text-xs"
-          >
-            <ArrowLeft class="h-3.5 w-3.5" />
-            Thẻ trước
-          </button>
-
-          <button
-            v-if="studyIndex + 1 < sessionItems.length"
-            type="button"
-            @click="nextStudyCard"
-            class="holyy-btn holyy-btn-ink px-5 py-2.5 text-xs"
-          >
-            Thẻ tiếp theo
-            <ArrowRight class="h-3.5 w-3.5 text-amber-300" />
-          </button>
-
-          <button
-            v-else
-            type="button"
-            @click="nextStudyCard"
-            class="holyy-btn holyy-btn-primary px-5 py-2.5 text-xs"
-          >
-            <Sparkles class="h-4 w-4" />
-            Vào Kiểm tra trí nhớ ({{ sessionItems.length }} từ)
-            <ArrowRight class="h-3.5 w-3.5" />
-          </button>
         </div>
       </div>
 
+      <!-- Bottom Quick Action to Jump into Memory Challenge -->
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          @click="startMemoryChallenge(sessionItems)"
+          class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#F7A583] via-[#E6E6FA] to-[#B2F7EF] px-6 py-2.5 text-xs font-extrabold text-[#3D3545] shadow-[0_10px_24px_rgba(247,165,131,0.4)] hover:brightness-105 hover:-translate-y-0.5 transition cursor-pointer"
+        >
+          <Sparkles class="h-4 w-4" />
+          Vào Kiểm tra trí nhớ ({{ sessionItems.length }} từ)
+          <ArrowRight class="h-3.5 w-3.5" />
+        </button>
+      </div>
+
       <p class="text-center text-[11px] text-stone-500">
-        Học xong {{ sessionItems.length }} thẻ, Holyy sẽ xáo trộn ngẫu nhiên <strong>Viết chữ · Chọn nghĩa · Đọc phát âm</strong> cho từng từ để kiểm tra trí nhớ.
+        Bấm mũi tên <strong>&lt; &gt;</strong> hoặc kéo trực tiếp thẻ sang 2 bên để xoay vòng · Học xong Holyy sẽ kiểm tra <strong>Viết chữ · Chọn nghĩa · Đọc phát âm</strong>.
       </p>
     </template>
 
@@ -1663,3 +1859,56 @@ watch(() => props.lessonId, loadCards)
     <HanziStrokeModal :character="strokeHanzi" @close="strokeHanzi = null" />
   </div>
 </template>
+
+<style scoped>
+.study-turn {
+  display: grid;
+  min-height: inherit;
+  transform-style: preserve-3d;
+  transition: transform .46s cubic-bezier(.2,.65,.25,1);
+}
+.study-turn.turned { transform: rotateY(180deg); }
+.study-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  backface-visibility: hidden;
+  border-radius: 34px;
+  min-width: 0;
+}
+.study-back {
+  transform: rotateY(180deg);
+  padding: 16px 20px;
+  background: rgb(255 255 255 / 38%);
+}
+.example {
+  background: rgb(255 255 255 / 82%);
+  border-radius: 15px;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 9px 12px;
+}
+.example strong { color: #a83509; font-weight: 900; background: #ffe5bd; border-radius: 4px; }
+.flip-label {
+  position: relative;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 30px;
+  background: #ffffffed;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .sp-arrow-btn { top: auto; bottom: 0; transform: none; translate: none; }
+  .sp-carousel-stage { padding-bottom: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-turn, .sp-card { transition: none !important; }
+}
+</style>

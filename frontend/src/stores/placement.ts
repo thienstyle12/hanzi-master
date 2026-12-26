@@ -92,7 +92,7 @@ export const HSK_LEVEL_CATALOG: Record<
     code: 'HSK2',
     label: 'HSK 2 Chuẩn 3.0',
     badge: 'Đang mở đầy đủ',
-    vocabTarget: '330 từ · 27 bài',
+    vocabTarget: '277 từ · 27 bài',
     status: 'available',
     description:
       'Phủ 100% trọn bộ 277 mục từ vựng HSK 2 phiên bản 3.0, bổ ngữ xu hướng, bổ ngữ kết quả, câu phức và 9 cột mốc đọc dịch tổng hợp.',

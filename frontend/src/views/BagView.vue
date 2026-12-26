@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { showCoinChange } from '../utils/showCoinChange'
+import { baitDescriptions, luckEffect } from '../api/economy'
+import CitrusSpin from '../components/CitrusSpin.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Coins, Compass, Fish, FlaskConical, KeyRound, Package, Sparkles, X } from 'lucide-vue-next'
@@ -55,6 +58,7 @@ const bait = computed(() => fishingState.value?.fishingBait ?? economyStore.fish
 const premiumBait = computed(() => fishingState.value?.premiumBait ?? economyStore.premiumBait)
 const skinKeys = computed(() => profile.value?.user.skinKeys ?? economyStore.skinKeys)
 const luckPotions = computed(() => fishingState.value?.luckPotions ?? economyStore.luckPotions)
+const premiumPrice = computed(() => fishingState.value?.premiumBaitPrice)
 const baitPrice = computed(() => fishingState.value?.baitPrice ?? 20)
 
 interface BagBasketEntry {
@@ -102,7 +106,7 @@ const consumableItems = computed<UnifiedBagItem[]>(() => [
     iconKind: 'bait',
     name: 'Mồi câu thường',
     subtitle: 'Vật Phẩm · Tiêu hao',
-    description: `Dùng để thả cần câu cá và sinh vật thủy sinh tại Ao Làng, Suối Rừng và Biển San Hô. Giá mua lẻ tại tiệm: ${baitPrice.value} Xu/mồi.`,
+    description: baitDescriptions.standard,
     sourceLabel: 'Cửa hàng',
     qty: bait.value,
     rarity: 'COMMON',
@@ -114,8 +118,9 @@ const consumableItems = computed<UnifiedBagItem[]>(() => [
     iconKind: 'premium_bait',
     name: 'Mồi câu xịn',
     subtitle: 'Vật Phẩm · Quý hiếm',
-    description: 'Mồi đặc biệt nhận được từ Rương Thám hiểm. Tăng gấp 10 lần cơ hội câu được các loài cá và bảo vật Bí ẩn.',
-    sourceLabel: 'Mê cung',
+    description: baitDescriptions.premium,
+    sourceLabel: 'Cửa hàng · Mê cung',
+    unitPrice: premiumPrice.value,
     qty: premiumBait.value,
     rarity: 'SUPER_RARE',
   },
@@ -138,8 +143,8 @@ const consumableItems = computed<UnifiedBagItem[]>(() => [
     subtitle: 'Vật Phẩm · Tăng tỉ lệ',
     description:
       luckBuffRemainingSec.value > 0
-        ? `Đang kích hoạt hiệu ứng ×2 tỉ lệ câu cá Siêu hiếm & Bí ẩn (còn ${formatCountdown(luckBuffRemainingSec.value)}).`
-        : 'Uống trước khi câu để nhân đôi (×2) tỉ lệ xuất hiện cá Siêu hiếm & Bí ẩn trong vòng 5 phút.',
+        ? `Còn ${formatCountdown(luckBuffRemainingSec.value)} · ${luckEffect}`
+        : `Hiệu lực 15 phút. ${luckEffect}`,
     sourceLabel: 'Vòng quay',
     qty: luckPotions.value,
     rarity: 'MYTHIC',
@@ -281,11 +286,13 @@ onBeforeUnmount(() => {
   if (toastTimer) window.clearTimeout(toastTimer)
 })
 
-async function handleBuyOneBait() {
-  if (busy.value || coins.value < baitPrice.value) return
+async function handleBuyOneBait(premium: boolean) {
+  const price = premium ? premiumPrice.value : baitPrice.value
+  if (!price || busy.value || coins.value < price) return
   busy.value = true
   try {
-    const res = await minigameApi.buyBait(1)
+    const res = await minigameApi.buyBait(1, premium)
+    showCoinChange(-res.totalCost)
     await loadBagData()
     showToast(`Đã mua +1 Mồi câu (-${res.totalCost} Xu)!`, 'success')
   } catch (err: unknown) {
@@ -303,7 +310,7 @@ async function handleUseLuckPotion() {
     luckBuffRemainingSec.value = Math.max(0, res.luckBuffRemainingSeconds)
     economyStore.applyLuckBuff(res.luckPotions, res.luckBuffExpiresAt, res.luckBuffRemainingSeconds)
     await loadBagData()
-    showToast('Đã dùng Thuốc May Mắn! ×2 tỉ lệ cá Siêu hiếm & Bí ẩn trong 5 phút!', 'success')
+    showToast('Đã dùng Thuốc May Mắn (15 phút). ' + luckEffect, 'success')
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Không thể sử dụng Thuốc may mắn.', 'error')
   } finally {
@@ -373,6 +380,7 @@ async function handleSellFish(item: FishItem, qty: number, isShiny = false) {
   busy.value = true
   try {
     const res = await minigameApi.sellFish({ fishCode: item.code, quantity: qty, shiny: isShiny })
+    showCoinChange(res.coinsEarned)
     await loadBagData()
     if (!allItems.value.some((it) => it.key === selectedItemKey.value)) {
       selectedItemKey.value = null
@@ -389,6 +397,7 @@ async function handleSellFish(item: FishItem, qty: number, isShiny = false) {
 }
 
 async function handleSelectedSale(result: SellFishResult) {
+  showCoinChange(result.coinsEarned)
   await loadBagData()
   if (!allItems.value.some(it => it.key === selectedItemKey.value)) selectedItemKey.value = null
   showToast(`Đã bán con đã chọn (+${result.coinsEarned} Xu)!`, 'success')
@@ -399,6 +408,7 @@ async function handleSellAllFish() {
   busy.value = true
   try {
     const res = await minigameApi.sellFish({ sellAll: true })
+    showCoinChange(res.coinsEarned)
     selectedItemKey.value = null
     await loadBagData()
     showToast(`Đã bán toàn bộ ${res.soldCount} chiến lợi phẩm (+${res.coinsEarned} Xu)!`, 'success')
@@ -460,7 +470,7 @@ const sidebarTabs = computed(() => [
             v-if="luckBuffRemainingSec > 0"
             class="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-700/80 px-2.5 py-1 text-[11px] font-bold text-white"
           >
-            <FlaskConical class="h-3 w-3" /> ×2 · {{ formatCountdown(luckBuffRemainingSec) }}
+            <FlaskConical class="h-3 w-3" /> MM · {{ formatCountdown(luckBuffRemainingSec) }}
           </span>
         </div>
 
@@ -476,9 +486,7 @@ const sidebarTabs = computed(() => [
         <div class="w-12" />
       </header>
 
-      <div v-if="loading" class="p-14 text-center text-sm font-bold text-[#7A6345] dark:text-[#CBBBA0]">
-        Đang mở túi đồ...
-      </div>
+      <CitrusSpin v-if="loading" page />
 
       <!-- Main Body: Left Vertical Category Tabs + Right Square Grid / Aquarium -->
       <div v-else class="flex flex-col sm:flex-row min-h-[520px]">
@@ -743,38 +751,29 @@ const sidebarTabs = computed(() => [
                 Giá bán: {{ selectedItem.unitPrice.toLocaleString('vi-VN') }} Xu
               </span>
               <span
-                v-if="selectedItem.kind === 'bait'"
+                v-if="selectedItem.kind === 'bait' || selectedItem.kind === 'premium_bait'"
                 class="rounded-lg bg-[#F1E2BD] dark:bg-amber-900/35 px-2.5 py-1 text-[#7D5717] dark:text-amber-200"
               >
-                Giá mua: {{ baitPrice }} Xu/mồi
+                Giá mua: {{ selectedItem.unitPrice }} Xu/mồi
               </span>
             </div>
 
             <!-- Contextual Actions -->
             <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <template v-if="selectedItem.kind === 'bait'">
+              <template v-if="selectedItem.kind === 'bait' || selectedItem.kind === 'premium_bait'">
                 <button
                   type="button"
-                  :disabled="busy || coins < baitPrice"
-                  @click="handleBuyOneBait"
+                  :disabled="busy || !selectedItem.unitPrice || coins < selectedItem.unitPrice"
+                  @click="handleBuyOneBait(selectedItem.kind === 'premium_bait')"
                   class="rounded-xl bg-[#B48A3B] px-4 py-2 text-xs font-black text-[#FFF9EC] hover:brightness-110 transition cursor-pointer disabled:opacity-50"
                 >
-                  + Mua 1 ({{ baitPrice }} Xu)
+                  + Mua 1 ({{ selectedItem.unitPrice }} Xu)
                 </button>
                 <RouterLink
                   to="/games/fishing"
                   class="rounded-xl border border-[#BFA579] bg-[#E9DEC8] px-4 py-2 text-xs font-black text-[#4F3920] hover:bg-[#DFD2B8] transition"
                 >
                   Đi câu cá
-                </RouterLink>
-              </template>
-
-              <template v-else-if="selectedItem.kind === 'premium_bait'">
-                <RouterLink
-                  :to="premiumBait > 0 ? '/games/fishing' : '/games/dungeon'"
-                  class="rounded-xl bg-[#8A6D4A] px-4 py-2 text-xs font-black text-[#FFF6E5] hover:brightness-110 transition"
-                >
-                  {{ premiumBait > 0 ? 'Dùng khi câu cá' : 'Săn thêm ở Mê cung' }}
                 </RouterLink>
               </template>
 
@@ -796,7 +795,7 @@ const sidebarTabs = computed(() => [
                   @click="handleUseLuckPotion"
                   class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-black text-white hover:brightness-110 transition cursor-pointer disabled:opacity-50"
                 >
-                  Dùng ngay (5 phút)
+                  Dùng ngay (15 phút)
                 </button>
                 <RouterLink
                   v-else

@@ -249,28 +249,28 @@ async function handleMoveAquariumItem(payload: {
           <button
             type="button"
             @click="profileModal.close()"
-            class="absolute -top-3 -right-3 z-40 flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-[#1E2E32] border border-[#C6D8DF] dark:border-white/25 text-stone-600 dark:text-stone-100 shadow-md hover:scale-105 transition cursor-pointer"
+            class="absolute -top-3 -right-3 z-40 flex h-9 w-9 items-center justify-center border-2 border-[#14110F] dark:border-[#FED7AA] bg-[#EA580C] text-white shadow-[3px_3px_0_#14110F] dark:shadow-[3px_3px_0_#FDBA74] hover:bg-[#9A3412] transition cursor-pointer"
             aria-label="Đóng hồ sơ"
           >
             <X class="h-4 w-4" />
           </button>
 
           <div
-            class="profile-modal-snow-card relative z-10 max-h-[90vh] overflow-y-auto hide-scrollbar rounded-[32px] border-2 border-white/75 dark:border-[#8AB2C2]/35 bg-gradient-to-b from-[#F4F9F8] via-[#EEF4F2] to-[#E5EEEB] dark:from-[#16272B] dark:via-[#142226] dark:to-[#101B1E] p-5 sm:p-7 shadow-[0_28px_80px_rgba(12,26,30,0.5)] space-y-5"
+            class="relative z-10 max-h-[90vh] overflow-y-auto hide-scrollbar border-3 border-[#14110F] dark:border-[#FED7AA] bg-[#FFFBF7] dark:bg-[#120E0B] p-5 sm:p-7 shadow-[8px_8px_0_#14110F] dark:shadow-[8px_8px_0_#000000] space-y-5"
           >
 
           <!-- Inner Toast -->
           <Transition name="holyy-fade">
             <div
               v-if="toastMessage"
-              class="no-snow-cap holyy-toast rounded-full px-4 py-2.5 text-xs font-extrabold text-white shadow-xl"
+              class="no-snow-cap holyy-toast px-4 py-2.5 text-xs font-extrabold text-white shadow-xl"
               :class="toastType === 'success' ? 'bg-emerald-600' : 'bg-rose-600'"
             >
               {{ toastMessage }}
             </div>
           </Transition>
 
-          <div v-if="loading" class="rounded-[24px] bg-white/75 dark:bg-stone-900/60 p-12 text-center text-sm font-bold text-stone-500">
+          <div v-if="loading" class="border-2 border-black dark:border-white bg-white dark:bg-[#141920] p-12 text-center text-sm font-black uppercase tracking-wide text-black dark:text-white">
             Holyy đang mở hồ sơ...
           </div>
 
@@ -278,22 +278,22 @@ async function handleMoveAquariumItem(payload: {
             <!-- Friend Banner -->
             <div
               v-if="!profile.isSelf"
-              class="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-amber-300/60 bg-[#FFF8EB] dark:bg-stone-800/90 dark:border-stone-700 px-4 py-2.5"
+              class="flex flex-wrap items-center justify-between gap-3 border-2 border-[#14110F] dark:border-[#FED7AA] bg-[#FFEDD5] dark:bg-[#1A1511] px-4 py-2.5 shadow-[4px_4px_0_#14110F]"
             >
-              <span class="text-xs font-extrabold text-stone-800 dark:text-stone-200">
-                👀 Bạn đang xem Hồ sơ của <strong>{{ profile.user.displayName }}</strong>
+              <span class="text-xs font-black text-[#14110F] dark:text-[#FDBA74]">
+                Bạn đang xem Hồ sơ của <strong>{{ profile.user.displayName }}</strong>
               </span>
               <button
                 type="button"
                 @click="profileModal.openOwnProfile()"
-                class="rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black py-1.5 px-3.5 shadow hover:brightness-110 transition cursor-pointer"
+                class="border-2 border-[#14110F] bg-[#EA580C] text-white text-xs font-black uppercase py-1.5 px-3.5 shadow-[2px_2px_0_#14110F] hover:bg-[#9A3412] transition cursor-pointer"
               >
                 ← Về hồ sơ của tôi
               </button>
             </div>
 
-            <!-- Soft-Rounded Snow-Dusted Christmas Profile Hero Card -->
-            <div class="holyy-card rounded-[26px] p-5 sm:p-6 shadow-sm">
+            <!-- Bauhaus Profile Hero Card -->
+            <div class="holyy-card p-5 sm:p-6">
               <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
                 <div class="relative shrink-0 self-start sm:self-center">
                   <UserAvatar
@@ -380,15 +380,15 @@ async function handleMoveAquariumItem(payload: {
                 </div>
               </div>
 
-              <!-- Soft Pill Tabs -->
+              <!-- Bauhaus Tabs -->
               <div
                 v-if="profile.isSelf"
-                class="mt-5 flex flex-wrap gap-2 border-t border-stone-200/70 dark:border-stone-700/70 pt-4"
+                class="mt-5 flex flex-wrap gap-2 border-t-2 border-black/20 dark:border-white/20 pt-4"
               >
                 <button
                   type="button"
                   @click="profileModal.activeTab = 'aquarium'"
-                  class="holyy-tab rounded-full text-xs sm:text-sm py-2 px-4"
+                  class="holyy-tab text-xs sm:text-sm py-2 px-4"
                   :class="{ 'holyy-tab--active': profileModal.activeTab === 'aquarium' }"
                 >
                   <Fish class="h-4 w-4" /> Bể cá động
@@ -396,7 +396,7 @@ async function handleMoveAquariumItem(payload: {
                 <button
                   type="button"
                   @click="profileModal.activeTab = 'skins'"
-                  class="holyy-tab rounded-full text-xs sm:text-sm py-2 px-4"
+                  class="holyy-tab text-xs sm:text-sm py-2 px-4"
                   :class="{ 'holyy-tab--active': profileModal.activeTab === 'skins' }"
                 >
                   <Sparkles class="h-4 w-4" /> Tủ Skin Holyy ({{ ownedSkins.length }}/{{ profile.skins.length }})
@@ -404,10 +404,10 @@ async function handleMoveAquariumItem(payload: {
               </div>
             </div>
 
-            <!-- TAB 1: Dynamic 2.5D Aquarium -->
+            <!-- TAB 1: Dynamic Aquarium -->
             <div
               v-if="!profile.isSelf || profileModal.activeTab === 'aquarium'"
-              class="rounded-[26px] border border-[#E6D6BE] dark:border-stone-700/80 bg-white/85 dark:bg-stone-900/75 p-4 sm:p-6 shadow-sm"
+              class="holyy-card p-4 sm:p-6"
             >
               <AquariumTank
                 :aquarium="profile.aquarium"
@@ -424,16 +424,16 @@ async function handleMoveAquariumItem(payload: {
             <!-- TAB 2: Holyy Skins Collection -->
             <div
               v-else-if="profile.isSelf && profileModal.activeTab === 'skins'"
-              class="rounded-[26px] border border-[#E6D6BE] dark:border-stone-700/80 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-sm space-y-4"
+              class="holyy-card p-5 sm:p-6 space-y-4"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-base font-black text-stone-900 dark:text-stone-100">
+                <h3 class="text-base font-black uppercase tracking-wide text-black dark:text-white">
                   Bộ sưu tập Skin Holyy ({{ ownedSkins.length }}/{{ profile.skins.length }})
                 </h3>
                 <button
                   type="button"
                   @click="showRoulette = true"
-                  class="holyy-btn holyy-btn-gold rounded-full text-xs py-2 px-4"
+                  class="holyy-btn holyy-btn-gold text-xs py-2 px-4"
                 >
                   🔑 Quay Skin ({{ profile.user.skinKeys }} chìa)
                 </button>
@@ -443,13 +443,13 @@ async function handleMoveAquariumItem(payload: {
                 <div
                   v-for="skin in profile.skins"
                   :key="skin.code"
-                  class="relative overflow-hidden rounded-[22px] border bg-[#FFFDF8] dark:bg-stone-900 shadow-md transition flex flex-col justify-between"
+                  class="relative overflow-hidden border-2 bg-white dark:bg-[#141920] transition flex flex-col justify-between"
                   :class="
                     skin.equipped
-                      ? 'ring-2 ring-amber-500 border-amber-400'
+                      ? 'border-[#EA580C] shadow-[4px_4px_0_#FDBA74]'
                       : skin.owned
-                        ? 'border-[#E6CDA6] dark:border-stone-700 hover:-translate-y-0.5'
-                        : 'border-stone-200 dark:border-stone-800 opacity-55 grayscale-[60%]'
+                        ? 'border-black dark:border-white hover:-translate-y-0.5 shadow-[3px_3px_0_#0A0A0A]'
+                        : 'border-black/25 dark:border-white/25 opacity-55 grayscale-[60%]'
                   "
                 >
                   <div class="relative p-3 flex items-center justify-center bg-[#FAF2E4]/70 dark:bg-stone-950/60">
@@ -511,15 +511,15 @@ async function handleMoveAquariumItem(payload: {
       class="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
       @click.self="showAvatarPicker = false"
     >
-      <div class="w-full max-w-md rounded-[28px] border border-[#E6CDA6] bg-[#FFFDF8] dark:bg-stone-900 dark:border-stone-700 p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-black text-stone-900 dark:text-stone-100">
+      <div class="w-full max-w-md border-3 border-[#14110F] dark:border-[#FED7AA] bg-white dark:bg-[#1A1511] p-5 shadow-[8px_8px_0_#EA580C] space-y-4">
+        <div class="flex items-center justify-between border-b-2 border-[#14110F] dark:border-[#FED7AA] pb-2.5">
+          <h3 class="text-base font-black uppercase tracking-wide text-[#14110F] dark:text-white">
             🦊 Chọn Avatar của bạn
           </h3>
           <button
             type="button"
             @click="showAvatarPicker = false"
-            class="no-snow-cap rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+            class="no-snow-cap border-2 border-[#14110F] dark:border-[#FED7AA] p-1 text-[#14110F] dark:text-white hover:bg-[#EA580C] hover:text-white cursor-pointer"
           >
             <X class="h-4 w-4" />
           </button>

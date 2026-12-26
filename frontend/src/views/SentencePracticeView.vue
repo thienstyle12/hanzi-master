@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import {
   ArrowLeft,
   BookOpenCheck,
@@ -218,9 +219,7 @@ watch(passageExercises, (list) => {
       </RouterLink>
     </div>
 
-    <div v-if="loading" class="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-      Đang tải bài tập câu &amp; hội thoại...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
       {{ error }}
@@ -637,7 +636,7 @@ watch(passageExercises, (list) => {
                 class="holyy-btn holyy-btn-indigo px-5 py-2.5 text-xs"
               >
                 <Sparkles class="h-4 w-4" />
-                {{ passageGradingIds[ex.id] ? 'Đang chấm bản dịch...' : 'Chấm bản dịch (AI)' }}
+                {{ passageGradingIds[ex.id] ? 'Đang chấm bản dịch...' : 'Chấm bản dịch' }}
               </button>
             </div>
           </div>
@@ -675,7 +674,7 @@ watch(passageExercises, (list) => {
                   <div class="text-xs text-stone-500">
                     Bộ chấm:
                     <strong>
-                      {{ passageResults[ex.id].gradingEngine === 'GEMINI_AI' ? 'Gemini AI' : 'Kiểm tra ý chính nội bộ' }}
+                      {{ passageResults[ex.id].gradingEngine === 'GEMINI_AI' ? 'Nhận xét chi tiết' : 'Kiểm tra ý chính nội bộ' }}
                     </strong>
                   </div>
                 </div>

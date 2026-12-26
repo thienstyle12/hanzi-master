@@ -169,7 +169,7 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(jsonPath("$.data.lessonUnlockCost").value(100))
                 .andExpect(jsonPath("$.data.luckyWheel.spunToday").value(false))
                 .andExpect(jsonPath("$.data.luckyWheel.extraSpinCost").value(30))
-                .andExpect(jsonPath("$.data.luckyWheel.slices.length()").value(8))
+                .andExpect(jsonPath("$.data.luckyWheel.slices.length()").value(10))
                 .andExpect(jsonPath("$.data.archeryDailyEarned").value(0))
                 .andExpect(jsonPath("$.data.archeryDailyCap").value(100));
 
@@ -319,6 +319,102 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.unlockedLessonIds", hasItem(lesson6.getId().intValue())))
                 .andExpect(jsonPath("$.data.unlockedLessonIds", hasItem(hsk2Lesson7.getId().intValue())));
+    }
+
+    @Test
+    void premiumBaitHasItsOwnStockPriceAndLimit() throws Exception {
+        String auth = "Bearer " + registerUserAndGetToken("bait_shop@example.com");
+        String url = "/api/v1/games/fishing/buy-bait";
+        mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":1,\"premium\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalCost").value(50))
+                .andExpect(jsonPath("$.data.coins").value(10))
+                .andExpect(jsonPath("$.data.fishingBait").value(3))
+                .andExpect(jsonPath("$.data.premiumBait").value(1));
+        for (int quantity : new int[]{0, 1, 100}) {
+            mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of("quantity", quantity, "premium", true))))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(get("/api/v1/games/fishing/state").header("Authorization", auth))
+                .andExpect(jsonPath("$.data.coins").value(10))
+                .andExpect(jsonPath("$.data.premiumBait").value(1))
+                .andExpect(jsonPath("$.data.premiumBaitPrice").value(50))
+                .andExpect(jsonPath("$.data.luckyPremiumRates.mythic").value(75));
+
+        User user = userRepository.findByEmailIgnoreCase("bait_shop@example.com").orElseThrow();
+        user.setCoins(5000);
+        userRepository.save(user);
+        mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":100,\"premium\":true}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":99,\"premium\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.coins").value(50))
+                .andExpect(jsonPath("$.data.premiumBait").value(100));
+    }
+
+    @Test
+    void wheelTicketsMatchAllTenPrizes() {
+        int[] counts = new int[10];
+        for (int ticket = 0; ticket < 1000; ticket++) counts[EconomyService.wheelPrize(ticket).index()]++;
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{280, 220, 160, 110, 80, 70, 50, 24, 5, 1}, counts);
+        assertEquals(300, EconomyService.wheelPrize(998).amount());
+        assertEquals(999, EconomyService.wheelPrize(999).amount());
+    }
+
+    @Test
+    void quickSaleOnlySellsSelectedRaritiesAndProtectsShinyByDefault() throws Exception {
+        String email = "quick_sale@example.com";
+        String auth = "Bearer " + registerUserAndGetToken(email);
+        User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        for (String code : List.of("RUBBER_DUCK", "SQUID_MINI", "KOI_LOTUS")) {
+            UserFishingInventory row = new UserFishingInventory();
+            row.setUser(user);
+            row.setFishCode(code);
+            row.setQuantity(2);
+            row.setTotalCaught(2);
+            if (code.equals("SQUID_MINI")) {
+                row.setShinyQuantity(1);
+                row.setShinyTotalCaught(1);
+            }
+            fishingInventoryRepository.save(row);
+        }
+        String url = "/api/v1/games/fishing/sell";
+        mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rarities\":[],\"sellAll\":true}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rarities\":[\"JUNK\",\"COMMON\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.soldCount").value(4))
+                .andExpect(jsonPath("$.data.coinsEarned").value(72))
+                .andExpect(jsonPath("$.data.coins").value(132));
+        mockMvc.perform(post(url).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rarities\":[\"COMMON\"],\"includeShiny\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.soldCount").value(1))
+                .andExpect(jsonPath("$.data.coins").value(210));
+        assertEquals(2, fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), "KOI_LOTUS").orElseThrow().getQuantity());
+    }
+
+    @Test
+    void allFishingRollsMatchTheFourDistributions() {
+        verifyRates(false, false, 5500, 3000, 1000, 490, 10);
+        verifyRates(true, false, 5015, 2735, 1500, 700, 50);
+        verifyRates(false, true, 5015, 2735, 1500, 735, 15);
+        verifyRates(true, true, 4287, 2338, 2250, 1050, 75);
+    }
+
+    private void verifyRates(boolean premium, boolean lucky, int... expected) {
+        FishCatalog.Rates rates = FishCatalog.rates(premium, lucky);
+        int[] counts = new int[FishCatalog.FishRarity.values().length];
+        for (int roll = 0; roll < FishCatalog.ROLL_SIZE; roll++) {
+            counts[rates.pick(roll).ordinal()]++;
+        }
+        org.junit.jupiter.api.Assertions.assertArrayEquals(expected, counts);
     }
 
     @Test
@@ -537,7 +633,8 @@ class EconomyAndMinigamesControllerTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest());
 
-        // Grant 2 luck potions and activate once -> ~300s active buff
+        // Each potion lasts 15 minutes. Allow for elapsed time between requests.
+        int duration = 15 * 60;
         User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
         user.setLuckPotions(2);
         userRepository.save(user);
@@ -549,22 +646,22 @@ class EconomyAndMinigamesControllerTest {
                 .andReturn();
         long rem1 = objectMapper.readTree(use1.getResponse().getContentAsString())
                 .path("data").path("luckBuffRemainingSeconds").asLong();
-        org.junit.jupiter.api.Assertions.assertTrue(rem1 > 250 && rem1 <= 300);
+        org.junit.jupiter.api.Assertions.assertTrue(rem1 > duration - 10 && rem1 <= duration);
 
         // Reflected in summary and fishing state
         mockMvc.perform(get("/api/v1/economy/summary")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.luckPotions").value(1))
-                .andExpect(jsonPath("$.data.luckBuffRemainingSeconds", greaterThan(250)));
+                .andExpect(jsonPath("$.data.luckBuffRemainingSeconds", greaterThan(duration - 10)));
 
         mockMvc.perform(get("/api/v1/games/fishing/state")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.luckPotions").value(1))
-                .andExpect(jsonPath("$.data.luckBuffRemainingSeconds", greaterThan(250)));
+                .andExpect(jsonPath("$.data.luckBuffRemainingSeconds", greaterThan(duration - 10)));
 
-        // Stack a 2nd potion -> ~600s active buff
+        // The second potion extends the active effect by another full duration.
         MvcResult use2 = mockMvc.perform(post("/api/v1/games/fishing/use-luck-potion")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -572,7 +669,7 @@ class EconomyAndMinigamesControllerTest {
                 .andReturn();
         long rem2 = objectMapper.readTree(use2.getResponse().getContentAsString())
                 .path("data").path("luckBuffRemainingSeconds").asLong();
-        org.junit.jupiter.api.Assertions.assertTrue(rem2 > 550 && rem2 <= 600);
+        org.junit.jupiter.api.Assertions.assertTrue(rem2 > rem1 + duration - 10 && rem2 <= 2L * duration);
 
         // Seed 1 Shiny KOI_LOTUS (sellPrice=55 -> Shiny=165) and verify Shiny sell flow
         UserFishingInventory inv = new UserFishingInventory();

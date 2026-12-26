@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -418,9 +419,7 @@ onBeforeUnmount(() => {
       </span>
     </div>
 
-    <div v-if="loading" class="holyy-card rounded-3xl p-10 text-center text-sm text-stone-500">
-      Holyy đang tải đề thi 40 câu HSK 1 chuẩn 3.0...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
       {{ error }}

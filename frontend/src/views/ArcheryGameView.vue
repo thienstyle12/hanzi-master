@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Eye, EyeOff, Square, Volume2, X } from 'lucide-vue-next'
+import { Check, Eye, EyeOff, Square, Volume2, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import CitrusSpin from '../components/CitrusSpin.vue'
 import archeryStageBg from '../assets/minigames/archery-stage-bg.jpg'
 import { minigameApi } from '../api/economy'
 import { useEconomyStore } from '../stores/economy'
@@ -31,6 +32,7 @@ const round = ref<ArcheryRound>(generateArcheryRound(0))
 const streak = ref(0)
 const totalHits = ref(0)
 const coins = computed(() => economyStore.coins)
+const stageReady = ref(false)
 const dailyCoinsEarned = ref(0)
 const dailyCoinCap = ref(100)
 const currentTier = computed(() => ARCHERY_TIERS[tierIndex.value] ?? ARCHERY_TIERS[0])
@@ -334,21 +336,15 @@ function targetFontSize(label: string): string {
         <button
           v-for="tier in ARCHERY_TIERS"
           :key="tier.tierIndex"
-          class="rounded-xl border p-2.5 text-left transition-all"
-          :class="
-            tierIndex === tier.tierIndex
-              ? 'bg-gradient-to-br from-[#D97706] to-[#B45309] text-white border-[#92400E] shadow-md'
-              : 'bg-white border-[#E5D7C4] text-[#4A3B32] hover:border-[#D97706]'
-          "
+          type="button"
+          class="tier"
+          :disabled="lockingRound"
+          :aria-pressed="tierIndex === tier.tierIndex"
           @click="selectTier(tier.tierIndex)"
         >
-          <div class="text-xs font-black leading-tight">{{ tier.label }}</div>
-          <div
-            class="text-[11px] font-bold mt-1"
-            :class="tierIndex === tier.tierIndex ? 'text-[#FEF3C7]' : 'text-[#8F5300]'"
-          >
-            +{{ tier.rewardCoins }} Xu
-          </div>
+          <span>{{ tier.label }}</span>
+          <Check v-if="tierIndex === tier.tierIndex" aria-hidden="true" :size="16" :stroke-width="3" />
+          <small>+{{ tier.rewardCoins }} Xu</small>
         </button>
       </div>
     </section>
@@ -357,6 +353,9 @@ function targetFontSize(label: string): string {
     <div class="max-w-[440px] mx-auto w-full">
       <!-- Portrait Storybook Top-Behind-Back Archery Arena -->
       <section class="holyy-card archery-arena-card overflow-hidden p-0 border-2 border-[#D8B47C] shadow-xl rounded-[26px] relative">
+        <div v-if="!stageReady" class="absolute inset-0 z-40">
+          <CitrusSpin />
+        </div>
         <!-- Popping Hit / Miss Text Overlay -->
         <div
           v-if="popFeedback"
@@ -382,6 +381,7 @@ function targetFontSize(label: string): string {
 
         <div
           class="relative aspect-[3/4] select-none touch-none cursor-crosshair overflow-hidden bg-[#6BA353]"
+          :inert="!stageReady"
           @pointerdown="onStagePointerDown"
           @pointermove="onStagePointerMove"
           @pointerup="onStagePointerUp"
@@ -389,6 +389,8 @@ function targetFontSize(label: string): string {
           <!-- Storybook Painted Range Background -->
           <img
             :src="archeryStageBg"
+            @load="stageReady = true"
+            @error="stageReady = true"
             alt=""
             aria-hidden="true"
             class="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
@@ -777,6 +779,43 @@ function targetFontSize(label: string): string {
 </template>
 
 <style scoped>
+.tier {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+  text-align: left;
+  font-size: .8rem;
+  font-weight: 850;
+  color: var(--night-paper, #392416);
+  background: var(--night-raised, #fffaf1);
+  border: 2px solid var(--night-ink, #281912);
+  box-shadow: 2px 2px var(--night-ink, #281912);
+  cursor: pointer;
+}
+.tier small { grid-column: 1 / -1; color: var(--night-accent, #993701); font-size: .75rem; }
+.tier:disabled { cursor: wait; }
+.tier:focus-visible { outline: 3px solid var(--night-accent, #c44309); outline-offset: 3px; }
+.tier[aria-pressed="true"] {
+  background: linear-gradient(110deg, #ffab51, #ff801e);
+  color: #311501;
+}
+.tier[aria-pressed="true"] small { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .tier:enabled:hover { border-color: #ff8734; box-shadow: 3px 4px var(--night-ink, #281912); }
+  .tier:enabled[aria-pressed="false"]:hover { background: var(--night-hover, #ffe5c3); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tier { transition: transform .15s, box-shadow .15s, background-color .15s, border-color .15s; }
+  .tier svg { animation: tick .32s ease-out; }
+  @keyframes tick { from { transform: scale(.3) rotate(-25deg); } 65% { transform: scale(1.3); } }
+  @media (hover: hover) and (pointer: fine) {
+    .tier:enabled:hover { transform: translateY(-3px); }
+  }
+  .tier:enabled:active { transform: translate(2px, 2px); box-shadow: none; }
+}
+
 @keyframes holyyPopJump {
   0% {
     opacity: 0;

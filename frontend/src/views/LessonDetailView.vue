@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import { BookOpen, BookOpenCheck, Camera, Coins, Gamepad2, Layers, ListOrdered, Lock, PenTool, Sparkles, Square, Unlock, Volume2, Zap } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -27,6 +28,10 @@ const unlocking = ref(false)
 const unlockError = ref<string | null>(null)
 const activeTab = ref<'hanzi' | 'vocab' | 'grammar'>('hanzi')
 const selectedHanzi = ref<HanziCharacter | null>(null)
+const revealedWritingKeys = ref(new Set<string>())
+function toggleWritingPinyin(key: string) {
+  if (!revealedWritingKeys.value.delete(key)) revealedWritingKeys.value.add(key)
+}
 const revealedVocabIds = ref<Set<number>>(new Set())
 
 async function startLessonFlashcards() {
@@ -45,6 +50,26 @@ async function startLessonFlashcards() {
 }
 
 const lesson = computed(() => store.currentLesson)
+// Keep each word intact on the writing tab, even if its characters only occur in compounds.
+const writingCards = computed(() => {
+  if (!lesson.value) return []
+  const { newHanziCharacters, vocabularies } = lesson.value
+  const known = new Set(newHanziCharacters.map(ch => ch.charValue))
+  const cards = newHanziCharacters.map(ch => ({
+    ...ch, key: ch.charValue, example: '', translation: '', partOfSpeech: '',
+  }))
+  for (const word of vocabularies) {
+    if (known.has(word.simplified) || !/\p{Script=Han}/u.test(word.simplified)) continue
+    cards.push({
+      key: 'vocab-' + word.id, charValue: word.simplified, pinyinDefault: word.pinyin,
+      meaningVi: word.meaningVi, example: word.exampleSentenceZh ?? '',
+      translation: word.exampleSentenceVi ?? '', partOfSpeech: word.partOfSpeech ?? '',
+      radical: null, strokeCount: null, decomposition: null, mnemonicVi: null, confusableChars: [],
+    })
+  }
+  return cards
+})
+
 const lessonCourseIdentifier = computed(
   () => store.courses.find((c) => c.id === lesson.value?.courseId)?.code ?? lesson.value?.courseTitle ?? '',
 )
@@ -87,6 +112,9 @@ function toggleSingleVocabPinyin(vocabId: number) {
 }
 
 async function fetchLesson() {
+  activeTab.value = 'hanzi'
+  selectedHanzi.value = null
+  revealedWritingKeys.value.clear()
   revealedVocabIds.value = new Set()
   unlockError.value = null
   await store.loadLessonDetail(props.lessonId)
@@ -106,9 +134,7 @@ watch(activeTab, stopSpeech)
 
 <template>
   <div class="no-snow-cap space-y-5">
-    <div v-if="store.loading" class="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-      Đang tải bài học...
-    </div>
+    <CitrusSpin v-if="store.loading" page />
 
     <div v-else-if="store.error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
       {{ store.error }}
@@ -252,13 +278,14 @@ watch(activeTab, stopSpeech)
       <!-- Tabs -->
       <div class="holyy-tab-bar">
         <button
+          v-if="writingCards.length"
           type="button"
           @click="activeTab = 'hanzi'"
           class="holyy-tab text-sm whitespace-nowrap"
           :class="{ 'holyy-tab--active': activeTab === 'hanzi' }"
         >
           <Layers class="h-4 w-4" />
-          Chữ Hán mới ({{ lesson.newHanziCharacters.length }})
+          Chữ Hán mới ({{ writingCards.length }})
         </button>
 
         <button
@@ -285,7 +312,7 @@ watch(activeTab, stopSpeech)
       <!-- Tab 1: Character Lab -->
       <section v-if="activeTab === 'hanzi'">
         <div
-          v-if="lesson.newHanziCharacters.length === 0"
+          v-if="writingCards.length === 0"
           class="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500"
         >
           Bài học này chưa có chữ Hán đơn mới nào được gán.
@@ -293,29 +320,32 @@ watch(activeTab, stopSpeech)
 
         <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <article
-            v-for="ch in lesson.newHanziCharacters"
-            :key="ch.charValue"
-            class="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-4 shadow-xs"
+            v-for="ch in writingCards"
+            :key="ch.key"
+            class="holyy-card flex flex-col justify-between p-4"
           >
             <div>
               <div class="flex items-start justify-between gap-3">
-                <div class="flex items-center gap-3">
+                <div class="flex min-w-0 items-center gap-3">
                   <button
                     type="button"
                     @click="selectedHanzi = ch"
-                    class="holyy-choice flex h-16 w-16 items-center justify-center hanzi-font text-4xl font-bold"
+                    class="holyy-choice lesson-hanzi-tile flex min-h-16 shrink-0 items-center justify-center break-all hanzi-font font-bold"
+                    :class="ch.charValue.length === 1 ? 'w-16 text-4xl' : 'w-20 px-1 text-2xl'"
                     title="Bấm để xem thứ tự nét & tập viết"
                   >
                     {{ ch.charValue }}
                   </button>
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span
-                        class="text-sm font-bold text-rose-600"
-                        :class="{ 'blur-xs select-none': !store.showPinyin }"
-                      >
-                        {{ ch.pinyinDefault }}
-                      </span>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button" class="text-sm font-bold text-rose-600 break-all enabled:cursor-pointer"
+                        :disabled="store.showPinyin"
+                        :aria-label="!store.showPinyin && !revealedWritingKeys.has(ch.key) ? 'Hiện Pinyin của ' + ch.charValue : undefined"
+                        @click="toggleWritingPinyin(ch.key)">
+                        <span :class="{ 'blur-xs select-none': !store.showPinyin && !revealedWritingKeys.has(ch.key) }">
+                          {{ ch.pinyinDefault }}
+                        </span>
+                      </button>
                       <button
                         type="button"
                         @click="toggleSpeak(`ld-hanzi-${ch.charValue}`, ch.charValue)"
@@ -328,9 +358,10 @@ watch(activeTab, stopSpeech)
                       </button>
                     </div>
                     <p class="mt-0.5 text-sm font-semibold text-stone-900">{{ ch.meaningVi }}</p>
-                    <p class="mt-0.5 text-xs text-stone-500">
+                    <p v-if="ch.radical || ch.strokeCount" class="mt-0.5 text-xs text-stone-500">
                       Bộ: <strong>{{ ch.radical || '—' }}</strong> · {{ ch.strokeCount ?? '?' }} nét
                     </p>
+                    <p v-else class="text-xs text-stone-500">{{ ch.partOfSpeech }}</p>
                     <span
                       v-if="(ch.strokeCount ?? 0) >= 9"
                       class="mt-1 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
@@ -348,16 +379,20 @@ watch(activeTab, stopSpeech)
                 </span>
               </div>
 
-              <p v-if="ch.mnemonicVi" class="mt-2.5 rounded-xl bg-amber-50/80 p-2.5 text-xs leading-relaxed text-amber-950">
+              <div v-if="ch.example" class="lesson-hanzi-note mt-3 border-l-4 border-[#EA580C] bg-[#FFF7ED] p-2.5 text-sm text-[#7C2D12]">
+                <p class="hanzi-font text-lg">{{ ch.example }}</p>
+                <p class="text-xs">{{ ch.translation }}</p>
+              </div>
+              <p v-if="ch.mnemonicVi" class="lesson-hanzi-note mt-2.5 border-l-4 border-[#EA580C] bg-[#FFF7ED] p-2.5 text-xs leading-relaxed text-[#7C2D12]">
                 <strong>Mẹo nhớ:</strong> {{ ch.mnemonicVi }}
               </p>
 
               <div v-if="ch.confusableChars?.length" class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-                <span class="text-stone-500">Dễ nhầm:</span>
+                <span class="text-stone-500 font-bold">Dễ nhầm:</span>
                 <span
                   v-for="conf in ch.confusableChars"
                   :key="conf"
-                  class="hanzi-font rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-semibold text-stone-700"
+                  class="hanzi-font border-2 border-[#14110F] dark:border-[#FDBA74] bg-white dark:bg-[#14100D] px-2 py-0.5 font-bold text-[#14110F] dark:text-white"
                 >
                   {{ conf }}
                 </span>
@@ -387,7 +422,7 @@ watch(activeTab, stopSpeech)
         <article
           v-for="vocab in lesson.vocabularies"
           :key="vocab.id"
-          class="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs"
+          class="holyy-card p-4"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-baseline gap-3">
@@ -463,7 +498,7 @@ watch(activeTab, stopSpeech)
         <article
           v-for="gp in lesson.grammarPoints"
           :key="gp.id"
-          class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+          class="holyy-card p-5"
         >
           <h3 class="text-base font-bold text-stone-900">{{ gp.title }}</h3>
           <div class="mt-2 inline-block rounded-lg bg-rose-50 px-3 py-1.5 hanzi-font text-sm font-semibold text-rose-800">

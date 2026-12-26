@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { showCoinChange } from '../utils/showCoinChange'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Coins, Volume2, VolumeX, X } from 'lucide-vue-next'
+import FishingLandscape from '../components/FishingLandscape.vue'
+import BaitShop from '../components/BaitShop.vue'
+import { Volume2, VolumeX, X } from 'lucide-vue-next'
 import HanziWriter from 'hanzi-writer'
 import { createFishingAudio } from '../utils/fishingAudio'
 import {
   minigameApi,
+  luckEffect,
   type FishItem,
   type FishRarity,
   type FishingCatchResult,
@@ -16,13 +20,16 @@ import { useEconomyStore } from '../stores/economy'
 import { useMusicStore } from '../stores/music'
 import { usePlacementStore } from '../stores/placement'
 import FishArtwork from '../components/FishArtwork.vue'
-import FishSalePicker from '../components/FishSalePicker.vue'
+import CitrusSpin from '../components/CitrusSpin.vue'
+import FishingDialog from '../components/FishingDialog.vue'
+import shopIcon from '../assets/minigames/fishing-shop-color.png'
+import bookIcon from '../assets/minigames/fishing-book-color.png'
 import FishDetailModal from '../components/FishDetailModal.vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
-import { getSpriteDefaultFacing } from '../data/fishSpriteCatalog'
+import FishingSchool from '../components/FishingSchool.vue'
 
 type Phase = 'IDLE' | 'CASTING' | 'WAITING' | 'TIMING' | 'LOADING_CHALLENGE' | 'CHALLENGE' | 'RESULT'
-type BottomTab = 'shop' | 'basket' | 'codex'
+type FishingPanel = 'shop' | 'codex'
 type HskFishingZone = 'HSK1' | 'HSK2' | 'HSK3'
 
 interface AmbientFish {
@@ -71,9 +78,6 @@ const FISHING_ZONES: Record<
     waterTop: string
     waterMid: string
     waterDeep: string
-    sunColor: string
-    hillFar: string
-    hillNear: string
     waveColor: string
     rayColor: string
     ambientFish: AmbientFish[]
@@ -90,14 +94,11 @@ const FISHING_ZONES: Record<
     titleVi: 'Ao Làng Hoàng Hôn',
     emoji: '🌅',
     depthLabel: '9m',
-    skyTop: '#EDE6D6',
-    skyBottom: '#DFD6BE',
-    waterTop: '#CFC9AB',
-    waterMid: '#B5AE88',
-    waterDeep: '#8E8A67',
-    sunColor: '#FBF3D9',
-    hillFar: '#D2CAB2',
-    hillNear: '#B8B196',
+    skyTop: '#F9D6AF',
+    skyBottom: '#FFC080',
+    waterTop: '#E0BD8D',
+    waterMid: '#B4A579',
+    waterDeep: '#817C59',
     waveColor: '#DDD6BD',
     rayColor: '#FFF5B8',
     ambientFish: [
@@ -125,9 +126,6 @@ const FISHING_ZONES: Record<
     waterTop: '#A6C0B9',
     waterMid: '#7FA19B',
     waterDeep: '#5A7B78',
-    sunColor: '#F1F8F4',
-    hillFar: '#B3C9C2',
-    hillNear: '#8EAFA7',
     waveColor: '#C5DBD4',
     rayColor: '#E6F9E8',
     ambientFish: [
@@ -135,7 +133,7 @@ const FISHING_ZONES: Record<
       { code: 'H2_JADE_TROUT', topPct: 47, size: 52, durationSec: 25, delaySec: -12, direction: 'ltr', opacity: 0.88, tiltDeg: 2 },
       { code: 'H2_GOLD_BARBEL', topPct: 60, size: 46, durationSec: 28, delaySec: -19, direction: 'rtl', opacity: 0.82, tiltDeg: -2 },
       { code: 'H2_WATERFALL_KOI', topPct: 73, size: 60, durationSec: 32, delaySec: -7, direction: 'ltr', opacity: 0.86, tiltDeg: 3 },
-      { code: 'H2_STREAM_LOACH', topPct: 42, size: 44, durationSec: 27, delaySec: -15, direction: 'ltr', opacity: 0.68, tiltDeg: 5 },
+      { code: 'H2_STREAM_LOACH', topPct: 42, size: 44, durationSec: 27, delaySec: -5, direction: 'ltr', opacity: 0.68, tiltDeg: 5 },
       { code: 'H2_SILVER_MULLET', topPct: 66, size: 38, durationSec: 23, delaySec: -9, direction: 'rtl', opacity: 0.64, tiltDeg: -4 },
     ],
     rodTip: { x: 186, y: 106 },
@@ -150,21 +148,18 @@ const FISHING_ZONES: Record<
     titleVi: 'Đảo Biển San Hô',
     emoji: '🏝️',
     depthLabel: '31m',
-    skyTop: '#CBD3E0',
-    skyBottom: '#B1BDCE',
-    waterTop: '#96A4BA',
-    waterMid: '#7C8BA5',
-    waterDeep: '#5D6E89',
-    sunColor: '#EEF2F8',
-    hillFar: '#A3B0C4',
-    hillNear: '#8595AE',
+    skyTop: '#485E82',
+    skyBottom: '#CCA9AB',
+    waterTop: '#899FBF',
+    waterMid: '#617FA1',
+    waterDeep: '#425D7F',
     waveColor: '#BAC6D8',
     rayColor: '#FFF8B8',
     ambientFish: [
       { code: 'H3_MACKEREL_SILVER', topPct: 33, size: 44, durationSec: 22, delaySec: -5, direction: 'ltr', opacity: 0.84, tiltDeg: 3 },
-      { code: 'H3_CLOWNFISH', topPct: 44, size: 38, durationSec: 25, delaySec: -16, direction: 'rtl', opacity: 0.86, tiltDeg: -3 },
-      { code: 'H3_SHARK_WHALE', topPct: 55, size: 68, durationSec: 32, delaySec: -10, direction: 'ltr', opacity: 0.85, tiltDeg: 3 },
-      { code: 'H3_MANTA_RAY', topPct: 68, size: 66, durationSec: 34, delaySec: -20, direction: 'rtl', opacity: 0.78, tiltDeg: -2 },
+      { code: 'H3_CLOWNFISH', topPct: 44, size: 38, durationSec: 25, delaySec: -20, direction: 'rtl', opacity: 0.86, tiltDeg: -3 },
+      { code: 'H3_SHARK_WHALE', topPct: 55, size: 68, durationSec: 32, delaySec: -14, direction: 'ltr', opacity: 0.85, tiltDeg: 3 },
+      { code: 'H3_MANTA_RAY', topPct: 67, size: 66, durationSec: 34, delaySec: -7, direction: 'rtl', opacity: 0.78, tiltDeg: -2 },
       { code: 'H3_FLYING_FISH', topPct: 39, size: 36, durationSec: 20, delaySec: -2, direction: 'rtl', opacity: 0.68, tiltDeg: -5 },
       { code: 'H3_BOTTLENOSE_MINI', topPct: 76, size: 54, durationSec: 31, delaySec: -13, direction: 'ltr', opacity: 0.74, tiltDeg: 1 },
     ],
@@ -215,17 +210,9 @@ const selectedCodexSpecies = ref<FishItem | null>(null)
 const codexPreviewShiny = ref(false)
 const activeZone = computed(() => FISHING_ZONES[selectedHsk.value])
 const phase = ref<Phase>('IDLE')
-const activeTab = ref<BottomTab>('shop')
+const activeTab = ref<FishingPanel | null>(null)
 const loadingState = ref(false)
 const busyAction = ref(false)
-const showQuickSell = ref(false)
-const isQuickSelling = ref(false)
-const quickSellError = ref('')
-const quickSellTiers = ref<string[]>([])
-const rarityNameVi: Record<string, string> = {
-  JUNK: 'Cùi bắp', TRASH: 'Cùi bắp', COMMON: 'Thường', RARE: 'Hiếm',
-  SUPER_RARE: 'Siêu hiếm', MYTHIC: 'Huyền thoại',
-}
 const statusText = ref('Sẵn sàng thả cần! Khi mặt hồ động, canh đúng nhịp để giật cá.')
 const toastMsg = ref<string | null>(null)
 const toastKind = ref<'info' | 'success' | 'warn'>('info')
@@ -245,18 +232,23 @@ const challengeTotalTime = ref(15)
 const selectedOption = ref<string | null>(null)
 const selectedTokenIndices = ref<number[]>([])
 const catchResult = ref<FishingCatchResult | null>(null)
-const saleTarget = ref<{ code: string; name: string; shiny: boolean; price: number } | null>(null)
+const detailKey = ref<string | null>(null)
 const blindChars = ref<string[]>([])
 const blindCharIndex = ref(0)
+const detailEntry = computed(() => basketEntries.value.find((e) => e.key === detailKey.value) ?? null)
+
+function sellEntry(entry: BasketEntry) {
+  const precious = entry.isShiny || entry.item.rarity === 'SUPER_RARE' || entry.item.rarity === 'MYTHIC'
+  const question = `Bán ${entry.qty}x ${entry.isShiny ? 'Shiny ' : ''}${entry.item.nameVi} lấy ${entry.qty * entry.unitPrice} Xu?`
+  if (precious && !window.confirm(question)) return
+  void handleSellFish(entry.item, entry.qty, entry.isShiny)
+}
 
 // Animated bobber coordinates & water splash state
 const bobberX = ref(FISHING_ZONES[initialZone].idleBobber.x)
 const bobberY = ref(FISHING_ZONES[initialZone].idleBobber.y)
 const splashActive = ref(false)
-const biteShadowIndex = ref<number | null>(null)
-const biteShadowStart = ref({ x: 50, y: 70 })
-const biteShadowApproaching = ref(false)
-
+const bitingFishIndex = ref<number | null>(null)
 const writerContainer = ref<HTMLElement | null>(null)
 let writerInstance: ReturnType<typeof HanziWriter.create> | null = null
 
@@ -340,24 +332,6 @@ const basketEntries = computed<BasketEntry[]>(() => {
   }
   return list
 })
-
-const totalBasketCount = computed(() => basketEntries.value.reduce((acc, e) => acc + e.qty, 0))
-const rarityTotals = computed(() => {
-  const totals = new Map<FishRarity, { count: number; coins: number }>()
-  for (const entry of basketEntries.value) {
-    const total = totals.get(entry.item.rarity) ?? { count: 0, coins: 0 }
-    total.count += entry.qty
-    total.coins += entry.qty * entry.unitPrice
-    totals.set(entry.item.rarity, total)
-  }
-  return [...totals.entries()].map(([rarity, value]) => ({ rarity, ...value }))
-})
-const selectedQuickEntries = computed(() => basketEntries.value.filter(entry => quickSellTiers.value.includes(entry.item.rarity)))
-const quickSellCount = computed(() => selectedQuickEntries.value.reduce((count, entry) => count + entry.qty, 0))
-const quickSellCoins = computed(() => selectedQuickEntries.value.reduce((coins, entry) => coins + entry.qty * entry.unitPrice, 0))
-const totalBasketValue = computed(() =>
-  basketEntries.value.reduce((acc, e) => acc + e.qty * e.unitPrice, 0),
-)
 
 const assembledReorderText = computed(() => {
   if (!challenge.value?.reorderTokens) return ''
@@ -454,6 +428,12 @@ function rarityTileStyle(rarity: FishRarity, discovered = true) {
   }
 }
 
+function closePanel() {
+  activeTab.value = null
+  detailKey.value = null
+  toastMsg.value = null
+}
+
 function showToast(msg: string, kind: 'info' | 'success' | 'warn' = 'info') {
   toastMsg.value = msg
   toastKind.value = kind
@@ -498,8 +478,7 @@ function resetBobberToIdle() {
   bobberX.value = activeZone.value.idleBobber.x
   bobberY.value = activeZone.value.idleBobber.y
   splashActive.value = false
-  biteShadowIndex.value = null
-  biteShadowApproaching.value = false
+  bitingFishIndex.value = null
 }
 
 function selectFishingZone(zone: HskFishingZone) {
@@ -534,7 +513,7 @@ async function loadFishingState() {
     const state = await minigameApi.getFishingState()
     fishingState.value = state
     luckBuffRemainingSec.value = Math.max(0, state.luckBuffRemainingSeconds ?? 0)
-    economyStore.updateWallet(state.coins, state.fishingBait)
+    economyStore.updateWallet(state.coins, state.fishingBait, state.premiumBait)
     economyStore.applyLuckBuff(
       state.luckPotions ?? 0,
       state.luckBuffExpiresAt ?? null,
@@ -553,7 +532,7 @@ async function handleUseLuckPotion() {
     luckBuffRemainingSec.value = Math.max(0, res.luckBuffRemainingSeconds)
     economyStore.applyLuckBuff(res.luckPotions, res.luckBuffExpiresAt, res.luckBuffRemainingSeconds)
     await loadFishingState()
-    showToast('🧪 Đã kích hoạt Thuốc May Mắn: ×2 tỉ lệ cá Siêu hiếm & Bí ẩn trong 5 phút!', 'success')
+    showToast('🧪 Đã kích hoạt Thuốc May Mắn (15 phút). ' + luckEffect, 'success')
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Không thể sử dụng Thuốc may mắn.', 'warn')
   } finally {
@@ -600,7 +579,7 @@ function castRod() {
       usePremiumBait.value = true
     } else {
       activeTab.value = 'shop'
-      showToast('Bạn hết mồi câu rồi! Hãy mua thêm mồi ở Cửa hàng bên dưới.', 'warn')
+      showToast('Bạn đã hết mồi. Chọn một gói để câu tiếp nhé!', 'info')
       return
     }
   }
@@ -666,14 +645,7 @@ function startTimingBar() {
   bobberX.value = activeZone.value.waterSpot.x
   bobberY.value = activeZone.value.waterSpot.y + 5
   splashActive.value = true
-  biteShadowIndex.value = Math.floor(Math.random() * activeZone.value.ambientFish.length)
-  biteShadowStart.value = { x: 12 + Math.random() * 76, y: 62 + Math.random() * 25 }
-  biteShadowApproaching.value = false
-  void nextTick(() => {
-    window.requestAnimationFrame(() => {
-      biteShadowApproaching.value = true
-    })
-  })
+  bitingFishIndex.value = Math.floor(Math.random() * activeZone.value.ambientFish.length)
   if (musicEnabled.value) {
     fishingAudio.playBiteChime()
   }
@@ -909,13 +881,19 @@ async function finishChallenge(success: boolean, failReason?: string) {
   }
 }
 
-async function handleBuyBait(qty: number) {
+async function handleBuyBait(qty: number, premium: boolean) {
   if (busyAction.value) return
   busyAction.value = true
   try {
-    const res = await minigameApi.buyBait(qty)
-    showToast(`Đã mua +${res.quantityBought} mồi câu với giá ${res.totalCost} Xu!`, 'success')
-    await loadFishingState()
+    const res = await minigameApi.buyBait(qty, premium)
+    showCoinChange(-res.totalCost)
+    economyStore.updateWallet(res.coins, res.fishingBait, res.premiumBait)
+    if (fishingState.value) {
+      fishingState.value.coins = res.coins
+      fishingState.value.fishingBait = res.fishingBait
+      fishingState.value.premiumBait = res.premiumBait
+    }
+    showToast(`Đã mua ${res.quantityBought} mồi câu ${premium ? 'xịn' : 'thường'} với giá ${res.totalCost} Xu!`, 'success')
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Không đủ Xu để mua mồi.', 'warn')
   } finally {
@@ -928,11 +906,7 @@ async function handleSellFish(item: FishItem, qty: number, isShiny = false) {
   busyAction.value = true
   try {
     const res = await minigameApi.sellFish({ fishCode: item.code, quantity: qty, shiny: isShiny })
-    showToast(
-      `Đã bán ${res.soldCount}x ${isShiny ? '✨ Shiny ' : ''}${item.nameVi} thu về +${res.coinsEarned} Xu!`,
-      'success',
-    )
-    await loadFishingState()
+    handleSelectedSale(res)
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Không thể bán cá.', 'warn')
   } finally {
@@ -940,47 +914,35 @@ async function handleSellFish(item: FishItem, qty: number, isShiny = false) {
   }
 }
 
-async function confirmQuickSell() {
-  if (isQuickSelling.value || selectedQuickEntries.value.length === 0) return
-  isQuickSelling.value = true
-  quickSellError.value = ''
-  let soldCount = 0
-  let coinsEarned = 0
-  try {
-    for (const entry of selectedQuickEntries.value) {
-      const result = await minigameApi.sellFish({ fishCode: entry.item.code, quantity: entry.qty, shiny: entry.isShiny })
-      soldCount += result.soldCount
-      coinsEarned += result.coinsEarned
-    }
-    await loadFishingState()
-    showToast(`Đã bán ${soldCount} món theo độ hiếm (+${coinsEarned} Xu)!`, 'success')
-    showQuickSell.value = false
-    quickSellTiers.value = []
-  } catch (err: unknown) {
-    quickSellError.value = err instanceof Error ? err.message : 'Không thể hoàn tất bán nhanh.'
-    if (soldCount > 0) await loadFishingState()
-  } finally {
-    isQuickSelling.value = false
-  }
-}
-
-async function handleSellAllFish() {
-  if (busyAction.value || totalBasketCount.value === 0) return
+async function handleQuickSale(rarities: FishRarity[], includeShiny: boolean) {
+  if (busyAction.value || !rarities.length) return
   busyAction.value = true
   try {
-    const res = await minigameApi.sellFish({ sellAll: true })
-    showToast(`Đã bán sạch giỏ (${res.soldCount} con), nhận +${res.coinsEarned} Xu!`, 'success')
-    await loadFishingState()
+    handleSelectedSale(await minigameApi.sellFish({ rarities, includeShiny }))
   } catch (err: unknown) {
-    showToast(err instanceof Error ? err.message : 'Không thể bán giỏ cá.', 'warn')
+    showToast(err instanceof Error ? err.message : 'Không thể bán cá.', 'warn')
   } finally {
     busyAction.value = false
   }
 }
 
-async function handleSelectedSale(result: SellFishResult) {
-  showToast(`Đã bán con đã chọn (+${result.coinsEarned} Xu)!`, 'success')
-  await loadFishingState()
+function handleSelectedSale(result: SellFishResult) {
+  showCoinChange(result.coinsEarned)
+  economyStore.updateWallet(result.coins, bait.value, premiumBait.value)
+  if (fishingState.value) {
+    fishingState.value.coins = result.coins
+    fishingState.value.inventory = result.inventory
+    const stock = new Map(result.inventory.map(item => [item.code, item]))
+    for (const item of fishingState.value.catalog) {
+      const remaining = stock.get(item.code)
+      item.quantity = remaining?.quantity ?? 0
+      item.shinyQuantity = remaining?.shinyQuantity ?? 0
+      item.minLengthCm = remaining?.minLengthCm ?? 0
+      item.maxLengthCm = remaining?.maxLengthCm ?? 0
+    }
+  }
+  if (!detailEntry.value) detailKey.value = null
+  showToast(`Đã bán ${result.soldCount} vật phẩm (+${result.coinsEarned} Xu)!`, 'success')
 }
 
 async function sellCaughtImmediately() {
@@ -990,8 +952,7 @@ async function sellCaughtImmediately() {
   busyAction.value = true
   try {
     const result = await minigameApi.sellFish({ fishCode: fish.code, shiny: Boolean(catchResult.value?.shiny), catchId, quantity: 1 })
-    showToast(`Đã bán ${fish.nameVi} (+${result.coinsEarned} Xu)!`, 'success')
-    await loadFishingState()
+    handleSelectedSale(result)
     catchResult.value = null
     phase.value = 'IDLE'
   } catch (err: unknown) {
@@ -1003,10 +964,11 @@ async function sellCaughtImmediately() {
 </script>
 
 <template>
-  <div class="no-snow-cap space-y-6 pb-12">
+  <CitrusSpin v-if="loadingState && !fishingState" page />
+  <div v-else class="no-snow-cap space-y-6 pb-12">
     <!-- Toast -->
     <div
-      v-if="toastMsg"
+      v-if="toastMsg && !activeTab"
       class="no-snow-cap holyy-toast px-5 py-3.5 rounded-2xl shadow-xl font-bold text-sm border max-w-md"
       :class="
         toastKind === 'success'
@@ -1052,27 +1014,20 @@ async function sellCaughtImmediately() {
                 : 'text-[#5C6660] dark:text-white/65 hover:text-[#2E3532] dark:hover:text-white'
             "
             :disabled="phase !== 'IDLE' && phase !== 'RESULT'"
+            :aria-pressed="selectedHsk === zoneKey"
             @click="selectFishingZone(zoneKey)"
           >
             {{ FISHING_ZONES[zoneKey].buttonLabel }}
           </button>
         </div>
 
-        <div class="px-3.5 py-1.5 rounded-full bg-[#EAE5D8] dark:bg-white/10 text-[#5C533D] dark:text-[#EFE6CE] font-bold text-xs flex items-center gap-1.5">
-          <span class="h-2 w-2 rounded-full bg-[#D8B45E]" />
-          <span>{{ coins }} Xu</span>
-        </div>
-        <div class="px-3.5 py-1.5 rounded-full bg-[#E4ECE8] dark:bg-white/10 text-[#415950] dark:text-[#CDE4DB] font-bold text-xs flex items-center gap-1.5">
-          <span class="h-2 w-2 rounded-full bg-[#77A393]" />
-          <span>{{ bait }} Mồi</span>
-        </div>
         <button
           v-if="luckPotions > 0"
           type="button"
           :disabled="busyAction"
           @click="handleUseLuckPotion"
           class="px-3 py-1.5 rounded-full bg-[#E0EFEA] dark:bg-emerald-900/40 text-[#2E6254] dark:text-emerald-200 font-bold text-xs flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-          title="Dùng 1 lọ để ×2 tỉ lệ cá Siêu hiếm & Bí ẩn trong 5 phút"
+          :title="'Dùng 1 lọ (15 phút). ' + luckEffect"
         >
           <span>Thuốc MM ({{ luckPotions }})</span>
         </button>
@@ -1080,7 +1035,7 @@ async function sellCaughtImmediately() {
           v-if="luckBuffRemainingSec > 0"
           class="px-3 py-1.5 rounded-full bg-[#5B8A7E] text-white font-bold text-xs flex items-center gap-1.5"
         >
-          <span>×2 May mắn · {{ formatCountdown(luckBuffRemainingSec) }}</span>
+          <span>Thuốc MM · {{ formatCountdown(luckBuffRemainingSec) }}</span>
         </div>
       </div>
     </section>
@@ -1090,6 +1045,7 @@ async function sellCaughtImmediately() {
       <div class="overflow-hidden rounded-[28px] bg-[#A6A38A] shadow-sm">
         <div
           class="relative aspect-[4/5] w-full overflow-hidden transition-colors duration-700"
+          style="container: fishing-stage / inline-size"
           :style="{
             background: `linear-gradient(180deg, ${activeZone.waterTop} 0%, ${activeZone.waterMid} 52%, ${activeZone.waterDeep} 100%)`,
           }"
@@ -1111,21 +1067,13 @@ async function sellCaughtImmediately() {
                 <stop offset="100%" :stop-color="activeZone.waterDeep" />
               </linearGradient>
               <linearGradient :id="`ray-grad-${activeZone.code}`" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" :stop-color="activeZone.sunColor" stop-opacity="0.22" />
-                <stop offset="100%" :stop-color="activeZone.sunColor" stop-opacity="0" />
+                <stop offset="0%" :stop-color="activeZone.rayColor" stop-opacity="0.22" />
+                <stop offset="100%" :stop-color="activeZone.rayColor" stop-opacity="0" />
               </linearGradient>
             </defs>
 
             <!-- Sky Band -->
             <rect x="0" y="0" width="420" height="152" :fill="`url(#sky-grad-${activeZone.code})`" />
-
-            <!-- Soft Flat Sun Disc -->
-            <circle cx="318" cy="76" r="30" :fill="activeZone.sunColor" opacity="0.86" />
-            <circle cx="318" cy="76" r="46" :fill="activeZone.sunColor" opacity="0.24" />
-
-            <!-- Minimal Distant Flat Hills / Island -->
-            <path d="M0 152 Q92 108 192 140 Q290 116 420 144 L420 156 L0 156 Z" :fill="activeZone.hillFar" opacity="0.65" />
-            <path d="M0 152 Q128 124 252 146 Q346 128 420 148 L420 158 L0 158 Z" :fill="activeZone.hillNear" opacity="0.45" />
 
             <!-- Deep Water Gradient -->
             <rect x="0" y="152" width="420" height="373" :fill="`url(#water-grad-${activeZone.code})`" />
@@ -1134,6 +1082,7 @@ async function sellCaughtImmediately() {
             <polygon points="278,152 338,152 246,498 164,498" :fill="`url(#ray-grad-${activeZone.code})`" />
             <polygon points="145,152 188,152 98,438 48,438" :fill="`url(#ray-grad-${activeZone.code})`" opacity="0.7" />
 
+            <FishingLandscape :zone="selectedHsk" />
             <!-- Minimal Flat Waterline Surface Strip -->
             <path
               d="M0 152 Q52 148 105 152 T210 152 T315 152 T420 152 L420 157 Q368 160 315 157 T210 157 T105 157 T0 157 Z"
@@ -1149,45 +1098,10 @@ async function sellCaughtImmediately() {
             />
           </svg>
 
-          <!-- Ambient Drifting Flat Vector Fish (Lineless Art) -->
+          <!-- The school shares the bobber's coordinate system. -->
           <div class="pointer-events-none absolute inset-0 overflow-hidden select-none">
-            <template v-for="(fish, idx) in activeZone.ambientFish" :key="`${activeZone.code}-${fish.code}-${idx}`">
-              <div
-                v-if="phase !== 'TIMING' || idx !== biteShadowIndex"
-                class="absolute"
-                :class="fish.direction === 'ltr' ? 'flat-swim-ltr' : 'flat-swim-rtl'"
-                :style="{
-                  top: `${fish.topPct}%`,
-                  opacity: fish.opacity,
-                  animationDuration: `${fish.durationSec}s`,
-                  animationDelay: `${fish.delaySec}s`,
-                }"
-              >
-                <div
-                  class="fish-shadow"
-                  :style="{
-                    transform: `scaleX(${(fish.direction === 'ltr' ? 1 : -1) * getSpriteDefaultFacing(fish.code)}) rotate(${fish.tiltDeg}deg)`,
-                  }"
-                >
-                  <FishArtwork :code="fish.code" :size="fish.size" />
-                </div>
-              </div>
-            </template>
-
-            <div
-              v-if="phase === 'TIMING' && biteShadowIndex !== null"
-              class="bite-shadow absolute z-[5]"
-              :style="{
-                left: `${biteShadowApproaching ? (bobberX / 420) * 100 : biteShadowStart.x}%`,
-                top: `${biteShadowApproaching ? (bobberY / 525) * 100 : biteShadowStart.y}%`,
-                width: `${activeZone.ambientFish[biteShadowIndex]?.size ?? 42}px`,
-              }"
-            >
-              <FishArtwork
-                :code="activeZone.ambientFish[biteShadowIndex]?.code ?? 'GOBY_FISH'"
-                :size="activeZone.ambientFish[biteShadowIndex]?.size ?? 42"
-              />
-            </div>
+            <FishingSchool :key="activeZone.code" :fish="activeZone.ambientFish"
+              :biting="phase === 'TIMING' ? bitingFishIndex : null" :hook-x="bobberX" :hook-y="bobberY" />
 
             <!-- Minimal Geometric Floating Bubbles -->
             <span
@@ -1263,8 +1177,8 @@ async function sellCaughtImmediately() {
               <!-- Subtle soft reflection ripple under the dock/boat -->
               <ellipse cx="58" cy="158" rx="56" ry="3.5" fill="#FFFFFF" opacity="0.22" />
 
-              <!-- Flat Lineless Wooden Boat / Dock -->
-              <g>
+              <!-- Village sampan, bamboo raft and a coastal sailboat share the same rod anchor. -->
+              <g v-if="selectedHsk === 'HSK1'">
                 <!-- Support pilings submerged slightly at waterline -->
                 <rect x="20" y="148" width="6" height="16" rx="2" fill="#6A5342" />
                 <rect x="78" y="148" width="6" height="16" rx="2" fill="#6A5342" />
@@ -1277,6 +1191,35 @@ async function sellCaughtImmediately() {
                 <path d="M22 132 L34 132 L32.5 141 L23.5 141 Z" fill="#9E7B5F" />
                 <rect x="21" y="131" width="14" height="2.4" rx="1" fill="#BA9878" />
                 <rect x="23" y="137.5" width="10" height="1.4" fill="#6A5342" opacity="0.65" />
+              </g>
+
+              <g v-else-if="selectedHsk === 'HSK2'">
+                <path fill="#553e28" d="M6 140h117l-4 16H10Z"/>
+                <g v-for="y in [141,148,155]" :key="y" :transform="`translate(0 ${y})`">
+                  <rect x="3" y="-4" width="124" height="8" rx="4" fill="#b08a49"/>
+                  <rect x="7" y="-4" width="117" height="3" rx="1.5" fill="#ebcf80"/>
+                  <circle cx="123" r="3.4" fill="#f4d898"/>
+                  <circle cx="123" r="2" fill="#9c753d"/>
+                  <path stroke="#846333" stroke-width="2" d="M35-4v8M65-4v8M96-4v8"/>
+                </g>
+                <path stroke="#645038" stroke-width="4" d="M19 137v22m6-22v22m78-22v22m6-22v22"/>
+                <path fill="#cb914b" d="M21 137l2-13q6-7 15 0l2 13Z"/>
+                <path stroke="#805533" stroke-width="2" d="M21 130h18m-16-6h15"/>
+                <path d="M98 132l-49 41" stroke="#70452b" stroke-width="3" stroke-linecap="round"/>
+                <path d="M67 155l4 6-23 19-6-8Z" fill="#97633f"/>
+              </g>
+              <g v-else>
+                <path d="M28 139V59" stroke="#4c3941" stroke-width="3"/>
+                <path fill="#e8774a" d="M30 59l24 5-24 5Z"/>
+                <path fill="#fff3d9" d="M31 72Q54 75 93 100L32 123Z"/>
+                <path fill="#df805b" d="M32 91l61 9-61 5Z"/>
+                <path fill="#e3cab3" d="M24 88L2 132l22-4Z"/>
+                <path d="M2 136l79 5 48-8-16 19-19 6H21Z" fill="#243e58"/>
+                <path fill="#fff2d2" d="M2 134l77 5 52-9-6 9-43 8-72-3Z"/>
+                <path fill="#b34d32" d="M10 144l72 3 43-8-4 5-40 7-68-3Z"/>
+                <circle cx="97" cy="145" r="9" fill="#db713d"/>
+                <circle cx="97" cy="145" r="5" fill="#314957"/>
+                <path stroke="#fff0cc" stroke-width="4" d="M97 135v5m0 10v5m-10-10h5m10 0h5"/>
               </g>
 
               <!-- Curved Bamboo Fishing Rod extending from fox paws to exact activeZone.rodTip -->
@@ -1431,44 +1374,21 @@ async function sellCaughtImmediately() {
             </button>
           </div>
 
-          <!-- Top-Right Translucent Flat Slot Icons (Reference Chest / Inventory Style) -->
-          <div class="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
-            <button
-              type="button"
-              @click="activeTab = 'shop'"
-              class="h-8 min-w-[32px] px-2 rounded-lg bg-[#FFF9E8]/72 border border-[#CFC4AC]/60 text-[#35433B] text-[11px] font-semibold flex items-center justify-center gap-1 shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
-              title="Mở cửa hàng mồi câu"
-            >
-              <Coins class="h-3.5 w-3.5 text-[#8A5A11]" />
-              <span>{{ coins }}</span>
+          <div class="fish-tools">
+            <button type="button" title="Cửa hàng mồi" aria-label="Cửa hàng mồi" aria-haspopup="dialog"
+              :disabled="phase !== 'IDLE' && phase !== 'RESULT'" @click="activeTab = 'shop'">
+              <img :src="shopIcon" alt="" />
             </button>
-            <button
-              type="button"
-              @click="activeTab = 'basket'"
-              class="h-8 min-w-[32px] px-2 rounded-lg bg-[#FFF9E8]/72 border border-[#CFC4AC]/60 text-[#35433B] text-[11px] font-semibold flex items-center justify-center gap-1 shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
-              title="Mở giỏ cá"
-            >
-              <svg viewBox="0 0 24 16" class="w-3.5 h-2.5 fill-current opacity-90 text-[#365546]">
-                <path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" />
-              </svg>
-              <span>{{ totalBasketCount }}</span>
-            </button>
-            <button
-              type="button"
-              @click="activeTab = 'codex'"
-              class="h-8 w-8 rounded-lg bg-[#FFF9E8]/72 border border-[#CFC4AC]/60 text-[#35433B] flex items-center justify-center shadow-sm hover:bg-[#FFF9E8]/90 transition cursor-pointer backdrop-blur-[2px]"
-              title="Mở bộ sưu tập thủy sinh"
-            >
-              <svg viewBox="0 0 20 20" class="w-3.5 h-3.5 fill-current opacity-90">
-                <path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h11A1.5 1.5 0 0 1 17 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-11Zm2 .5v2h10V5H5Zm0 4v2h10V9H5Zm0 4v2h6v-2H5Z" />
-              </svg>
+            <button type="button" title="Sổ cá" aria-label="Sổ cá" aria-haspopup="dialog"
+              :disabled="phase !== 'IDLE' && phase !== 'RESULT'" @click="activeTab = 'codex'">
+              <img :src="bookIcon" alt="" />
             </button>
           </div>
 
           <!-- Dismissible Subtle Intro Note (positioned in open sky gap, never overlaps fox) -->
           <div
             v-if="!introDismissed && (phase === 'IDLE' || phase === 'RESULT')"
-            class="absolute top-3.5 left-14 right-36 z-20 flex items-center justify-between gap-2 rounded-2xl bg-black/15 px-3 py-1.5 text-[10px] leading-snug text-white/95 backdrop-blur-[2px]"
+            class="absolute top-3.5 left-16 right-32 z-20 hidden sm:flex items-center justify-between gap-2 rounded-2xl bg-black/50 px-3 py-1.5 text-[10px] leading-snug text-white/95 backdrop-blur-[2px]"
           >
             <span class="truncate sm:whitespace-normal">
               Thư giãn cùng <strong>{{ musicStore.currentTrack.title }}</strong> · Canh gợn sóng để giật cá.
@@ -1513,21 +1433,21 @@ async function sellCaughtImmediately() {
 
           <!-- Bottom-Right Translucent Flat Action Controls (Signature Fishing and Life Layout) -->
           <div class="absolute bottom-4 right-4 z-20 flex items-end gap-2.5">
-            <!-- Small Radar / Premium Bait Toggle -->
+            <!-- Premium bait -->
             <button
               v-if="premiumBait > 0"
               type="button"
+              :disabled="phase !== 'IDLE' && phase !== 'RESULT'"
+              :aria-pressed="usePremiumBait"
+              aria-label="Dùng mồi câu xịn"
               @click="usePremiumBait = !usePremiumBait"
-              class="mb-1 flex h-11 w-11 items-center justify-center rounded-full border transition cursor-pointer backdrop-blur-[2px]"
-              :class="
-                usePremiumBait
-                  ? 'bg-[#F7F0A8]/45 border-white text-white'
-                  : 'bg-white/18 border-white/30 text-white/85 hover:bg-white/28'
-              "
-              :title="`Mồi xịn: ${premiumBait} (${usePremiumBait ? 'Đang bật ×10' : 'Bấm để bật'})`"
+              class="premium-bait mb-1"
+              :title="`Mồi xịn: ${premiumBait} (${usePremiumBait ? 'Đang dùng' : 'Bấm để bật'})`"
             >
-              <svg viewBox="0 0 24 16" class="w-5 h-3.5 fill-current">
-                <path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" />
+              <span class="premium-worm" aria-hidden="true">🪱</span>
+              <svg v-if="usePremiumBait" class="bait-glints" viewBox="0 0 48 48" aria-hidden="true">
+                <path v-for="point in ['M9 5','M39 12','M12 33']" :key="point"
+                  :d="point + ' q.8 5 5 6 q-4.2 1-5 6 q-.8-5-5-6 q4.2-1 5-6Z'" />
               </svg>
             </button>
 
@@ -1535,7 +1455,7 @@ async function sellCaughtImmediately() {
             <div class="flex flex-col items-center gap-1.5">
               <!-- Depth Readout -->
               <div class="flex flex-col items-center leading-none text-white/90 select-none">
-                <span class="text-[11px] font-medium tracking-wide">{{ activeZone.depthLabel }}</span>
+                <span class="rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold tracking-wide">{{ activeZone.depthLabel }}</span>
                 <svg viewBox="0 0 24 12" class="w-5 h-3 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
                   <path d="M2 5 Q7 1 12 5 T22 5" opacity="0.85" />
                   <path d="M12 6 v5 M9.5 8.5 L12 11 L14.5 8.5" opacity="0.9" />
@@ -1828,7 +1748,7 @@ async function sellCaughtImmediately() {
               : rarityTileStyle(catchResult.fish.rarity, true).showcase
           "
         >
-          <FishArtwork :code="catchResult.fish.code" :shiny="Boolean(catchResult.shiny)" :size="128" />
+          <FishArtwork live :code="catchResult.fish.code" :shiny="Boolean(catchResult.shiny)" :size="128" />
         </div>
         <h3 class="text-2xl font-black text-[#1E1612]">
           <span v-if="catchResult.shiny" class="text-fuchsia-600">✨ Shiny </span>{{ catchResult.fish.nameVi }}
@@ -1866,368 +1786,421 @@ async function sellCaughtImmediately() {
         </div>
       </div>
     </div>
-
-    <!-- Shop / Basket / Codex Panel (Minimal Flat Surface) -->
-    <section class="rounded-3xl bg-[#F4F2EC]/92 dark:bg-[#23272A]/90 backdrop-blur-sm p-4 sm:p-6 space-y-5 border border-[#E2DDD2]/80 dark:border-white/10">
-      <div class="border-b border-[#E3DFD5] dark:border-white/10 pb-3.5">
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full">
-          <button
-            class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
-            :class="
-              activeTab === 'shop'
-                ? 'bg-[#6F7E74] text-white'
-                : 'bg-[#E8E5DC] dark:bg-white/8 text-[#59635D] dark:text-white/70 hover:bg-[#DDDACF]'
-            "
-            @click="activeTab = 'shop'"
-          >
-            <span>Cửa hàng mồi</span>
-          </button>
-          <button
-            class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
-            :class="
-              activeTab === 'basket'
-                ? 'bg-[#6F7E74] text-white'
-                : 'bg-[#E8E5DC] dark:bg-white/8 text-[#59635D] dark:text-white/70 hover:bg-[#DDDACF]'
-            "
-            @click="activeTab = 'basket'"
-          >
-            <span>Giỏ cá ({{ totalBasketCount }})</span>
-          </button>
-          <button
-            class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
-            :class="
-              activeTab === 'codex'
-                ? 'bg-[#6F7E74] text-white'
-                : 'bg-[#E8E5DC] dark:bg-white/8 text-[#59635D] dark:text-white/70 hover:bg-[#DDDACF]'
-            "
-            @click="activeTab = 'codex'"
-          >
-            <span>Sưu tập ({{ discoveredCount }}/{{ catalog.length || 108 }})</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- TAB 1: Bait Shop -->
-      <div v-if="activeTab === 'shop'" class="space-y-4">
-        <div class="rounded-2xl bg-[#FFF8EB] border border-[#EAD4B0] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div class="font-black text-[#1E1612]">🪱 Mồi câu Holyy thượng hạng</div>
-            <div class="text-xs text-[#6B5A4E] mt-1">
-              Giá: <strong>{{ baitPrice }} Xu / 1 mồi</strong>
-            </div>
-          </div>
-          <div class="text-sm font-black text-[#B93815]">
-            Đang có: {{ bait }} mồi
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div
-            v-for="pack in [
-              { qty: 1, title: 'Gói Câu Thử', badge: '1 mồi' },
-              { qty: 5, title: 'Gói Chiều Tà', badge: '5 mồi' },
-              { qty: 10, title: 'Gói Cần Thủ', badge: '10 mồi' },
-            ]"
-            :key="pack.qty"
-            class="rounded-2xl border border-[#EAE0D2] bg-white p-4 flex flex-col justify-between gap-3"
-          >
-            <div>
-              <div class="flex items-center justify-between">
-                <span class="font-black text-[#1E1612]">{{ pack.title }}</span>
-                <span class="px-2 py-0.5 rounded-lg bg-[#FFF1EB] text-[#B93815] text-xs font-extrabold">
-                  🪱 {{ pack.badge }}
-                </span>
-              </div>
-              <div class="mt-2 text-sm font-bold text-[#8F5300]">
-                Giá: {{ pack.qty * baitPrice }} Xu
-              </div>
-            </div>
-            <button
-              class="holyy-btn holyy-btn-gold w-full justify-center py-3 text-sm font-black rounded-xl"
-              :disabled="busyAction || coins < pack.qty * baitPrice"
-              @click="handleBuyBait(pack.qty)"
-            >
-              Mua {{ pack.qty }} mồi ({{ pack.qty * baitPrice }} Xu)
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: Basket & Sell (High-Contrast Flat Design for Light & Dark Modes) -->
-      <div v-else-if="activeTab === 'basket'" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#ECE8DE] dark:bg-[#2E3439] p-4 border border-[#DCD7CB] dark:border-white/10">
-          <div class="text-sm text-[#414A46] dark:text-stone-200">
-            Trong giỏ đang có <strong>{{ totalBasketCount }} con</strong> · Tổng giá trị:
-            <strong class="text-[#8F6518] dark:text-[#F4D078]">🪙 {{ totalBasketValue }} Xu</strong>
-          </div>
-          <button
-            type="button"
-            class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-[#C4933E] hover:bg-[#B28332] px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition cursor-pointer disabled:opacity-45"
-            :disabled="busyAction || totalBasketCount === 0"
-            @click="showQuickSell = true"
-          >
-            Bán nhanh
-          </button>
-        </div>
-
-        <div
-          v-if="basketEntries.length === 0"
-          class="py-8 text-center text-sm text-[#6C7570] dark:text-stone-400 rounded-2xl border border-dashed border-[#CFCAC0] dark:border-white/15"
-        >
-          Giỏ cá đang trống! Hãy thả cần câu ở trên để thu thập tôm, cua, cá hiếm và bán lấy Xu nhé.
-        </div>
-
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          <div
-            v-for="entry in basketEntries"
-            :key="entry.key"
-            class="rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-colors"
-            :class="
-              entry.isShiny
-                ? 'bg-[#FAF3FC] dark:bg-[#312A38] border-[#C98EE0] dark:border-[#B274CA]/60'
-                : 'bg-white dark:bg-[#2C3237] border-[#E0DCD2] dark:border-white/12'
-            "
-          >
-            <div class="flex items-start gap-3">
-              <div
-                class="w-15 h-15 shrink-0 rounded-2xl border flex items-center justify-center relative"
-                :class="
-                  entry.isShiny
-                    ? 'bg-gradient-to-br from-[#453159] via-[#2C3A57] to-[#4E3C2D] border-[#F0CA6C]'
-                    : rarityTileStyle(entry.item.rarity, true).showcase
-                "
-              >
-                <FishArtwork :code="entry.item.code" :shiny="entry.isShiny" :size="48" />
-              </div>
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <h4 class="font-bold text-sm text-[#2A312E] dark:text-stone-100 leading-snug">
-                    <span v-if="entry.isShiny" class="text-fuchsia-500 dark:text-fuchsia-300">✨ </span>{{ entry.item.nameVi }}
-                  </h4>
-                  <span
-                    v-if="entry.isShiny"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B453C8] text-white"
-                  >
-                    SHINY ×3
-                  </span>
-                  <span
-                    class="px-2 py-0.5 rounded-full text-[10px] font-black shadow-xs"
-                    :class="rarityTileStyle(entry.item.rarity, true).pill"
-                  >
-                    {{ entry.item.rarityLabel }}
-                  </span>
-                </div>
-                <div class="text-xs font-medium text-[#5E6863] dark:text-stone-300 mt-1.5 space-y-0.5">
-                  <div>
-                    Số lượng: <strong class="text-[#2A312E] dark:text-white">{{ entry.qty }}</strong> ·
-                    Giá: <strong class="text-[#9E701C] dark:text-[#F4D078]">{{ entry.unitPrice }} Xu/con</strong>
-                  </div>
-                  <div v-if="entry.item.zoneNameVi" class="text-[11px] text-[#7A847E] dark:text-stone-400">
-                    {{ entry.item.zoneNameVi }}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex gap-2">
-              <button
-                type="button"
-                class="flex-1 inline-flex items-center justify-center rounded-xl border border-[#D4CFC4] dark:border-white/15 bg-[#EAE7DF] dark:bg-[#3F474E] text-[#2F3633] dark:text-white px-3 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-45"
-                :disabled="busyAction"
-                @click="saleTarget = { code: entry.item.code, name: entry.item.nameVi, shiny: entry.isShiny, price: entry.unitPrice }"
-              >
-                Xem chi tiết
-              </button>
-              <button
-                type="button"
-                class="flex-1 inline-flex items-center justify-center rounded-xl bg-[#C4933E] hover:bg-[#B28332] text-white px-3 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-45"
-                :disabled="busyAction"
-                @click="handleSellFish(entry.item, entry.qty, entry.isShiny)"
-              >
-                Bán (+{{ entry.qty * entry.unitPrice }} Xu)
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: Codex (108 illustrated species across 3 zones) -->
-      <div v-else class="space-y-4">
-        <!-- Zone Tabs -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="inline-flex flex-wrap gap-1.5 rounded-xl bg-[#F4ECE0] dark:bg-[#2B211B] p-1 border border-[#E5D7C4] dark:border-[#4A3A30]">
-            <button
-              type="button"
-              @click="codexZoneFilter = 'ALL'"
-              class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer"
-              :class="
-                codexZoneFilter === 'ALL'
-                  ? 'bg-[#6F7E74] text-white'
-                  : 'text-[#5C6660] dark:text-[#DFD2C3] hover:text-[#2E3532]'
-              "
-            >
-              🗺️ Tất cả ({{ discoveredCount }}/{{ catalog.length || 108 }})
-            </button>
-            <button
-              v-for="zoneKey in (['HSK1', 'HSK2', 'HSK3'] as HskFishingZone[])"
-              :key="`codex-${zoneKey}`"
-              type="button"
-              @click="codexZoneFilter = zoneKey"
-              class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer"
-              :class="
-                codexZoneFilter === zoneKey
-                  ? 'bg-[#6F7E74] text-white'
-                  : 'text-[#5C6660] dark:text-[#DFD2C3] hover:text-[#2E3532]'
-              "
-            >
-              {{ FISHING_ZONES[zoneKey].emoji }} {{ FISHING_ZONES[zoneKey].titleVi }} ({{ discoveredCountForZone(zoneKey) }}/{{ totalCountForZone(zoneKey) }})
-            </button>
-          </div>
-        </div>
-
-        <!-- Frosted Flat Water Collection Showcase Board -->
-        <div
-          class="rounded-3xl p-3.5 sm:p-5 text-white space-y-4 transition-colors duration-500"
-          :style="{
-            background: `linear-gradient(180deg, ${activeZone.waterTop} 0%, ${activeZone.waterDeep} 100%)`,
-          }"
-        >
-          <!-- Reference-Style Top Bar: Category Filter + Discovery Counter -->
-          <div class="rounded-2xl bg-black/15 backdrop-blur-xs px-3 py-2 flex flex-wrap items-center justify-between gap-2.5">
-            <span class="text-xs font-extrabold tracking-wide text-white/90">
-              Bộ sưu tập thủy sinh
-            </span>
-
-            <!-- All / Creature (Fish Icon) / Item (Shell Icon) Switcher -->
-            <div class="inline-flex items-center gap-1 rounded-xl bg-black/20 p-1">
-              <button
-                type="button"
-                @click="codexCategoryFilter = 'all'"
-                class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer"
-                :class="codexCategoryFilter === 'all' ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
-                title="Tất cả"
-              >
-                Tất cả
-              </button>
-              <button
-                type="button"
-                @click="codexCategoryFilter = 'creature'"
-                class="px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
-                :class="codexCategoryFilter === 'creature' ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
-                title="Sinh vật biển & nước ngọt"
-              >
-                <svg viewBox="0 0 24 16" class="w-4 h-3 fill-current"><path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" /></svg>
-                <span class="hidden sm:inline">Sinh vật</span>
-              </button>
-              <button
-                type="button"
-                @click="codexCategoryFilter = 'item'"
-                class="px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
-                :class="codexCategoryFilter === 'item' ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
-                title="Vật phẩm & bảo vật"
-              >
-                <svg viewBox="0 0 24 20" class="w-4 h-3.5 fill-current"><path d="M3 12C3 5.5 7.5 2 12 2C16.5 2 21 5.5 21 12C19.5 15 16.5 17 12 17C7.5 17 4.5 15 3 12ZM8 17H16L14.5 19.5H9.5L8 17Z" /></svg>
-                <span class="hidden sm:inline">Vật phẩm</span>
-              </button>
-            </div>
-
-            <!-- Counter -->
-            <div class="inline-flex items-center gap-1.5 text-sm font-black text-white">
-              <svg viewBox="0 0 24 16" class="w-4 h-3 fill-current opacity-95"><path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" /></svg>
-              <span>{{ discoveredFilteredCount }}/{{ filteredCodexCatalog.length }}</span>
-            </div>
-          </div>
-
-          <!-- Reference-Style Square Tile Grid with Rarity Color Coding -->
-          <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">
-            <button
-              v-for="species in filteredCodexCatalog"
-              :key="species.code"
-              type="button"
-              @click="openCodexSpecies(species)"
-              :title="species.discovered ? species.nameVi : 'Chưa khám phá — Bấm để xem gợi ý'"
-              class="group relative aspect-square rounded-2xl border-2 p-2 flex items-center justify-center overflow-hidden transition-all hover:scale-[1.03] cursor-pointer"
-              :class="rarityTileStyle(species.rarity, species.discovered).tile"
-            >
-              <!-- Top-left Rarity Label Pill -->
-              <span
-                class="absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none shadow-xs"
-                :class="rarityTileStyle(species.rarity, species.discovered).pill"
-              >
-                {{ species.rarityLabel }}
-              </span>
-
-              <!-- Top-right Shiny Discovered Badge -->
-              <span
-                v-if="species.shinyDiscovered"
-                class="absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none bg-gradient-to-r from-fuchsia-500 to-amber-400 text-white shadow-xs"
-                title="Đã câu được bản Shiny!"
-              >
-                ✨
-              </span>
-
-              <!-- Center Flat Vector Artwork when discovered, or '?' when locked -->
-              <FishArtwork
-                v-if="species.discovered"
-                :code="species.code"
-                :size="84"
-                class="w-[74%] h-[74%] group-hover:scale-105"
-              />
-              <span
-                v-else
-                class="text-4xl font-black drop-shadow-sm select-none group-hover:scale-110 transition-transform"
-                :class="rarityTileStyle(species.rarity, false).qText"
-              >
-                ?
-              </span>
-
-              <!-- Bottom-left Category Icon (Fish for creatures, Scallop Shell for items) -->
-              <div class="absolute bottom-1.5 left-2 z-10 text-white/90 drop-shadow">
-                <svg
-                  v-if="getFishArtSpec(species.code).category === 'creature'"
-                  viewBox="0 0 24 16"
-                  class="w-4 h-2.5 fill-current"
-                >
-                  <path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" />
-                </svg>
-                <svg
-                  v-else
-                  viewBox="0 0 24 20"
-                  class="w-3.5 h-3 fill-current"
-                >
-                  <path d="M3 12C3 5.5 7.5 2 12 2C16.5 2 21 5.5 21 12C19.5 15 16.5 17 12 17C7.5 17 4.5 15 3 12ZM8 17H16L14.5 19.5H9.5L8 17Z" />
-                </svg>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <FishDetailModal
-        v-if="selectedCodexSpecies"
-        :fish="selectedCodexSpecies"
-        :shiny-preview="codexPreviewShiny"
-        @close="selectedCodexSpecies = null"
-        @update:shiny-preview="codexPreviewShiny = $event"
-      />
-    </section>
   </div>
-  <FishSalePicker v-if="saleTarget" :open="true" :code="saleTarget.code" :name="saleTarget.name"
-    :shiny="saleTarget.shiny" :price="saleTarget.price" @close="saleTarget = null" @sold="handleSelectedSale" />
-  <div v-if="showQuickSell" class="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4" @click.self="showQuickSell = false">
-    <section class="no-snow-cap w-full max-w-md rounded-3xl border-2 border-[#D6C3A1] bg-[#F5ECDB] p-5 text-[#3B3025] shadow-2xl dark:border-[#8A6D4A]/70 dark:bg-gradient-to-b dark:from-[#3B332B] dark:to-[#29231E] dark:text-[#F6EBD8]">
-      <h2 class="mb-4 text-lg font-black">Bán nhanh theo độ hiếm</h2>
-      <label v-for="tier in rarityTotals" :key="tier.rarity" class="mb-2 flex cursor-pointer items-center gap-3 rounded-xl border border-[#D6C3A1] bg-[#FBF7EF] p-3 text-sm dark:border-[#80694D]/50 dark:bg-black/20">
-        <input v-model="quickSellTiers" type="checkbox" :value="tier.rarity" class="accent-[#B7791F] dark:accent-amber-500" />
-        <span class="flex-1 font-bold" :class="rarityStyle(tier.rarity).text">{{ rarityNameVi[tier.rarity] ?? tier.rarity }}</span><span class="font-bold text-[#8A5A12] dark:text-amber-200">{{ tier.coins }} Xu</span>
-      </label>
-      <p class="my-4 rounded-xl bg-[#E8D8B9] p-3 text-sm font-bold text-[#5A3B0A] dark:bg-black/25 dark:text-amber-100">Tổng Xu: {{ quickSellCoins }} Xu</p>
-      <p v-if="quickSellError" class="mb-3 text-sm text-red-600 dark:text-red-300">{{ quickSellError }}</p>
-      <div class="flex justify-end gap-2"><button class="rounded-xl border border-[#BFA579] bg-[#E9DEC8] px-4 py-2 text-sm font-bold text-[#4F3920] hover:bg-[#DFD2B8] disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-stone-200 dark:hover:bg-white/15" :disabled="isQuickSelling" @click="showQuickSell = false">Hủy</button><button class="rounded-xl bg-gradient-to-r from-[#C78C32] to-[#A96821] px-4 py-2 text-sm font-black text-white shadow-md hover:brightness-110 disabled:opacity-50" :disabled="isQuickSelling || !quickSellTiers.length" @click="confirmQuickSell">{{ isQuickSelling ? 'Đang bán...' : 'Xác nhận bán' }}</button></div>
+
+  <FishingDialog v-if="activeTab" :label="activeTab === 'shop' ? 'Cửa hàng mồi' : 'Sổ cá'" @close="closePanel">
+    <BaitShop v-if="activeTab === 'shop'"
+      :bait="bait" :premium-bait="premiumBait" :coins="coins" :price="baitPrice" :busy="busyAction"
+      :premium-price="fishingState?.premiumBaitPrice"
+      :entries="basketEntries" :notice="toastMsg" :kind="toastKind"
+      @buy="handleBuyBait" @quick-sell="handleQuickSale" @inspect="detailKey = $event" @close="closePanel" />
+    <section v-else class="fish-panel">
+      <header class="flex items-center gap-3 px-4 py-3">
+        <img :src="bookIcon" width="42" height="42" alt="" />
+        <h2 class="font-black text-lg sm:text-xl">Sổ cá</h2>
+        <span class="text-sm font-bold">{{ discoveredCount }}/{{ catalog.length }}</span>
+        <button class="fish-close" type="button" aria-label="Đóng" @click="closePanel"><X :size="20" /></button>
+      </header>
+      <div v-if="toastMsg" role="status" class="fish-notice" :class="toastKind">{{ toastMsg }}</div>
+
+        <div class="fish-pages">
+          <div class="space-y-4">
+            <!-- Zone Tabs -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="grid w-full grid-cols-2 md:grid-cols-4 gap-1 rounded-xl bg-[#F4ECE0] dark:bg-[#2B211B] p-1 border border-[#E5D7C4] dark:border-[#4A3A30]">
+                <button
+                  type="button"
+                  @click="codexZoneFilter = 'ALL'"
+                  class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer"
+                  :class="
+                    codexZoneFilter === 'ALL'
+                      ? 'bg-[#6F7E74] text-white'
+                      : 'text-[#5C6660] dark:text-[#DFD2C3] hover:text-[#2E3532]'
+                  "
+                >
+                  🗺️ Tất cả ({{ discoveredCount }}/{{ catalog.length || 108 }})
+                </button>
+                <button
+                  v-for="zoneKey in (['HSK1', 'HSK2', 'HSK3'] as HskFishingZone[])"
+                  :key="`codex-${zoneKey}`"
+                  type="button"
+                  @click="codexZoneFilter = zoneKey"
+                  class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer"
+                  :class="
+                    codexZoneFilter === zoneKey
+                      ? 'bg-[#6F7E74] text-white'
+                      : 'text-[#5C6660] dark:text-[#DFD2C3] hover:text-[#2E3532]'
+                  "
+                >
+                  {{ FISHING_ZONES[zoneKey].emoji }} <span class="hidden sm:inline">{{ FISHING_ZONES[zoneKey].titleVi }}</span><span class="sm:hidden">{{ zoneKey }}</span> ({{ discoveredCountForZone(zoneKey) }}/{{ totalCountForZone(zoneKey) }})
+                </button>
+              </div>
+            </div>
+
+            <!-- Frosted Flat Water Collection Showcase Board -->
+            <div
+              class="rounded-2xl p-3 sm:p-5 text-white space-y-4 transition-colors duration-500"
+              :style="{
+                background: `linear-gradient(#10202780, #10202766), linear-gradient(180deg, ${activeZone.waterTop}, ${activeZone.waterDeep})`,
+              }"
+            >
+              <!-- Reference-Style Top Bar: Category Filter + Discovery Counter -->
+              <div class="rounded-2xl bg-black/15 backdrop-blur-xs px-3 py-2 flex flex-wrap items-center justify-between gap-2.5">
+
+
+                <!-- All / Creature (Fish Icon) / Item (Shell Icon) Switcher -->
+                <div class="inline-flex items-center gap-1 rounded-xl bg-black/20 p-1">
+                  <button
+                    type="button"
+                    @click="codexCategoryFilter = 'all'"
+                    class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer"
+                    :class="codexCategoryFilter === 'all' ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
+                    title="Tất cả"
+                  >
+                    Tất cả
+                  </button>
+                  <button
+                    type="button"
+                    @click="codexCategoryFilter = 'creature'"
+                    class="px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+                    :class="codexCategoryFilter === 'creature' ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
+                    title="Sinh vật biển & nước ngọt"
+                  >
+                    <svg viewBox="0 0 24 16" class="w-4 h-3 fill-current"><path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" /></svg>
+                    <span class="hidden sm:inline">Sinh vật</span>
+                  </button>
+                  <button
+                    type="button"
+                    @click="codexCategoryFilter = 'item'"
+                    class="px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+                    :class="codexCategoryFilter === 'item' ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
+                    title="Vật phẩm & bảo vật"
+                  >
+                    <svg viewBox="0 0 24 20" class="w-4 h-3.5 fill-current"><path d="M3 12C3 5.5 7.5 2 12 2C16.5 2 21 5.5 21 12C19.5 15 16.5 17 12 17C7.5 17 4.5 15 3 12ZM8 17H16L14.5 19.5H9.5L8 17Z" /></svg>
+                    <span class="hidden sm:inline">Vật phẩm</span>
+                  </button>
+                </div>
+
+                <!-- Counter -->
+                <div class="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                  <svg viewBox="0 0 24 16" class="w-4 h-3 fill-current opacity-95"><path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" /></svg>
+                  <span>{{ discoveredFilteredCount }}/{{ filteredCodexCatalog.length }}</span>
+                </div>
+              </div>
+
+              <!-- Reference-Style Square Tile Grid with Rarity Color Coding -->
+              <div class="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">
+                <button
+                  v-for="species in filteredCodexCatalog"
+                  :key="species.code"
+                  type="button"
+                  @click="openCodexSpecies(species)"
+                  :title="species.discovered ? species.nameVi : 'Chưa khám phá — Bấm để xem gợi ý'"
+                  class="group relative aspect-square rounded-2xl border-2 p-2 flex items-center justify-center overflow-hidden transition-all hover:scale-[1.03] cursor-pointer"
+                  :class="rarityTileStyle(species.rarity, species.discovered).tile"
+                >
+                  <!-- Top-left Rarity Label Pill -->
+                  <span
+                    class="absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none shadow-xs"
+                    :class="rarityTileStyle(species.rarity, species.discovered).pill"
+                  >
+                    {{ species.rarityLabel }}
+                  </span>
+
+                  <!-- Top-right Shiny Discovered Badge -->
+                  <span
+                    v-if="species.shinyDiscovered"
+                    class="absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none bg-gradient-to-r from-fuchsia-500 to-amber-400 text-white shadow-xs"
+                    title="Đã câu được bản Shiny!"
+                  >
+                    ✨
+                  </span>
+
+                  <!-- Center Flat Vector Artwork when discovered, or '?' when locked -->
+                  <FishArtwork
+                    v-if="species.discovered"
+                    :code="species.code"
+                    :size="84"
+                    class="w-[74%] h-[74%] group-hover:scale-105"
+                  />
+                  <span
+                    v-else
+                    class="text-4xl font-black drop-shadow-sm select-none group-hover:scale-110 transition-transform"
+                    :class="rarityTileStyle(species.rarity, false).qText"
+                  >
+                    ?
+                  </span>
+
+                  <!-- Bottom-left Category Icon (Fish for creatures, Scallop Shell for items) -->
+                  <div class="absolute bottom-1.5 left-2 z-10 text-white/90 drop-shadow">
+                    <svg
+                      v-if="getFishArtSpec(species.code).category === 'creature'"
+                      viewBox="0 0 24 16"
+                      class="w-4 h-2.5 fill-current"
+                    >
+                      <path d="M1 8C4 3 12 2 17 6.5L22 2.5V13.5L17 9.5C12 14 4 13 1 8ZM6 7A1.2 1.2 0 1 0 6 9.4A1.2 1.2 0 1 0 6 7Z" />
+                    </svg>
+                    <svg
+                      v-else
+                      viewBox="0 0 24 20"
+                      class="w-3.5 h-3 fill-current"
+                    >
+                      <path d="M3 12C3 5.5 7.5 2 12 2C16.5 2 21 5.5 21 12C19.5 15 16.5 17 12 17C7.5 17 4.5 15 3 12ZM8 17H16L14.5 19.5H9.5L8 17Z" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
     </section>
-  </div></template>
+  </FishingDialog>
+
+  <FishingDialog v-if="selectedCodexSpecies" label="Thông tin loài" @close="selectedCodexSpecies = null">
+    <div class="relative max-h-full overflow-y-auto w-full max-w-sm rounded-3xl border-2 border-[#8CB1BD]/60 bg-gradient-to-b from-[#5A7F8A] to-[#43646E] dark:from-[#263C44] dark:to-[#1B2C33] p-6 text-center text-white shadow-2xl space-y-4">
+      <button
+        type="button"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
+        aria-label="Đóng thông tin loài"
+        @click="selectedCodexSpecies = null"
+      >
+        <X class="w-4 h-4 text-white" />
+      </button>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <span
+          class="px-3 py-1 rounded-full text-xs font-black shadow-xs"
+          :class="rarityTileStyle(selectedCodexSpecies.rarity, selectedCodexSpecies.discovered).pill"
+        >
+          {{ selectedCodexSpecies.rarityLabel }}
+        </span>
+        <span
+          v-if="selectedCodexSpecies.zoneNameVi"
+          class="px-2.5 py-1 rounded-full text-xs font-bold bg-black/25 border border-white/15"
+        >
+          {{ selectedCodexSpecies.zoneNameVi }}
+        </span>
+      </div>
+
+      <div
+        class="mx-auto w-40 h-40 rounded-3xl border-2 flex items-center justify-center"
+        :class="
+          codexPreviewShiny && selectedCodexSpecies.shinyDiscovered
+            ? 'bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 border-amber-300 shadow-[0_0_24px_rgba(56,189,248,0.45)]'
+            : rarityTileStyle(selectedCodexSpecies.rarity, selectedCodexSpecies.discovered).showcase
+        "
+      >
+        <FishArtwork
+          v-if="selectedCodexSpecies.discovered"
+          live
+          :code="selectedCodexSpecies.code"
+          :shiny="codexPreviewShiny && Boolean(selectedCodexSpecies.shinyDiscovered)"
+          :size="136"
+        />
+        <span
+          v-else
+          class="text-6xl font-black drop-shadow select-none"
+          :class="rarityTileStyle(selectedCodexSpecies.rarity, false).qText"
+        >
+          ?
+        </span>
+      </div>
+
+      <!-- Toggle Normal vs Shiny inside Codex Modal -->
+      <div
+        v-if="selectedCodexSpecies.discovered"
+        class="inline-flex items-center gap-1 rounded-xl bg-black/25 p-1 border border-white/15"
+      >
+        <button
+          type="button"
+          @click="codexPreviewShiny = false"
+          class="px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer"
+          :class="!codexPreviewShiny ? 'bg-white/25 text-white shadow-xs' : 'text-white/70 hover:text-white'"
+        >
+          Bản thường
+        </button>
+        <button
+          type="button"
+          :disabled="!selectedCodexSpecies.shinyDiscovered"
+          @click="codexPreviewShiny = true"
+          class="px-3 py-1 rounded-lg text-xs font-extrabold transition"
+          :class="
+            !selectedCodexSpecies.shinyDiscovered
+              ? 'text-white/40 cursor-not-allowed'
+              : codexPreviewShiny
+                ? 'bg-gradient-to-r from-fuchsia-500 to-amber-500 text-white shadow-xs cursor-pointer'
+                : 'text-amber-200 hover:bg-white/10 cursor-pointer'
+          "
+        >
+          {{ selectedCodexSpecies.shinyDiscovered ? '✨ Bản Shiny' : '🔒 Shiny (1%)' }}
+        </button>
+      </div>
+
+      <h3 class="text-xl font-black">
+        {{
+          selectedCodexSpecies.discovered
+            ? `${codexPreviewShiny && selectedCodexSpecies.shinyDiscovered ? '✨ Shiny ' : ''}${selectedCodexSpecies.nameVi}`
+            : 'Chưa khám phá'
+        }}
+      </h3>
+      <p class="text-sm text-white/85 leading-relaxed">
+        {{
+          selectedCodexSpecies.discovered
+            ? codexPreviewShiny && selectedCodexSpecies.shinyDiscovered
+              ? `${selectedCodexSpecies.loreVi} (Chủ đề: ${getShinyArtSpec(selectedCodexSpecies.code).shinyLabelVi})`
+              : selectedCodexSpecies.loreVi
+            : `Hãy thả cần tại ${selectedCodexSpecies.zoneNameVi || 'hồ Holyy'} để mở khóa loài này vào bộ sưu tập!`
+        }}
+      </p>
+
+      <div class="rounded-2xl bg-black/20 border border-white/15 py-2.5 px-4 flex flex-wrap items-center justify-around gap-2 text-xs font-bold">
+        <span>
+          🪙 Giá:
+          <strong class="text-[#FDE047]">
+            {{ codexPreviewShiny && selectedCodexSpecies.shinyDiscovered ? (selectedCodexSpecies.shinySellPrice || selectedCodexSpecies.sellPrice * 3) : selectedCodexSpecies.sellPrice }} Xu
+          </strong>
+        </span>
+        <span>
+          🎣 Đã câu:
+          <strong>
+            {{ selectedCodexSpecies.totalCaught }} lần
+            <template v-if="selectedCodexSpecies.shinyTotalCaught"> ({{ selectedCodexSpecies.shinyTotalCaught }} ✨)</template>
+          </strong>
+        </span>
+        <span v-if="selectedCodexSpecies.discovered && (selectedCodexSpecies.maxLengthCm ?? 0) > 0">
+          📏 Dài: <strong>{{ ((selectedCodexSpecies.minLengthCm || 0) / 100).toFixed(2) }}m – {{ ((selectedCodexSpecies.maxLengthCm || 0) / 100).toFixed(2) }}m</strong>
+        </span>
+      </div>
+    </div>
+  </FishingDialog>
+  <FishDetailModal
+    v-if="detailEntry"
+    :key="detailEntry.key"
+    :item="detailEntry.item"
+    :shiny="detailEntry.isShiny"
+    :qty="detailEntry.qty"
+    :price="detailEntry.unitPrice"
+    :tile-class="rarityTileStyle(detailEntry.item.rarity, true).showcase"
+    :pill-class="rarityTileStyle(detailEntry.item.rarity, true).pill"
+    :busy="busyAction"
+    @close="detailKey = null"
+    @sold="handleSelectedSale"
+    @sell-all="sellEntry(detailEntry)"
+  />
+</template>
 
 <style scoped>
+.fish-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  gap: 9px;
+}
+.fish-tools button, .fish-close {
+  display: grid;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+}
+.fish-tools button {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  filter: drop-shadow(0 2px 1px #34200c4d);
+}
+.fish-tools img { width: 100%; height: 100%; transform: scale(1.17); }
+.premium-bait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #fff7cf88;
+  background: #fff9dc29;
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+.premium-bait:disabled { cursor: default; }
+.premium-bait:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.premium-worm {
+  font-size: 23px;
+  line-height: 1;
+  user-select: none;
+  opacity: .46;
+  filter: brightness(0) invert(91%) sepia(43%) saturate(610%) hue-rotate(336deg);
+}
+.premium-bait[aria-pressed="true"] {
+  border-color: #fff1a0;
+  background: radial-gradient(#965313c9, #693b09df);
+  box-shadow: inset 0 0 7px #ffc740b0, 0 0 11px #ffce49a8;
+}
+.premium-bait[aria-pressed="true"] .premium-worm {
+  opacity: 1;
+  filter: hue-rotate(76deg) saturate(2.2) brightness(1.5) drop-shadow(0 0 3px #ffe865);
+}
+.bait-glints {
+  position: absolute;
+  width: 112%;
+  pointer-events: none;
+  fill: #fffad2;
+  filter: drop-shadow(0 0 2px #ffce31);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .premium-worm { transition: opacity .2s, filter .2s; }
+  .bait-glints path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bait-glint 1.65s ease-in-out infinite;
+  }
+  .bait-glints path:nth-child(2) { animation-delay: -.55s; }
+  .bait-glints path:nth-child(3) { animation-delay: -1.1s; }
+}
+@keyframes bait-glint {
+  0%, 80%, 100% { opacity: 0; transform: scale(.25); }
+  37% { opacity: 1; transform: scale(1.15); }
+}
+.fish-tools button:disabled { opacity: .55; cursor: default; }
+.fish-panel {
+  --edge: var(--night-ink, #261815);
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 860px);
+  max-height: min(90dvh, 900px);
+  background: var(--night-panel, #fffaf0);
+  border: 3px solid var(--edge);
+  box-shadow: 6px 6px #ec7127;
+  color: var(--night-paper, #342017);
+}
+.fish-panel header {
+  border-bottom: 2px solid var(--edge);
+  background: linear-gradient(115deg, #ff9c41, #ffcd78);
+  color: #301808;
+}
+.fish-panel header img { transform: scale(1.15); }
+.fish-close {
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #281b15;
+  background: #fff;
+  box-shadow: 2px 3px #281b15;
+}
+.fish-pages { padding: clamp(10px, 2vw, 22px); overflow-y: auto; overscroll-behavior: contain; }
+.fish-notice { background: #dcfce7; color: #14532d; padding: 10px; text-align: center; font-size: .85rem; font-weight: 700; }
+.fish-notice.warn { background: #ffedd5; color: #9a3412; }
+.fish-tools button:focus-visible, .fish-panel button:focus-visible { outline: 3px solid #ed6713; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .fish-tools button, .fish-close { transition: transform .16s; }
+  @media (hover: hover) and (pointer: fine) {
+    .fish-tools button:enabled:hover, .fish-close:hover { transform: translateY(-3px) scale(1.05); }
+  }
+  .fish-tools button:enabled:active, .fish-close:active { transform: translateY(2px); box-shadow: none; }
+}
+
 @keyframes holyyBob {
   0%,
   100% {
@@ -2315,24 +2288,6 @@ async function sellCaughtImmediately() {
   }
 }
 
-@keyframes flatSwimLtr {
-  0% {
-    transform: translateX(-80px);
-  }
-  100% {
-    transform: translateX(560px);
-  }
-}
-
-@keyframes flatSwimRtl {
-  0% {
-    transform: translateX(560px);
-  }
-  100% {
-    transform: translateX(-80px);
-  }
-}
-
 @keyframes flatBubbleRise {
   0% {
     transform: translateY(0) scale(0.8);
@@ -2358,30 +2313,6 @@ async function sellCaughtImmediately() {
   50% {
     opacity: 0.85;
   }
-}
-
-.flat-swim-ltr {
-  animation-name: flatSwimLtr;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.flat-swim-rtl {
-  animation-name: flatSwimRtl;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.fish-shadow,
-.bite-shadow {
-  filter: brightness(0) opacity(0.24);
-}
-
-.bite-shadow {
-  transform: translate(-50%, -50%);
-  transition:
-    left 1.15s cubic-bezier(0.2, 0.7, 0.25, 1),
-    top 1.15s cubic-bezier(0.2, 0.7, 0.25, 1);
 }
 
 .flat-bubble-rise {

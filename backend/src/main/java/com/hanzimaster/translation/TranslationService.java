@@ -78,7 +78,7 @@ public class TranslationService {
                 "",
                 "",
                 List.of(),
-                "AI Vision chưa khả dụng (chưa cấu hình GEMINI_API_KEY hoặc lỗi kết nối Gemini). Hãy đặt biến môi trường GEMINI_API_KEY rồi khởi động lại backend để quét & dịch ảnh tự động.",
+                "Chưa thể đọc ảnh. Bạn có thể nhập văn bản cần dịch.",
                 List.of(),
                 "AI_UNAVAILABLE"
         ));
@@ -107,7 +107,7 @@ public class TranslationService {
                 "",
                 "",
                 List.of(),
-                "AI Audio chưa khả dụng (chưa cấu hình GEMINI_API_KEY hoặc lỗi kết nối Gemini). Bạn vẫn có thể dùng nút micro nhập liệu bằng giọng nói trực tiếp ở tab Văn bản trên trình duyệt Chrome/Edge.",
+                "Chưa thể xử lý âm thanh. Hãy thử nhập bằng micro ở thẻ Văn bản.",
                 List.of(),
                 "AI_UNAVAILABLE"
         ));
@@ -189,11 +189,11 @@ public class TranslationService {
             }
 
             String translated = meaningTokens.isEmpty()
-                    ? "Chưa tìm thấy từ này trong từ điển HSK 1 cục bộ (hãy cấu hình GEMINI_API_KEY để dịch câu tự do)."
+                    ? "Chưa tìm thấy từ này trong từ điển cục bộ."
                     : String.join(" · ", meaningTokens);
             String note = meaningTokens.isEmpty()
-                    ? "Đang chạy ở chế độ từ điển cục bộ (chưa bật GEMINI_API_KEY)."
-                    : "Đang dùng từ điển HSK 1 cục bộ ghép nghĩa từng từ (bật GEMINI_API_KEY để AI dịch mượt theo ngữ cảnh).";
+                    ? "Đang sử dụng từ điển cục bộ."
+                    : "Bản dịch được ghép theo nghĩa từng từ trong từ điển cục bộ.";
 
             return new TranslationResultDto(
                     "TEXT",
@@ -233,7 +233,7 @@ public class TranslationService {
                         "",
                         "",
                         List.of(),
-                        "Chưa tìm thấy cụm tiếng Việt khớp chính xác trong từ điển cục bộ HSK 1. Hãy cấu hình GEMINI_API_KEY để AI dịch câu tiếng Việt tự nhiên sang tiếng Trung.",
+                        "Chưa tìm thấy cụm từ này trong từ điển cục bộ.",
                         List.of(),
                         "LOCAL_DICTIONARY"
                 );
@@ -253,7 +253,7 @@ public class TranslationService {
                     top.hanzi(),
                     top.pinyin(),
                     matches,
-                    "Kết quả tra cứu nhanh từ kho từ vựng HSK 1 (bật GEMINI_API_KEY để dịch cả câu dài mượt mà).",
+                    "Kết quả tra cứu từ kho từ vựng.",
                     alternatives,
                     "LOCAL_DICTIONARY"
             );

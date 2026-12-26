@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import {
   AlertTriangle,
   ArrowRight,
@@ -169,9 +170,7 @@ onMounted(loadDashboard)
       </div>
     </section>
 
-    <div v-if="loading" class="rounded-2xl border border-stone-200 bg-white p-12 text-center text-sm text-stone-500">
-      Đang tổng hợp dữ liệu FSRS và lịch sử bài làm...
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
       {{ error }}

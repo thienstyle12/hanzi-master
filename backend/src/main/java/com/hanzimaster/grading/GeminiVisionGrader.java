@@ -107,7 +107,7 @@ public class GeminiVisionGrader {
                 placeholders,
                 List.of(),
                 null,
-                "Hệ thống đã lưu ảnh bài viết tay của bạn. Chưa cấu hình GEMINI_API_KEY nên chưa tự nhận diện ảnh — bạn có thể nhập/sửa chữ vừa viết ở ô \"Sửa chữ AI đọc nhầm\" bên dưới để chấm điểm ngay.",
+                "Đã lưu ảnh bài viết. Bạn có thể nhập lại chữ trong ô “Sửa chữ nhận diện sai” để chấm ngay.",
                 "VISION_DEMO_FALLBACK",
                 false
         );
@@ -202,7 +202,7 @@ public class GeminiVisionGrader {
                 List.of(),
                 List.of(),
                 null,
-                "Hệ thống đã lưu ảnh đoạn văn viết tay. Chưa cấu hình GEMINI_API_KEY để đọc ảnh tự động — bạn có thể nhập lại đoạn văn vào ô \"Sửa chữ AI đọc nhầm\" bên dưới để chấm ngữ pháp ngay.",
+                "Đã lưu ảnh bài viết. Bạn có thể nhập lại chữ trong ô “Sửa chữ nhận diện sai” để chấm ngay.",
                 "VISION_DEMO_FALLBACK",
                 false
         );
@@ -293,10 +293,10 @@ public class GeminiVisionGrader {
                 return parseSentenceCanvasResponse(rawJson, expectedChars, blindMode);
             } catch (Exception e) {
                 log.warn("Gemini Vision sentence canvas failed, falling back to self-check: {}", e.getMessage());
-                fallbackReason = "Không gọi được Gemini Vision lúc này (" + model + ") — Bạn hãy tự đối chiếu bài viết với đáp án và đánh dấu chữ nào bị quên nhé!";
+                fallbackReason = "Chưa thể chấm tự động. Bạn hãy đối chiếu với đáp án và đánh dấu chữ cần ôn lại.";
             }
         } else {
-            fallbackReason = "Chưa phát hiện GEMINI_API_KEY trong tiến trình backend — Bạn hãy mở terminal mới (hoặc đặt $env:GEMINI_API_KEY) rồi chạy lại backend. Hiện tại bạn có thể tự đối chiếu và đánh dấu chữ quên bên dưới!";
+            fallbackReason = "Bạn hãy đối chiếu với đáp án và đánh dấu chữ cần ôn lại.";
         }
 
         List<SentenceCanvasCharResult> fallbackResults = expectedChars.stream()

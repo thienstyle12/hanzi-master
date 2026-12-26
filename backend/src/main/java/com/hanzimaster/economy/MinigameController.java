@@ -32,7 +32,7 @@ public class MinigameController {
             Authentication authentication,
             @Valid @RequestBody BuyBaitRequest request
     ) {
-        return ApiResponse.ok(minigameService.buyBait(authentication.getName(), request.quantity()));
+        return ApiResponse.ok(minigameService.buyBait(authentication.getName(), request.quantity(), request.premium()));
     }
 
     @PostMapping("/fishing/use-luck-potion")

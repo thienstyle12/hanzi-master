@@ -96,7 +96,7 @@ export const useEconomyStore = defineStore('economy', () => {
     summary.value = next
   }
 
-  function updateWallet(newCoins?: number, newBait?: number) {
+  function updateWallet(newCoins?: number, newBait?: number, newPremiumBait?: number) {
     if (!summary.value) return
     if (typeof newCoins === 'number') {
       summary.value.coins = newCoins
@@ -104,6 +104,7 @@ export const useEconomyStore = defineStore('economy', () => {
     if (typeof newBait === 'number') {
       summary.value.fishingBait = newBait
     }
+    if (typeof newPremiumBait === 'number') summary.value.premiumBait = newPremiumBait
   }
 
   function applyLuckBuff(nextPotions: number, expiresAt: string | null, remainingSeconds: number) {

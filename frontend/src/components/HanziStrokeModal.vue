@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HanziWriter from 'hanzi-writer'
 import { CheckCircle2, EyeOff, Pencil, Play, RotateCcw, X } from 'lucide-vue-next'
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { HanziCharacter } from '../api/curriculum'
 import { srsApi } from '../api/srs'
 import { useAuthStore } from '../stores/auth'
@@ -18,6 +18,10 @@ const emit = defineEmits<{
 
 const auth = useAuthStore()
 const srsStore = useSrsStore()
+
+const glyphs = computed(() => props.character?.charValue.match(/\p{Script=Han}/gu) ?? [])
+const glyphIndex = ref(0)
+const currentGlyph = computed(() => glyphs.value[glyphIndex.value])
 
 const targetRef = ref<HTMLElement | null>(null)
 const mode = ref<'animate' | 'quiz' | 'blind'>('animate')
@@ -51,28 +55,32 @@ function initWriter(charValue: string, showOutline: boolean) {
 }
 
 async function runAnimate() {
-  if (!props.character) return
+  if (!currentGlyph.value) return
   mode.value = 'animate'
   syncBadge.value = null
   quizStatus.value = 'Đang chạy thứ tự nét...'
   await nextTick()
-  initWriter(props.character.charValue, true)
+  initWriter(currentGlyph.value, true)
+  const animated = writer
   writer?.animateCharacter({
     onComplete: () => {
+      if (writer !== animated) return
       quizStatus.value = 'Hoàn thành thứ tự nét. Bạn có thể chuyển sang Tập viết.'
     },
   })
 }
 
 async function runQuiz(blind: boolean) {
-  if (!props.character) return
+  if (!currentGlyph.value) return
   mode.value = blind ? 'blind' : 'quiz'
   syncBadge.value = null
   quizStatus.value = blind
     ? 'Chế độ viết mù (không nét mờ): hãy tự viết bằng chuột hoặc ngón tay.'
     : 'Tô theo nét mờ từ nét đầu tiên đến nét cuối.'
   await nextTick()
-  initWriter(props.character.charValue, !blind)
+  const charVal = currentGlyph.value
+  initWriter(charVal, !blind)
+  const practicing = writer
   writer?.quiz({
     onMistake: () => {
       quizStatus.value = 'Sai thứ tự hoặc hướng nét — thử lại nét vừa rồi nhé!'
@@ -81,9 +89,9 @@ async function runQuiz(blind: boolean) {
       quizStatus.value = `Đúng nét! Còn ${data.strokesRemaining} nét nữa.`
     },
     onComplete: async (summary) => {
-      const charVal = props.character?.charValue
+      if (writer !== practicing) return
       quizStatus.value = `Xuất sắc! Hoàn thành chữ ${charVal} (số lần nhầm: ${summary.totalMistakes}).`
-      if (auth.isAuthenticated && charVal) {
+      if (auth.isAuthenticated && props.character?.charValue === charVal) {
         try {
           const res = await srsApi.recordStrokeResult({
             charValue: charVal,
@@ -103,7 +111,8 @@ async function runQuiz(blind: boolean) {
 watch(
   () => props.character,
   async (newChar) => {
-    if (newChar) {
+    glyphIndex.value = 0
+    if (newChar && currentGlyph.value) {
       await runAnimate()
     } else {
       destroyWriter()
@@ -123,11 +132,18 @@ onBeforeUnmount(() => {
     class="no-snow-cap fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-xs"
     @click.self="emit('close')"
   >
-    <div class="holyy-card w-full max-w-md rounded-3xl p-5 shadow-xl">
+    <div class="holyy-card w-full max-w-md rounded-3xl p-5 shadow-xl" style="max-height: 92dvh; overflow-y: auto">
+      <div v-if="glyphs.length > 1" class="mb-3 flex flex-wrap gap-2">
+        <button v-for="(glyph, index) in glyphs" :key="index" type="button"
+          class="holyy-btn px-3 py-1 hanzi-font text-xl"
+          :class="index === glyphIndex ? 'holyy-btn-primary' : 'holyy-btn-soft'"
+          :aria-pressed="index === glyphIndex" :aria-label="`Chữ ${index + 1} · ${glyph}`"
+          @click="glyphIndex = index; runAnimate()">{{ glyph }}</button>
+      </div>
       <div class="flex items-start justify-between border-b border-stone-100 pb-3">
         <div>
           <div class="flex items-baseline gap-2.5">
-            <span class="hanzi-font text-3xl font-bold text-stone-900">{{ character.charValue }}</span>
+            <span class="hanzi-font text-3xl font-bold text-stone-900 break-all">{{ character.charValue }}</span>
             <span class="text-base font-semibold text-rose-600">{{ character.pinyinDefault }}</span>
             <span class="text-sm text-stone-500">— {{ character.meaningVi }}</span>
           </div>

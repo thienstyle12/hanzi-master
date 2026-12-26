@@ -232,7 +232,7 @@ public class GeminiEssayGrader {
                 requiredVocab.size(),
                 lesson.getLessonNumber(),
                 missing.isEmpty()
-                        ? "Rất tốt! (Mẹo: cấu hình GEMINI_API_KEY để nhận thêm nhận xét ngữ pháp chuyên sâu từ Gemini AI.)"
+                        ? "Rất tốt!"
                         : "Hãy thử bổ sung thêm các từ còn thiếu: " + String.join(", ", missing) + "."
         );
 

@@ -40,13 +40,11 @@ public class DashboardAnalyticsService {
         User user = findUser(email);
         Instant now = Instant.now();
 
-        List<UserSrsCard> rawCards = userSrsCardRepository.findByUserId(user.getId()).stream()
-                .filter(c -> c.getDirection() == SrsDirection.RECOGNIZE)
-                .toList();
+        List<UserSrsCard> rawCards = userSrsCardRepository.findStudyCards(user.getId());
         Map<String, HanziCharacter> hanziMap = new HashMap<>();
         Map<String, Long> hanziLessonMap = new HashMap<>();
         Map<Long, Set<String>> uniqueTextsByLesson = new HashMap<>();
-        for (HanziCharacter h : hanziCharacterRepository.findAll()) {
+        for (HanziCharacter h : hanziCharacterRepository.findStudyCharacters()) {
             hanziMap.put(h.getCharValue(), h);
             if (h.getFirstLesson() != null) {
                 Long lid = h.getFirstLesson().getId();
@@ -58,6 +56,7 @@ public class DashboardAnalyticsService {
         Map<Long, Vocabulary> vocabById = new HashMap<>();
         Map<String, Long> vocabLessonMap = new HashMap<>();
         for (Vocabulary v : vocabularyRepository.findAll()) {
+            if (!v.isInCurriculum()) continue;
             vocabById.put(v.getId(), v);
             if (v.getLesson() != null) {
                 Long lid = v.getLesson().getId();
@@ -222,7 +221,7 @@ public class DashboardAnalyticsService {
                 cards.size(),
                 learnedHanzi.size(),
                 masteredHanzi.size(),
-                hanziCharacterRepository.count(),
+                hanziMap.size(),
                 averageRetentionPercent,
                 submissions.size(),
                 averageSubmissionScore,
@@ -260,9 +259,7 @@ public class DashboardAnalyticsService {
             boosted++;
         }
 
-        List<UserSrsCard> rawAfterBoost = userSrsCardRepository.findByUserId(user.getId()).stream()
-                .filter(c -> c.getDirection() == SrsDirection.RECOGNIZE)
-                .toList();
+        List<UserSrsCard> rawAfterBoost = userSrsCardRepository.findStudyCards(user.getId());
         Map<Long, Vocabulary> vocabById = SrsService.loadVocabMap(rawAfterBoost, vocabularyRepository);
         Instant checkNow = Instant.now();
         long totalDue = SrsService.canonicalizeCards(rawAfterBoost, vocabById).stream()

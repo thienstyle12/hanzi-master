@@ -160,7 +160,7 @@ async function handleSubmit() {
       <div class="p-6">
         <div class="mb-4 flex items-center gap-1.5 rounded-xl bg-amber-50/90 px-3 py-2 text-[11px] font-medium text-amber-900">
           <Sparkles class="h-3.5 w-3.5 shrink-0 text-amber-600" />
-          <span>Đồng bộ chuỗi ngày học, bộ thẻ FSRS và bài chấm viết tay AI.</span>
+          <span>Đồng bộ chuỗi ngày học, bộ thẻ FSRS và bài chấm viết tay.</span>
         </div>
 
         <!-- Google Sign-In Section (only shown once Google Sign-In is ready or submitting) -->

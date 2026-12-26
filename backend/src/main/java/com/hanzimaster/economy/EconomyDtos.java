@@ -62,7 +62,7 @@ public final class EconomyDtos {
             String label,
             String rewardType,
             int amount,
-            int weightPercent
+            double weightPercent
     ) {
     }
 
@@ -161,13 +161,19 @@ public final class EconomyDtos {
             Instant luckBuffExpiresAt,
             long luckBuffRemainingSeconds,
             int baitPrice,
+            int premiumBaitPrice,
+            FishCatalog.Rates standardRates,
+            FishCatalog.Rates premiumRates,
+            FishCatalog.Rates luckyStandardRates,
+            FishCatalog.Rates luckyPremiumRates,
             List<FishInventoryItemDto> inventory,
             List<FishInventoryItemDto> catalog
     ) {
     }
 
     public record BuyBaitRequest(
-            @Min(1) @Max(50) int quantity
+            @Min(1) @Max(FishCatalog.MAX_BAIT_PURCHASE) int quantity,
+            boolean premium
     ) {
     }
 
@@ -175,7 +181,8 @@ public final class EconomyDtos {
             int quantityBought,
             int totalCost,
             int coins,
-            int fishingBait
+            int fishingBait,
+            int premiumBait
     ) {
     }
 
@@ -224,7 +231,9 @@ public final class EconomyDtos {
             Integer quantity,
             Boolean sellAll,
             Boolean shiny,
-            Long catchId
+            Long catchId,
+            List<FishRarity> rarities,
+            Boolean includeShiny
     ) {
     }
 

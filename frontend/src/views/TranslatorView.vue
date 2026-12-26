@@ -65,13 +65,6 @@ interface HistoryEntry {
 
 const HISTORY_STORAGE_KEY = 'holyy_translate_history_v1'
 
-const QUICK_SAMPLES = [
-  '今天天气非常好，我想去超市买水果。',
-  '请问，去北京的火车几点开？',
-  'Xin chào, cái cốc này bao nhiêu tiền?',
-  'Cảm ơn sự giúp đỡ của bạn, chúc ngủ ngon!',
-]
-
 const mode = ref<'text' | 'image' | 'voice'>('text')
 const direction = ref<TranslationDirection>('AUTO')
 const translating = ref(false)
@@ -179,15 +172,15 @@ function formatLangLabel(code: string) {
 function formatEngineBadge(engine: string) {
   switch (engine) {
     case 'GEMINI_AI':
-      return 'Gemini AI'
+      return 'Dịch theo ngữ cảnh'
     case 'GEMINI_VISION':
-      return 'Gemini Vision OCR'
+      return 'Nhận diện văn bản'
     case 'GEMINI_AUDIO':
-      return 'Gemini Speech AI'
+      return 'Nhận diện giọng nói'
     case 'LOCAL_DICTIONARY':
       return 'Từ điển cục bộ'
     case 'AI_UNAVAILABLE':
-      return 'Cần GEMINI_API_KEY'
+      return 'Tạm thời chưa khả dụng'
     default:
       return engine
   }
@@ -250,12 +243,6 @@ async function submitTextTranslate() {
   } finally {
     translating.value = false
   }
-}
-
-function useQuickSample(sample: string) {
-  textInput.value = sample
-  mode.value = 'text'
-  submitTextTranslate()
 }
 
 function toggleDictation() {
@@ -544,7 +531,7 @@ onBeforeUnmount(() => {
               Phòng dịch đa phương thức · Trung ↔ Việt
             </div>
             <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Trợ lý Dịch thuật Holyy AI
+              Dịch thuật Holyy
             </h1>
             <p class="mt-1 text-xs leading-relaxed text-amber-50/90 sm:text-sm">
               Dịch nhanh văn bản, ảnh chụp sách vở / biển hiệu và giọng nói — kèm Pinyin đầy đủ, phân tích từ vựng và bấm tra thứ tự nét ngay lập tức.
@@ -628,9 +615,9 @@ onBeforeUnmount(() => {
       <div class="lg:col-span-6 space-y-4">
         <!-- TAB 1: TEXT -->
         <section v-if="mode === 'text'" class="holyy-card rounded-3xl p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-stone-900">Nhập chữ Trung hoặc tiếng Việt</h2>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               <template v-if="speechRecognitionSupported">
                 <select
                   v-model="dictationLang"
@@ -684,23 +671,6 @@ onBeforeUnmount(() => {
               <Languages v-else class="h-4 w-4" />
               {{ translating ? 'Đang dịch...' : 'Dịch ngay' }}
             </button>
-          </div>
-
-          <div class="border-t border-stone-100 pt-3 space-y-2">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-              Thử nhanh mẫu câu
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button
-                v-for="sample in QUICK_SAMPLES"
-                :key="sample"
-                type="button"
-                @click="useQuickSample(sample)"
-                class="holyy-chip hanzi-font rounded-full px-3 py-1 text-[11px]"
-              >
-                {{ sample }}
-              </button>
-            </div>
           </div>
         </section>
 
@@ -793,7 +763,7 @@ onBeforeUnmount(() => {
           >
             <Loader2 v-if="translating" class="h-4 w-4 animate-spin" />
             <Sparkles v-else class="h-4 w-4" />
-            {{ translating ? 'AI đang quét & dịch ảnh...' : 'Quét chữ & Dịch ảnh bằng AI' }}
+            {{ translating ? 'Đang quét & dịch ảnh...' : 'Quét chữ và dịch ảnh' }}
           </button>
         </section>
 
@@ -878,7 +848,7 @@ onBeforeUnmount(() => {
             >
               <Loader2 v-if="translating" class="h-4 w-4 animate-spin" />
               <Languages v-else class="h-4 w-4" />
-              {{ translating ? 'AI đang nghe & dịch...' : 'Dịch lại đoạn âm thanh này' }}
+              {{ translating ? 'Đang nghe & dịch...' : 'Dịch lại đoạn âm thanh này' }}
             </button>
           </div>
         </section>

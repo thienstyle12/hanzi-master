@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import {
   ArrowRight,
   BarChart3,
@@ -13,6 +14,11 @@ import {
   Layers,
   Lock,
   Mic,
+  Mountain,
+  Trees,
+  Waves,
+  TentTree,
+  Castle,
   Sparkles,
   Trophy,
   Type,
@@ -22,6 +28,7 @@ import {
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { LessonSummary } from '../api/curriculum'
+import HolyyJourney from '../components/HolyyJourney.vue'
 import FoxLogo from '../components/FoxLogo.vue'
 import { useAuthStore } from '../stores/auth'
 import { useCurriculumStore } from '../stores/curriculum'
@@ -49,6 +56,17 @@ const unlockTargetCost = computed(() =>
 
 function isUnlocked(lesson: LessonSummary) {
   return economy.isLessonUnlocked(lesson.lessonNumber, lesson.id, auth.isAdmin)
+}
+
+const destinations = [
+  ['Rừng thông', Trees], ['Bờ hồ', Waves], ['Đèo mây', Mountain],
+  ['Trại đom đóm', TentTree], ['Thành cổ', Castle], ['Thung lũng xanh', Trees],
+  ['Vịnh san hô', Waves], ['Đỉnh tuyết', Mountain], ['Đồi sao', TentTree],
+  ['Thành phố bình minh', Castle],
+] as const
+
+function chapterStop(index: number) {
+  return destinations[Math.floor(index / 3) % destinations.length]!
 }
 
 const LESSON_CARD_THEMES = [
@@ -137,6 +155,10 @@ const hsk2PendingMigration = computed(
     !store.courses.some((c) => c.code === selectedCourseCode.value),
 )
 
+const track = computed(() => visibleCourses.value[0]?.code ?? selectedCourseCode.value)
+const expectedLessons = computed(() => track.value === 'HSK3_V3' ? 30 : 27)
+const expectedWords = computed(() => track.value === 'HSK3_V3' ? 507 : track.value === 'HSK2_V3' ? 277 : 300)
+
 const totalLessonsCount = computed(() =>
   visibleCourses.value.reduce(
     (sum, c) => sum + (store.lessonsByCourse[c.id]?.length ?? c.lessonCount),
@@ -187,7 +209,7 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <!-- Holyy Hero Banner (7) + Featured Dịch AI Card (3) -->
+    <!-- Holyy Hero Banner (7) + Featured Translation Card (3) -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-10 items-stretch">
       <section class="holyy-hero lg:col-span-7 rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between">
         <div
@@ -216,20 +238,23 @@ watch(
               </h1>
 
               <p class="text-xs leading-relaxed text-amber-50/90 sm:text-sm">
-                <template v-if="placement.selectedLevel === 'HSK1'">
+                <template v-if="track === 'HANYU_1A'">
                   Học trọn bộ từ vựng chuẩn <strong>HSK 1 ver 3.0</strong>, tách rõ bộ thủ &amp; chiết tự từng chữ đơn, viết lại cả câu bằng tay và ôn tập ngắt quãng FSRS-4.5.
                 </template>
+                <template v-else-if="track === 'HSK3_V3'">
+                  Khám phá <strong>HSK 3 Chuẩn 3.0</strong> qua 30 bài, 507 mục từ và 10 chặng đọc hiểu tổng hợp.
+                </template>
                 <template v-else>
-                  Chinh phục trọn bộ <strong>HSK 2 Chuẩn 3.0</strong> với 27 bài học phủ 100% 277 mục từ vựng mới, 54 điểm ngữ pháp trọng tâm (bổ ngữ xu hướng, bổ ngữ kết quả, câu phức), luyện viết cả câu và 9 cột mốc đọc dịch tổng hợp.
+                  Chinh phục trọn bộ <strong>HSK 2 Chuẩn 3.0</strong> với 27 bài học phủ 100% 277 mục từ vựng, 54 điểm ngữ pháp trọng tâm (bổ ngữ xu hướng, bổ ngữ kết quả, câu phức), luyện viết cả câu và 9 cột mốc đọc dịch tổng hợp.
                 </template>
               </p>
 
               <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
                 <span class="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-amber-100 ring-1 ring-white/15">
-                  {{ totalLessonsCount || 27 }} bài học có hệ thống
+                  {{ totalLessonsCount || expectedLessons }} bài học có hệ thống
                 </span>
                 <span class="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-amber-100 ring-1 ring-white/15">
-                  {{ totalVocabCount || (placement.selectedLevel === 'HSK1' ? 325 : 330) }} từ vựng · {{ placement.selectedLevel === 'HSK1' ? 'Trọn bộ 300 mục HSK 1 v3.0' : 'Trọn bộ 277 mục HSK 2 v3.0' }}
+                  {{ totalVocabCount || expectedWords }} mục từ vựng
                 </span>
                 <span class="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-amber-100 ring-1 ring-white/15">
                   Đọc dịch đoạn tổng hợp mỗi 3 bài
@@ -259,52 +284,52 @@ watch(
         </div>
       </section>
 
-      <!-- Square-ish Featured Dịch AI Card (3) -->
+      <!-- Square-ish Featured Translation Card (Bauhaus White & Orange) -->
       <RouterLink
         to="/translate"
-        class="group relative lg:col-span-3 flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[#E6B86A] bg-gradient-to-br from-[#FFF9EB] via-[#FFFDF8] to-[#FFEAD6] p-5 sm:p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C8431D] hover:shadow-md min-h-[235px]"
+        class="holyy-card group relative lg:col-span-3 flex flex-col justify-between overflow-hidden p-5 sm:p-6 transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 min-h-[235px]"
       >
         <div
-          class="pointer-events-none absolute -right-3 -bottom-6 font-brush text-[120px] leading-none text-amber-900/[0.06] select-none"
+          class="pointer-events-none absolute -right-3 -bottom-6 font-brush text-[120px] leading-none text-[#EA580C]/[0.08] select-none"
           aria-hidden="true"
         >
           译
         </div>
 
         <div class="relative z-10 flex items-center justify-between gap-2">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#C8431D] to-[#E56B24] text-white shadow-sm">
+          <div class="flex h-12 w-12 items-center justify-center border-2 border-[#14110F] bg-[#EA580C] text-white shadow-[3px_3px_0_#14110F]">
             <Languages class="h-6 w-6" />
           </div>
-          <span class="rounded-full bg-[#FFF1D6] px-2.5 py-1 text-[11px] font-extrabold text-[#9A3412] ring-1 ring-[#E6B86A]">
-            ✨ Nổi bật · AI
+          <span class="border-2 border-[#14110F] bg-[#FFEDD5] px-2.5 py-1 text-[11px] font-black uppercase text-[#9A3412]">
+            Nổi bật
           </span>
         </div>
 
         <div class="relative z-10 my-3 space-y-2">
-          <h2 class="text-xl font-black tracking-tight text-[#1E1612] group-hover:text-[#C8431D] transition-colors">
+          <h2 class="text-xl font-black uppercase tracking-tight text-[#14110F] dark:text-white group-hover:text-[#EA580C] transition-colors">
             Dịch Trung ↔ Việt
           </h2>
-          <p class="text-xs leading-relaxed text-[#5C4B41]">
+          <p class="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
             Dịch nhanh kèm Pinyin &amp; giải thích ngữ pháp chi tiết.
           </p>
-          <div class="flex flex-wrap gap-1.5 pt-1 text-[11px] font-bold text-[#7A4B00]">
-            <span class="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-1 ring-1 ring-[#E7D5B8]">
-              <Type class="h-3 w-3 text-[#C8431D]" />
+          <div class="holyy-translation-options flex flex-wrap gap-1.5 pt-1 text-[11px] font-extrabold text-[#9A3412]">
+            <span class="inline-flex items-center gap-1 border-2 border-[#14110F] bg-white px-2 py-1">
+              <Type class="h-3 w-3 text-[#EA580C]" />
               Văn bản
             </span>
-            <span class="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-1 ring-1 ring-[#E7D5B8]">
-              <Camera class="h-3 w-3 text-[#C8431D]" />
+            <span class="inline-flex items-center gap-1 border-2 border-[#14110F] bg-white px-2 py-1">
+              <Camera class="h-3 w-3 text-[#EA580C]" />
               Hình ảnh
             </span>
-            <span class="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-1 ring-1 ring-[#E7D5B8]">
-              <Mic class="h-3 w-3 text-[#C8431D]" />
+            <span class="inline-flex items-center gap-1 border-2 border-[#14110F] bg-white px-2 py-1">
+              <Mic class="h-3 w-3 text-[#EA580C]" />
               Giọng nói
             </span>
           </div>
         </div>
 
-        <span class="holyy-btn holyy-btn-primary relative z-10 w-full justify-center py-2.5 text-xs">
-          Mở Dịch AI
+        <span class="holyy-btn holyy-btn-primary relative z-10 w-full justify-center py-2.5 text-xs uppercase">
+          Mở trình dịch
           <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </RouterLink>
@@ -313,7 +338,7 @@ watch(
     <!-- User SRS summary bar when logged in -->
     <section
       v-if="auth.isAuthenticated && srsStore.summary"
-      class="holyy-card rounded-2xl border-rose-200 bg-gradient-to-r from-rose-50/90 via-white to-amber-50/80 p-5"
+      class="holyy-card holyy-review-stats rounded-2xl border-rose-200 bg-gradient-to-r from-rose-50/90 via-white to-amber-50/80 p-5"
     >
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-center gap-4">
@@ -415,9 +440,7 @@ watch(
       </div>
     </section>
 
-    <div v-if="store.loading" class="holyy-card rounded-2xl p-8 text-center text-sm text-stone-500">
-      Đang tải lộ trình bài học...
-    </div>
+    <CitrusSpin v-if="store.loading" page />
 
     <div
       v-else-if="store.error"
@@ -443,7 +466,7 @@ watch(
       <section
         v-for="course in visibleCourses"
         :key="course.id"
-        class="holyy-card rounded-3xl p-5 sm:p-6"
+        class="holyy-course-panel p-5 sm:p-6"
       >
         <div class="border-b border-stone-200/80 pb-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -460,8 +483,12 @@ watch(
           </p>
         </div>
 
-        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <template v-for="lesson in store.lessonsByCourse[course.id] || []" :key="lesson.id">
+        <HolyyJourney :lessons="store.lessonsByCourse[course.id] ?? []">
+          <template #chapter="{ index }">
+            <component :is="chapterStop(index)[1]" :size="18" />
+            Chặng {{ Math.floor(index / 3) + 1 }} · {{ chapterStop(index)[0] }}
+          </template>
+          <template #lesson="{ lesson }">
             <button
               type="button"
               @click="handleLessonCardClick(lesson, course.code)"
@@ -516,7 +543,7 @@ watch(
                   </div>
 
                   <div
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/85 shadow-xs ring-1 ring-black/10 transition duration-200 group-hover:scale-110"
+                    class="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-[#14110F] bg-white transition duration-200 group-hover:scale-105"
                     :class="isUnlocked(lesson) ? '' : 'opacity-60 grayscale'"
                   >
                     <FoxLogo :size="26" />
@@ -541,14 +568,14 @@ watch(
                       >
                         ★ Chưa học
                       </span>
-                      <span v-else class="font-extrabold text-[#3D2512]">
+                      <span v-else class="font-extrabold text-[#3D2512] dark:text-[var(--night-accent)]">
                         {{ getLessonProgress(course.id, lesson.id)?.masteryPercent ?? 0 }}%
                       </span>
                     </div>
 
-                    <div class="mt-1.5 relative h-2 w-full overflow-hidden rounded-full bg-black/10">
+                    <div class="mt-1.5 relative h-2.5 w-full overflow-hidden border border-[#14110F] bg-white">
                       <div
-                        class="h-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#EA580C] to-[#D97706] transition-all duration-300"
+                        class="h-full bg-gradient-to-r from-[#C2410C] via-[#F97316] to-[#FDBA74] transition-all duration-300"
                         :style="{
                           width: `${getLessonProgress(course.id, lesson.id)?.masteryPercent ?? 0}%`,
                         }"
@@ -571,11 +598,11 @@ watch(
               <div class="relative z-10 mt-4 flex items-center justify-between border-t border-black/10 pt-3 text-xs holyy-lesson-meta">
                 <div class="flex items-center gap-3 font-semibold">
                   <span class="inline-flex items-center gap-1">
-                    <Layers class="h-3.5 w-3.5 text-[#9A4B16]" />
+                    <Layers class="h-3.5 w-3.5 text-[#9A4B16] dark:text-[var(--night-accent)]" />
                     {{ lesson.newHanziCount }} chữ mới
                   </span>
                   <span class="inline-flex items-center gap-1">
-                    <BookMarked class="h-3.5 w-3.5 text-[#9A4B16]" />
+                    <BookMarked class="h-3.5 w-3.5 text-[#9A4B16] dark:text-[var(--night-accent)]" />
                     {{ lesson.newVocabCount }} từ
                   </span>
                 </div>
@@ -590,38 +617,38 @@ watch(
                 </span>
               </div>
             </button>
-
+          </template>
+          <template #milestone="{ lesson }">
             <button
-              v-if="lesson.lessonNumber % 3 === 0"
               type="button"
               @click="
                 isUnlocked(lesson)
                   ? router.push(`/lessons/${lesson.id}/sentences?tab=passage`)
                   : handleLessonCardClick(lesson, course.code)
               "
-              class="holyy-milestone-banner sm:col-span-2 lg:col-span-3 flex flex-col gap-3 rounded-2xl px-5 py-4 text-left transition sm:flex-row sm:items-center sm:justify-between cursor-pointer"
+              class="holyy-milestone-banner flex flex-col gap-3 p-4 text-left transition cursor-pointer"
             >
               <div class="flex items-start gap-3.5">
-                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#5B21B6] text-amber-200 shadow-md ring-1 ring-white/20">
+                <div class="hidden h-10 w-10 shrink-0 items-center justify-center border-2 border-[#14110F] bg-white text-[#EA580C] sm:flex shadow-[3px_3px_0_#14110F]">
                   <Trophy class="h-5 w-5" />
                 </div>
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-[#6D28D9]/70 px-2.5 py-0.5 text-[11px] font-bold text-indigo-100 ring-1 ring-indigo-300/35">
-                      Cột mốc 3 bài · Bài {{ lesson.lessonNumber - 2 }}–{{ lesson.lessonNumber }}
+                    <span class="border border-white bg-[#14110F] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#FDBA74]">
+                      Chặng {{ lesson.lessonNumber / 3 }} · Bài {{ lesson.lessonNumber - 2 }}–{{ lesson.lessonNumber }}
                     </span>
-                    <span class="text-sm font-extrabold text-white">
-                      Đọc hiểu &amp; Dịch đoạn văn tổng hợp (Trung → Việt)
+                    <span class="text-sm font-black uppercase tracking-tight text-white">
+                      Đọc hiểu &amp; dịch Trung → Việt
                     </span>
                   </div>
-                  <p class="mt-0.5 text-xs text-indigo-100/80">
-                    Đọc 2 đoạn văn hoàn chỉnh ghép từ vựng Bài 1–{{ lesson.lessonNumber }} và dịch sang tiếng Việt để rèn khả năng đọc hiểu liên kết (AI chấm chi tiết).
+                  <p class="mt-0.5 text-xs text-[#FFEDD5]">
+                    Đọc và dịch 2 đoạn văn với từ vựng từ bài 1 đến bài {{ lesson.lessonNumber }}.
                   </p>
                 </div>
               </div>
               <span
-                class="holyy-btn shrink-0 px-4 py-2 text-xs"
-                :class="isUnlocked(lesson) ? 'holyy-btn-feat-indigo' : 'holyy-btn-amber'"
+                class="holyy-btn shrink-0 px-4 py-2 text-xs uppercase"
+                :class="isUnlocked(lesson) ? 'bg-white text-[#14110F] hover:bg-[#FFEDD5]' : 'holyy-btn-gold'"
               >
                 <Lock v-if="!isUnlocked(lesson)" class="h-3.5 w-3.5" />
                 {{ isUnlocked(lesson) ? 'Làm ngay' : `Mở Bài ${lesson.lessonNumber} (${economy.getLessonUnlockCost(lesson.lessonNumber, course.code)} Xu)` }}
@@ -629,22 +656,22 @@ watch(
               </span>
             </button>
           </template>
-        </div>
+        </HolyyJourney>
       </section>
 
       <!-- Capstone Mock Exam HSK 1 ver 3.0 CTA -->
-      <section class="overflow-hidden rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-rose-50/70 p-6 shadow-sm sm:p-7">
+      <section v-if="track === 'HANYU_1A'" class="holyy-card p-6 sm:p-7">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-start gap-4">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-rose-500 text-white shadow-sm">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#14110F] bg-[#EA580C] text-white shadow-[3px_3px_0_#14110F]">
               <Trophy class="h-6 w-6" />
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                <span class="border border-[#14110F] bg-[#FFEDD5] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#9A3412]">
                   Tổng kết HSK 1 chuẩn 3.0
                 </span>
-                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                <span class="border border-[#14110F] bg-[#FDBA74] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#14110F]">
                   40 câu · 8 dạng bài · 40 phút
                 </span>
               </div>

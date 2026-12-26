@@ -51,8 +51,10 @@ public final class FishCatalog {
     }
 
     public static final int BAIT_PRICE = 20;
+    public static final int PREMIUM_BAIT_PRICE = 50;
+    public static final int MAX_BAIT_PURCHASE = 99;
     public static final int SHINY_SELL_MULTIPLIER = 3;
-    public static final int LUCK_POTION_DURATION_MINUTES = 5;
+    public static final int LUCK_POTION_DURATION_MINUTES = 15;
     public static final String ZONE_HSK1 = "HSK1";
     public static final String ZONE_HSK2 = "HSK2";
     public static final String ZONE_HSK3 = "HSK3";
@@ -288,37 +290,45 @@ public final class FishCatalog {
         return rollRandomFish(zoneCode, usePremiumBait, false);
     }
 
-    /**
-     * Exact probability roll out of 1000 scoped by fishing zone (HSK1 / HSK2 / HSK3):
-     * Standard bait:
-     *   0       -> MYTHIC (0.1%)
-     *   1..49   -> SUPER_RARE (4.9%)
-     *   50..149 -> RARE (10.0%)
-     *   150..449-> COMMON (30.0%)
-     *   450..999-> JUNK (55.0%)
-     * Premium bait (10x Mythic chance -> 1.0%).
-     * Luck Potion buff (2x MYTHIC & 2x SUPER_RARE for 5 minutes).
-     */
+    // Basis points keep 0.15% and 7.35% exact. Divide the remainder in the
+    // original 30:55 common-to-junk ratio, assigning any rounding balance to junk.
+    static final int ROLL_SIZE = 10_000;
+
+    public record Rates(int junk, int common, int rare, int superRare, int mythic) {
+        FishRarity pick(int roll) {
+            if (roll < mythic) return FishRarity.MYTHIC;
+            if (roll < mythic + superRare) return FishRarity.SUPER_RARE;
+            if (roll < mythic + superRare + rare) return FishRarity.RARE;
+            if (roll < ROLL_SIZE - junk) return FishRarity.COMMON;
+            return FishRarity.JUNK;
+        }
+
+        String label(FishRarity rarity) {
+            int weight = switch (rarity) {
+                case JUNK -> junk;
+                case COMMON -> common;
+                case RARE -> rare;
+                case SUPER_RARE -> superRare;
+                case MYTHIC -> mythic;
+            };
+            return java.math.BigDecimal.valueOf(weight, 2).stripTrailingZeros().toPlainString() + "%";
+        }
+    }
+
+    public static Rates rates(boolean premium, boolean lucky) {
+        int multiplier = lucky ? 3 : 2;
+        int rare = (premium ? 1500 : 1000) * multiplier / 2;
+        int superRare = (premium ? 700 : 490) * multiplier / 2;
+        int mythic = (premium ? 50 : 10) * multiplier / 2;
+        int remaining = ROLL_SIZE - rare - superRare - mythic;
+        int common = (int) Math.round(remaining * 30.0 / 85);
+        return new Rates(remaining - common, common, rare, superRare, mythic);
+    }
+
     public static FishSpec rollRandomFish(String zoneCode, boolean usePremiumBait, boolean luckBuffActive) {
         String zone = normalizeZone(zoneCode);
         Map<FishRarity, List<FishSpec>> zonePools = BY_ZONE_AND_RARITY.getOrDefault(zone, BY_ZONE_AND_RARITY.get(ZONE_HSK1));
-        int roll = ThreadLocalRandom.current().nextInt(1000);
-        int mythicWeight = (usePremiumBait ? 10 : 1) * (luckBuffActive ? 2 : 1);
-        int superRareWeight = 49 * (luckBuffActive ? 2 : 1);
-        int rareWeight = 100;
-        int commonWeight = 300;
-        FishRarity rarity;
-        if (roll < mythicWeight) {
-            rarity = FishRarity.MYTHIC;
-        } else if (roll < mythicWeight + superRareWeight) {
-            rarity = FishRarity.SUPER_RARE;
-        } else if (roll < mythicWeight + superRareWeight + rareWeight) {
-            rarity = FishRarity.RARE;
-        } else if (roll < mythicWeight + superRareWeight + rareWeight + commonWeight) {
-            rarity = FishRarity.COMMON;
-        } else {
-            rarity = FishRarity.JUNK;
-        }
+        FishRarity rarity = rates(usePremiumBait, luckBuffActive).pick(ThreadLocalRandom.current().nextInt(ROLL_SIZE));
         List<FishSpec> pool = zonePools.get(rarity);
         return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
     }

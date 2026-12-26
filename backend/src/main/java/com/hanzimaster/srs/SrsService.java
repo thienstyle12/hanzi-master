@@ -82,7 +82,6 @@ public class SrsService {
     @Transactional
     public List<SrsCardDto> getDueCards(String email, Long lessonId, int limit) {
         User user = findUser(email);
-        Instant now = Instant.now();
         int safeLimit = Math.max(1, Math.min(limit, 100));
 
         Set<String> lessonTexts = null;
@@ -105,6 +104,8 @@ public class SrsService {
             lessonTexts = textsForLesson;
         }
 
+        // Enrollment can create cards due just after the request started.
+        Instant now = Instant.now();
         Set<String> finalLessonTexts = lessonTexts;
         Map<Long, Vocabulary> finalVocabById = vocabById;
         List<UserSrsCard> filtered = canonicalCards.stream()
@@ -353,9 +354,7 @@ public class SrsService {
     }
 
     private List<UserSrsCard> loadCanonicalCards(Long userId) {
-        List<UserSrsCard> recognizeCards = userSrsCardRepository.findByUserId(userId).stream()
-                .filter(c -> c.getDirection() == SrsDirection.RECOGNIZE)
-                .toList();
+        List<UserSrsCard> recognizeCards = userSrsCardRepository.findStudyCards(userId);
         return canonicalizeCards(recognizeCards, loadVocabMap(recognizeCards, vocabularyRepository));
     }
 
@@ -400,7 +399,7 @@ public class SrsService {
         }
         try {
             Vocabulary v = vocabById.get(Long.parseLong(card.getTargetId()));
-            return (v == null || v.getSimplified() == null) ? null : v.getSimplified().trim();
+            return (v == null || !v.isInCurriculum() || v.getSimplified() == null) ? null : v.getSimplified().trim();
         } catch (NumberFormatException ex) {
             return null;
         }

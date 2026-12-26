@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitrusSpin from '../components/CitrusSpin.vue'
 import HanziWriter from 'hanzi-writer'
 import {
   AlertCircle,
@@ -431,7 +432,7 @@ async function gradeFullSentenceCanvas() {
         })),
         wrongChars: [],
         overallCommentVi:
-          'Đăng nhập để AI Gemini Vision chấm tự động từng chữ và lưu tiến độ FSRS.',
+          'Đăng nhập để chấm tự động từng chữ và lưu tiến độ FSRS.',
         gradingSource: 'CANVAS_SELF_CHECK',
         blindMode: blindMode.value,
         masteryPercent: 0,
@@ -820,10 +821,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
-      <div class="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-rose-500 border-t-transparent" />
-      <p class="mt-3 text-sm text-stone-500">Đang chuẩn bị câu luyện viết từ từ vựng trong bài...</p>
-    </div>
+    <CitrusSpin v-if="loading" page />
 
     <!-- Error -->
     <div v-else-if="error" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
@@ -1086,7 +1084,7 @@ onBeforeUnmount(() => {
                   <span class="text-sm font-bold text-stone-900">
                     {{
                       canvasResult.gradingSource === 'GEMINI_VISION'
-                        ? 'Kết quả chấm AI Gemini Vision'
+                        ? 'Kết quả chấm chữ viết'
                         : 'Chế độ tự đối chiếu đáp án'
                     }}
                   </span>
@@ -1097,7 +1095,7 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <p v-if="canvasResult.recognizedSentence" class="mt-0.5 text-xs text-stone-600">
-                  AI đọc được:
+                  Chữ nhận diện được:
                   <span class="font-serif text-sm font-bold text-stone-900">
                     {{ canvasResult.recognizedSentence }}
                   </span>

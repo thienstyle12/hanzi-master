@@ -104,6 +104,14 @@ class CurriculumControllerTest {
         v2.setOrderIndex(1);
         vocabularyRepository.save(v2);
 
+        Vocabulary retired = new Vocabulary();
+        retired.setLesson(lesson6);
+        retired.setSimplified("旧");
+        retired.setPinyin("jiù");
+        retired.setMeaningVi("cũ");
+        retired.setInCurriculum(false);
+        vocabularyRepository.save(retired);
+
         GrammarPoint gp = new GrammarPoint();
         gp.setLesson(lesson6);
         gp.setTitle("Câu hỏi với 什么");
@@ -140,6 +148,7 @@ class CurriculumControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.title").value("我学习汉语"))
                 .andExpect(jsonPath("$.data.newHanziCharacters[0].charValue").value("学"))
+                .andExpect(jsonPath("$.data.vocabularies.length()").value(1))
                 .andExpect(jsonPath("$.data.vocabularies[0].simplified").value("学习"))
                 .andExpect(jsonPath("$.data.grammarPoints[0].pattern").value("S + V + 什么?"))
                 .andExpect(jsonPath("$.data.cumulativeStats.totalVocabUpToLesson").value(2))

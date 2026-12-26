@@ -741,7 +741,7 @@ onBeforeUnmount(() => {
               </div>
 
               <span class="rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-stone-600">
-                {{ activeEvaluation.evaluationEngine === 'GEMINI_AUDIO' ? 'Holyy nghe trực tiếp (AI)' : 'Phân tích giọng nói' }}
+                {{ activeEvaluation.evaluationEngine === 'GEMINI_AUDIO' ? 'Holyy nghe trực tiếp' : 'Phân tích giọng nói' }}
               </span>
             </div>
 

@@ -6,7 +6,8 @@ import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
 import fishingBg from '../assets/minigames/holyy-fishing-bg.webp'
 import skinCaseBg from '../assets/minigames/holyy-skin-thumb.jpg'
 import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
-import dailyQuestBackground from '../assets/daily-quests-winter-bg.svg'
+import { BookOpen, CalendarCheck, ClipboardCheck, Fish, RefreshCw, RotateCcw, Target } from 'lucide-vue-next'
+import CitrusSpin from '../components/CitrusSpin.vue'
 import FoxLogo from '../components/FoxLogo.vue'
 import LuckyWheelCard from '../components/LuckyWheelCard.vue'
 import SkinRouletteModal from '../components/SkinRouletteModal.vue'
@@ -89,21 +90,12 @@ async function handleSkinEquipped() {
   showToast('Đã trang bị Skin làm Avatar!', 'success')
 }
 
-function questTagClass(code: string): string {
-  switch (code) {
-    case 'DAILY_LOGIN':
-      return 'bg-[#E3F6EA] text-[#156C46] border-[#B6E2CA]'
-    case 'FISHING_CATCH_3':
-      return 'bg-[#E4F4FA] text-[#0E6D82] border-[#B3DFEE]'
-    case 'ARCHERY_HIT_10':
-      return 'bg-[#EFE9FD] text-[#5B35B5] border-[#D7C6FA]'
-    case 'STUDY_REVIEW_5':
-      return 'bg-[#FFF3DC] text-[#8F5300] border-[#EFD093]'
-    case 'STUDY_VOCAB_5':
-      return 'bg-[#E5F6EE] text-[#176847] border-[#B5E2CB]'
-    default:
-      return 'bg-[#F5EFE6] text-[#6B5A4E] border-[#DFC9A6]'
-  }
+const questIcons: Record<string, typeof BookOpen> = {
+  DAILY_LOGIN: CalendarCheck,
+  FISHING_CATCH_3: Fish,
+  ARCHERY_HIT_10: Target,
+  STUDY_REVIEW_5: RotateCcw,
+  STUDY_VOCAB_5: BookOpen,
 }
 
 function questShortcut(code: string): { to: string; label: string } | null {
@@ -216,37 +208,25 @@ async function handleWeeklyCheckin() {
     </Teleport>
 
     <!-- Hero -->
-    <section class="holyy-hero p-6 sm:p-8">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+    <section class="holyy-hero p-4 sm:p-8">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 lg:mr-28">
         <div class="flex items-start gap-4">
-          <div class="shrink-0 bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/25">
+          <div class="hidden sm:block shrink-0 bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/25">
             <FoxLogo :size="54" />
           </div>
           <div>
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#FFE5A3] text-xs font-extrabold tracking-wide uppercase mb-2">
-              <span>🦊 Holyy Arcade · Sân chơi kiếm Xu</span>
+              <span>🦊 Holyy Arcade<span class="hidden sm:inline"> · Sân chơi kiếm Xu</span></span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 class="text-xl sm:text-3xl font-black tracking-tight text-white text-balance">
               Nhiệm vụ hằng ngày &amp; Mini Game
             </h1>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 shrink-0 sm:min-w-[280px]">
-          <div class="rounded-2xl bg-black/25 border border-white/20 px-4 py-3 text-white">
-            <div class="text-xs text-[#FFE5A3] font-bold uppercase">Ví Xu Holyy</div>
-            <div class="mt-1 text-2xl font-black flex items-center gap-1.5">
-              <span>🪙</span>
-              <span>{{ economyStore.coins }}</span>
-            </div>
-          </div>
-          <div class="rounded-2xl bg-black/25 border border-white/20 px-4 py-3 text-white">
-            <div class="text-xs text-[#FFE5A3] font-bold uppercase">Mồi câu cá</div>
-            <div class="mt-1 text-2xl font-black flex items-center gap-1.5">
-              <span>🪱</span>
-              <span>{{ economyStore.fishingBait }}</span>
-            </div>
-          </div>
+        <div class="self-start lg:self-center shrink-0 flex items-center gap-3 border-2 border-[#371905] bg-[#6e260a]/75 px-4 py-3 text-white shadow-[3px_3px_0_#371905]">
+          <span class="text-xs font-bold uppercase">Ví Xu Holyy</span>
+          <strong class="text-xl">🪙 {{ economyStore.coins }}</strong>
         </div>
       </div>
     </section>
@@ -399,7 +379,7 @@ async function handleWeeklyCheckin() {
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="text-xs font-bold text-[#5C4B41]">
               <template v-if="wheelSpunToday">
-                <span class="text-[#176847] font-black">✓ Đã dùng lượt miễn phí</span> · Quay thêm 30 Xu/lượt
+                <span class="text-[#176847] font-black">✓ Đã dùng lượt miễn phí</span> · 🪙 {{ economyStore.summary?.luckyWheel?.extraSpinCost ?? 30 }} Xu
               </template>
               <template v-else>
                 <span class="text-[#C8431D] font-black">✨ Còn 1 lượt quay miễn phí hôm nay</span>
@@ -461,289 +441,86 @@ async function handleWeeklyCheckin() {
       </div>
     </section>
 
-    <!-- Upgraded Gamified Daily Quests Board -->
-    <section
-      class="no-snow-cap daily-quest-board relative overflow-hidden rounded-[28px] border-2 border-[#C9B78F] p-5 sm:p-7 shadow-[0_12px_32px_rgba(12,20,16,0.4)] space-y-6"
-      :style="{ backgroundImage: `url(${dailyQuestBackground})`, backgroundPosition: 'center', backgroundSize: 'cover' }"
-    >
-      <!-- Top Daily Progress & 4 Interactive Chests -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        <div class="lg:col-span-5 flex items-start gap-3.5">
-          <!-- Custom Checklist Scroll SVG Icon -->
-          <div class="w-14 h-14 shrink-0 rounded-2xl bg-[#2D2A23]/90 border border-[#D4C29B] shadow-2xs flex items-center justify-center">
-            <svg viewBox="0 0 48 48" class="w-10 h-10" fill="none">
-              <rect x="10" y="7" width="26" height="34" rx="4" fill="#FDE6B8" stroke="#9A6838" stroke-width="2" />
-              <path d="M16 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2" fill="#E8BA6B" stroke="#9A6838" stroke-width="2" />
-              <path d="M15 17l2.5 2.5L22 15" stroke="#1F8A5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-              <line x1="25" y1="17" x2="31" y2="17" stroke="#8C5D32" stroke-width="2.2" stroke-linecap="round" />
-              <path d="M15 24l2.5 2.5L22 22" stroke="#1F8A5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-              <line x1="25" y1="24" x2="31" y2="24" stroke="#8C5D32" stroke-width="2.2" stroke-linecap="round" />
-              <circle cx="17.5" cy="31" r="2" fill="#D97706" />
-              <line x1="25" y1="31" x2="31" y2="31" stroke="#8C5D32" stroke-width="2.2" stroke-linecap="round" />
-            </svg>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl sm:text-2xl font-black text-[#FFF5E2] drop-shadow-md">Nhiệm vụ hằng ngày</h2>
-              <button
-                type="button"
-                class="rounded-full bg-[#29231E]/90 border border-[#BDA77F] px-2.5 py-0.5 text-[11px] font-bold text-[#F3E2C4] hover:bg-[#45352A] transition"
-                :disabled="economyStore.loading"
-                @click="economyStore.loadSummary()"
-              >
-                {{ economyStore.loading ? 'Đang cập nhật...' : '↻ Làm mới' }}
-              </button>
-            </div>
-            <p class="text-xs sm:text-sm text-[#E6D7BD] leading-relaxed drop-shadow-sm">
-              Hoàn thành nhiệm vụ nhận thêm Xu &amp; mở Rương Báu mỗi ngày.
-            </p>
-          </div>
-        </div>
-
-        <div class="lg:col-span-7 space-y-3">
-          <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-[#FFF4DE] drop-shadow-sm">
-            <span>Tiến độ ngày: <strong class="text-[#FFD46B]">{{ completedQuestCount }} / {{ totalQuestCount }}</strong> nhiệm vụ</span>
-            <span class="text-[#F3DDB7]">{{ dailyProgressPercent }}%</span>
-          </div>
-
-          <!-- Glossy 3D Progress Track -->
-          <div class="w-full h-4 rounded-full bg-[#211C18]/90 border border-[#A99774] p-0.5 shadow-inner overflow-hidden">
-            <div
-              class="h-full rounded-full bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#EA580C] shadow-[inset_0_2px_2px_rgba(255,255,255,0.45)] transition-all duration-500"
-              :style="{ width: `${dailyProgressPercent}%` }"
-            />
-          </div>
-
-          <!-- 4 Interactive Chests -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-            <button
-              v-for="ms in milestones"
-              :key="ms.code"
-              type="button"
-              :disabled="!ms.claimable || claimingMilestone === ms.code"
-              @click="handleClaimMilestone(ms)"
-              class="rounded-2xl border p-2.5 text-center transition-all flex flex-col items-center gap-0.5"
-              :class="
-                ms.claimed
-                  ? 'bg-[#193B2C]/95 border-[#5EB883] text-[#D2F5D8]'
-                  : ms.claimable
-                    ? 'bg-gradient-to-b from-[#795A27]/95 to-[#4D371D]/95 border-[#E9BA4E] text-[#FFF0BE] shadow-md hover:-translate-y-0.5 cursor-pointer ring-2 ring-[#FACC15]/35'
-                    : 'bg-[#211D1A]/90 border-[#6E5C43] text-[#E0D1B5] opacity-95 cursor-default'
-              "
-            >
-              <span class="text-[11px] font-bold">{{ ms.requiredQuests }} nhiệm vụ</span>
-              <span class="text-xl leading-none my-0.5" :class="{ 'animate-bounce': ms.claimable }">
-                {{ milestoneEmoji(ms.code) }}
-              </span>
-              <span class="text-xs font-black">{{ ms.titleVi }}</span>
-              <span class="text-[11px] font-bold opacity-90">
-                <template v-if="ms.claimed">✓ Đã mở</template>
-                <template v-else-if="ms.claimable">Nhấn mở!</template>
-                <template v-else>+{{ ms.rewardCoins }} Xu{{ ms.rewardBait > 0 ? ` + ${ms.rewardBait} Mồi` : '' }}</template>
-              </span>
+    <CitrusSpin v-if="economyStore.loading && !economyStore.summary" page />
+    <section v-else class="holyy-card daily-quest-board space-y-5 p-4 sm:p-6">
+      <div class="grid lg:grid-cols-[2fr_3fr] items-center gap-5">
+        <div>
+          <div class="flex items-center gap-3 mb-4">
+            <ClipboardCheck class="quest-icon" aria-hidden="true" />
+            <h2 class="font-black text-xl sm:text-2xl">Nhiệm vụ hằng ngày</h2>
+            <button type="button" class="refresh" aria-label="Làm mới nhiệm vụ" title="Làm mới"
+              :disabled="economyStore.loading" @click="economyStore.loadSummary()">
+              <RefreshCw :size="18" :class="{ 'motion-safe:animate-spin': economyStore.loading }" />
             </button>
           </div>
+          <div class="flex justify-between text-sm font-bold mb-2">
+            <span>Hoàn thành {{ completedQuestCount }} / {{ totalQuestCount }}</span>
+            <span>{{ dailyProgressPercent }}%</span>
+          </div>
+          <div class="meter"><i :style="{ width: dailyProgressPercent + '%' }" /></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button v-for="ms in milestones" :key="ms.code" type="button"
+            class="milestone cell" :class="{ done: ms.claimed, ready: ms.claimable }"
+            :disabled="!ms.claimable || claimingMilestone !== null" @click="handleClaimMilestone(ms)">
+            <span>{{ ms.requiredQuests }} nhiệm vụ</span>
+            <span class="text-2xl" aria-hidden="true">{{ milestoneEmoji(ms.code) }}</span>
+            <strong class="text-sm">{{ ms.titleVi }}</strong>
+            <span v-if="ms.claimed">✓ Đã mở</span>
+            <span v-else-if="ms.claimable">{{ claimingMilestone === ms.code ? 'Đang mở…' : 'Mở ngay →' }}</span>
+            <span v-else>+{{ ms.rewardCoins }} Xu<span v-if="ms.rewardBait"> · {{ ms.rewardBait }} mồi</span></span>
+          </button>
         </div>
       </div>
 
-      <!-- 7-Day Weekly Check-in Strip -->
-      <div
-        v-if="weeklyCheckin"
-        class="rounded-2xl border border-[#C5B28E] bg-[#211D1A]/90 p-4 shadow-[0_3px_0_rgba(12,14,12,.65)] ring-1 ring-inset ring-white/10"
-      >
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div class="shrink-0">
-            <h3 class="text-sm sm:text-base font-black text-[#FFF4DE]">Chuỗi điểm danh tuần</h3>
-            <p class="text-xs text-[#D9C8A9]">(Nhận quà mỗi ngày · Ngày thứ {{ weeklyCheckin.currentDay }}/7)</p>
+      <div v-if="weeklyCheckin" class="checkin grid gap-3 items-center xl:grid-cols-[auto_1fr_auto]">
+        <div>
+          <h3 class="font-black">Điểm danh tuần</h3>
+          <span class="text-xs font-bold">Ngày {{ weeklyCheckin.currentDay }} / 7</span>
+        </div>
+        <div class="grid grid-cols-3 min-[481px]:grid-cols-4 sm:grid-cols-7 gap-2">
+          <div v-for="d in weeklyCheckin.days" :key="d.day" class="cell"
+            :class="{ done: d.claimed, today: d.isToday }">
+            <span>{{ d.isToday ? 'Hôm nay' : 'Ngày ' + d.day }}</span>
+            <strong><span v-if="d.claimed">✓ </span>+{{ d.rewardCoins }} Xu</strong>
+            <span v-if="d.rewardBait">+{{ d.rewardBait }} mồi</span>
           </div>
+        </div>
+        <span v-if="weeklyCheckin.checkedInToday" class="received">✓ Đã điểm danh</span>
+        <button v-else type="button" class="holyy-btn holyy-btn-primary px-4 py-2 text-sm"
+          :disabled="claimingWeekly" @click="handleWeeklyCheckin">
+          {{ claimingWeekly ? 'Đang nhận…' : 'Điểm danh ngay' }}
+        </button>
+      </div>
 
-          <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 flex-1">
-            <div
-              v-for="d in weeklyCheckin.days"
-              :key="d.day"
-              class="relative rounded-xl border px-2 py-2 text-center transition-all"
-              :class="
-                d.claimed
-                  ? 'bg-[#193B2C]/90 border-[#4A9C6B] text-[#D2F5D8]'
-                  : d.isToday
-                    ? 'bg-gradient-to-b from-[#735426]/95 to-[#49341F]/95 border-2 border-[#D99B07] text-[#FFF0BE] shadow-xs'
-                    : 'bg-[#30271F]/90 border-[#66543F] text-[#E7D7BA]'
-              "
-            >
-              <div class="text-[11px] font-bold opacity-85">Ngày {{ d.day }}</div>
-              <div class="mt-1 flex items-center justify-center gap-1 text-xs font-black">
-                <span v-if="d.claimed" class="text-[#1F8A5B]">✔</span>
-                <span>+{{ d.rewardCoins }} Xu</span>
-              </div>
-              <div v-if="d.rewardBait > 0" class="text-[10px] font-extrabold text-[#B93815]">
-                + {{ d.rewardBait }} Mồi 🪱
-              </div>
-              <span
-                v-if="d.isToday"
-                class="mt-1 inline-block rounded-full bg-[#D97706] px-2 py-0.5 text-[9px] font-extrabold text-white"
-              >
-                {{ weeklyCheckin.checkedInToday ? 'Đã nhận' : 'Hôm nay' }}
-              </span>
+      <div class="flex flex-wrap gap-4">
+        <article v-for="quest in visibleQuests" :key="quest.questCode"
+          class="task flex flex-col gap-3" :class="{ complete: quest.claimed }">
+          <div class="flex items-start gap-3">
+            <component :is="questIcons[quest.questCode] || BookOpen" class="quest-icon" aria-hidden="true" />
+            <div>
+              <h3 class="font-black leading-snug">{{ quest.titleVi }}</h3>
+              <span class="text-xs font-bold">{{ quest.categoryTag }}</span>
             </div>
+            <strong class="reward">+{{ quest.rewardCoins }} Xu<span v-if="quest.rewardBait"> · {{ quest.rewardBait }} mồi</span></strong>
           </div>
-
-          <div class="shrink-0 flex justify-end">
-            <span
-              v-if="weeklyCheckin.checkedInToday"
-              class="inline-flex items-center gap-1.5 rounded-xl border border-[#8AD1A6] bg-gradient-to-b from-[#74D097] to-[#4DAE73] px-4 py-2.5 text-xs font-black text-white shadow-[0_3px_0_#3A8C5A]"
-            >
-              ✓ Đã điểm danh
-            </span>
-            <button
-              v-else
-              type="button"
-              :disabled="claimingWeekly"
-              @click="handleWeeklyCheckin"
-              class="inline-flex items-center gap-1.5 rounded-xl border border-[#D97706] bg-gradient-to-b from-[#FBBF24] to-[#EA580C] px-4 py-2.5 text-xs font-black text-white shadow-[0_3px_0_#B45309] hover:brightness-105 active:translate-y-0.5 transition cursor-pointer"
-            >
-              {{ claimingWeekly ? 'Đang nhận...' : '🎁 Điểm danh ngay' }}
+          <p class="text-sm">{{ quest.descriptionVi }}</p>
+          <div class="mt-auto flex flex-wrap gap-3 items-center">
+            <div class="flex-1 min-w-20 text-xs font-bold">
+              {{ quest.progress }} / {{ quest.target }}
+              <div class="meter mt-1"><i :style="{ width: progressPercent(quest) + '%' }" /></div>
+            </div>
+            <span v-if="quest.claimed" class="received">✓ Đã nhận thưởng</span>
+            <button v-else-if="quest.claimable" type="button" class="holyy-btn holyy-btn-primary px-3 py-2 text-sm"
+              :disabled="claimingCode !== null" @click="handleClaim(quest)">
+              {{ claimingCode === quest.questCode ? 'Đang nhận…' : 'Nhận thưởng' }}
             </button>
+            <RouterLink v-else-if="questShortcut(quest.questCode)" :to="questShortcut(quest.questCode)!.to"
+              class="holyy-btn holyy-btn-soft px-3 py-2 text-sm">
+              {{ questShortcut(quest.questCode)!.label }} →
+            </RouterLink>
           </div>
-        </div>
-      </div>
-
-      <!-- 5 Storybook Quest Cards (NO Affiliate) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div
-          v-for="quest in visibleQuests"
-          :key="quest.questCode"
-          class="rounded-2xl border border-[#BBA984] bg-[#241F1C]/95 p-4 shadow-[0_3px_0_rgba(10,12,10,.72)] ring-1 ring-inset ring-white/10 flex flex-col justify-between gap-3.5 transition-transform hover:-translate-y-0.5"
-        >
-          <div class="space-y-2.5">
-            <div class="flex items-start justify-between gap-2.5">
-              <div class="flex items-start gap-3">
-                <!-- Illustrated Quest Icon -->
-                <div class="w-12 h-12 rounded-xl bg-[#352A20] border border-[#A78A61] flex items-center justify-center shrink-0">
-                  <!-- Calendar + Cute Paw -->
-                  <svg v-if="quest.questCode === 'DAILY_LOGIN'" viewBox="0 0 40 40" class="w-8 h-8" fill="none">
-                    <rect x="6" y="8" width="28" height="26" rx="4" fill="#FFFDF8" stroke="#9A6838" stroke-width="2" />
-                    <path d="M6 14h28" stroke="#D95D39" stroke-width="5" stroke-linecap="round" />
-                    <circle cx="20" cy="25" r="4" fill="#EA7B3C" />
-                    <circle cx="14.5" cy="20.5" r="1.8" fill="#EA7B3C" />
-                    <circle cx="20" cy="18.8" r="1.8" fill="#EA7B3C" />
-                    <circle cx="25.5" cy="20.5" r="1.8" fill="#EA7B3C" />
-                  </svg>
-
-                  <!-- Fishing Rod + Cute Fish -->
-                  <svg v-else-if="quest.questCode === 'FISHING_CATCH_3'" viewBox="0 0 40 40" class="w-8 h-8" fill="none">
-                    <path d="M9 31 Q14 14 28 10" stroke="#8B5A2B" stroke-width="2.5" stroke-linecap="round" />
-                    <line x1="28" y1="10" x2="28" y2="21" stroke="#64748B" stroke-width="1.4" />
-                    <ellipse cx="26" cy="26" rx="7" ry="4.5" fill="#4BA3C7" stroke="#1E5F7A" stroke-width="1.5" />
-                    <polygon points="32,26 37,22 37,30" fill="#4BA3C7" stroke="#1E5F7A" stroke-width="1.5" />
-                    <circle cx="22.5" cy="25.2" r="1.1" fill="#1E1612" />
-                  </svg>
-
-                  <!-- Bow & Arrow -->
-                  <svg v-else-if="quest.questCode === 'ARCHERY_HIT_10'" viewBox="0 0 40 40" class="w-8 h-8" fill="none">
-                    <path d="M12 8 Q26 20 12 32" stroke="#8B4513" stroke-width="3" stroke-linecap="round" />
-                    <line x1="12" y1="8" x2="12" y2="32" stroke="#9A7B56" stroke-width="1.5" />
-                    <line x1="10" y1="20" x2="32" y2="20" stroke="#C8431D" stroke-width="2.2" stroke-linecap="round" />
-                    <polygon points="34,20 28,16.5 28,23.5" fill="#94A3B8" stroke="#475569" stroke-width="1" />
-                  </svg>
-
-                  <!-- Calligraphy Scroll 文 + Brush -->
-                  <svg v-else-if="quest.questCode === 'STUDY_REVIEW_5'" viewBox="0 0 40 40" class="w-8 h-8" fill="none">
-                    <rect x="7" y="9" width="22" height="23" rx="3" fill="#FFF7E2" stroke="#9A6838" stroke-width="1.8" />
-                    <text x="18" y="25" text-anchor="middle" font-size="14" font-weight="900" fill="#2A1C12">文</text>
-                    <line x1="26" y1="30" x2="34" y2="12" stroke="#7C3F1D" stroke-width="2.8" stroke-linecap="round" />
-                    <circle cx="25.5" cy="31" r="2" fill="#1E1612" />
-                  </svg>
-
-                  <!-- Open HSK Vocab Book -->
-                  <svg v-else viewBox="0 0 40 40" class="w-8 h-8" fill="none">
-                    <path d="M6 12 Q13 10 20 13 Q27 10 34 12 V30 Q27 28 20 31 Q13 28 6 30 Z" fill="#FFFDF8" stroke="#0E7490" stroke-width="2" />
-                    <line x1="20" y1="13" x2="20" y2="31" stroke="#0E7490" stroke-width="1.6" />
-                    <line x1="10" y1="18" x2="16" y2="18" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" />
-                    <line x1="10" y1="23" x2="16" y2="23" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" />
-                    <line x1="24" y1="18" x2="30" y2="18" stroke="#10B981" stroke-width="2" stroke-linecap="round" />
-                    <line x1="24" y1="23" x2="30" y2="23" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" />
-                  </svg>
-                </div>
-
-                <div>
-                  <h3 class="font-black text-[#FFF4DF] text-[15px] leading-snug">{{ quest.titleVi }}</h3>
-                  <span
-                    class="mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-extrabold"
-                    :class="questTagClass(quest.questCode)"
-                  >
-                    {{ quest.categoryTag || 'Nhiệm vụ' }}
-                  </span>
-                </div>
-              </div>
-
-              <span class="shrink-0 rounded-full border border-[#D8B65C] bg-[#59431E] px-2.5 py-1 text-[11px] font-black text-[#FFE5A3]">
-                +{{ quest.rewardCoins }} Xu{{ quest.rewardBait && quest.rewardBait > 0 ? ` · +${quest.rewardBait} Mồi` : '' }}
-              </span>
-            </div>
-
-            <p class="text-xs text-[#DDCFB8] leading-relaxed">
-              {{ quest.descriptionVi }}
-            </p>
-          </div>
-
-          <div class="pt-1 flex items-end justify-between gap-3">
-            <div class="flex-1 space-y-1.5">
-              <div class="flex items-center justify-between text-[11px] font-extrabold text-[#EEE0C7]">
-                <span>Tiến độ: {{ quest.progress }} / {{ quest.target }}</span>
-                <span class="text-[#D8C39E]">({{ progressPercent(quest) }}%)</span>
-              </div>
-              <div class="w-full h-2.5 rounded-full bg-[#171512] border border-[#6E5C43] overflow-hidden">
-                <div
-                  class="h-full rounded-full transition-all duration-300"
-                  :class="
-                    quest.claimed
-                      ? 'bg-[#2EA169]'
-                      : quest.claimable
-                        ? 'bg-gradient-to-r from-[#FBBF24] to-[#D97706]'
-                        : 'bg-gradient-to-r from-[#F59E0B] to-[#EA580C]'
-                  "
-                  :style="{ width: `${progressPercent(quest)}%` }"
-                />
-              </div>
-            </div>
-
-            <div class="shrink-0">
-              <span
-                v-if="quest.claimed"
-                class="inline-flex items-center gap-1 rounded-xl border border-[#8AD1A6] bg-gradient-to-b from-[#74D097] to-[#4DAE73] px-3 py-2 text-xs font-black text-white shadow-[0_2px_0_#3A8C5A]"
-              >
-                ✓ Đã nhận thưởng
-              </span>
-              <button
-                v-else-if="quest.claimable"
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl border border-[#D97706] bg-gradient-to-b from-[#FBBF24] to-[#EA580C] px-3.5 py-2 text-xs font-black text-white shadow-[0_2px_0_#B45309] hover:brightness-105 cursor-pointer"
-                :disabled="claimingCode === quest.questCode"
-                @click="handleClaim(quest)"
-              >
-                {{ claimingCode === quest.questCode ? 'Đang nhận...' : '🪙 Nhận thưởng' }}
-              </button>
-              <template v-else>
-                <RouterLink
-                  v-if="questShortcut(quest.questCode)"
-                  :to="questShortcut(quest.questCode)!.to"
-                  class="inline-flex items-center gap-1 rounded-xl border border-[#D97706] bg-gradient-to-b from-[#FFA73B] to-[#E6651A] px-3.5 py-2 text-xs font-black text-white shadow-[0_2px_0_#B84A0F] hover:brightness-105"
-                >
-                  {{ questShortcut(quest.questCode)!.label }} →
-                </RouterLink>
-                <span v-else class="text-xs font-bold text-[#8A7768]">Đang làm</span>
-              </template>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bottom Tip Pill -->
-      <div class="flex justify-center pt-1">
-        <div class="inline-flex items-center gap-2 rounded-2xl border border-[#9F855A] bg-[#211D1A]/95 px-4 py-2.5 text-xs font-bold text-[#F5DDAE] shadow-2xs text-center">
-          <span>💡 Mẹo: Hoàn thành cả 5 nhiệm vụ hằng ngày để mở <strong>Rương Vàng</strong> nhận thêm <strong>+50 Xu &amp; +3 Mồi câu</strong>!</span>
-        </div>
+        </article>
       </div>
     </section>
 
@@ -766,3 +543,56 @@ async function handleWeeklyCheckin() {
     />
   </div>
 </template>
+
+<style scoped>
+.daily-quest-board {
+  --edge: var(--night-ink, #241a15);
+  --line: var(--night-line, #e0caaa);
+  --success: var(--night-green, #126342);
+  color: #322115;
+}
+:global(html.dark .daily-quest-board) { --success: #9ce7c0; color: #fff6ea; }
+.quest-icon, .refresh {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 2px solid var(--edge);
+  box-shadow: 2px 2px var(--edge);
+  background: #ff892e;
+  color: #2b1609;
+}
+.refresh { display: grid; place-items: center; margin-left: auto; color: inherit; background: var(--night-raised, #fff); }
+.meter { height: 10px; background: var(--night-page, #f3e4d3); border: 1px solid var(--edge); }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, #ea5306, #ffac43); }
+.complete .meter i { background: #38b679; }
+.cell, .task {
+  background: var(--night-raised, #fffaf4);
+  border: 1px solid var(--line);
+  padding: 10px 4px;
+}
+.cell { display: grid; place-items: center; gap: 2px; font-size: .75rem; font-weight: 650; }
+.milestone, .task { border: 2px solid var(--edge); box-shadow: 3px 3px var(--edge); }
+.task { padding: 1rem; flex: 1 1 300px; min-width: 0; }
+@media (min-width: 1280px) { .task { flex-basis: 30%; } }
+@media (max-width: 480px) {
+  .task > div:first-child { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; }
+  .task .reward { grid-column: 2; margin: 0; justify-self: start; }
+  .checkin .cell:last-child { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; gap: 8px; }
+}
+.reward { margin-left: auto; flex: none; background: #ffe0a3; color: #76330d; font-size: .75rem; padding: 4px 6px; }
+.checkin { padding-block: 1.2rem; border-block: 1px solid var(--line); }
+.received { font-size: .85rem; font-weight: 850; color: var(--success); }
+.done { background: color-mix(in srgb, #25ae75 15%, var(--night-panel, white)); border-color: #30976d; color: var(--success); }
+.ready, .today:not(.done) { background: #ffbd68; color: #402001; border-color: var(--edge); }
+.daily-quest-board button:enabled { cursor: pointer; }
+.daily-quest-board button:focus-visible { outline: 3px solid #ff7a19; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .meter i { transition: width .3s; }
+  .refresh, .milestone { transition: transform .16s; }
+  @media (hover: hover) and (pointer: fine) {
+    .refresh:enabled:hover, .milestone:enabled:hover { transform: translateY(-3px); }
+  }
+  .refresh:enabled:active, .milestone:enabled:active { transform: translate(2px,2px); }
+}
+</style>

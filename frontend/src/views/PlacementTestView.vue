@@ -78,7 +78,7 @@ const computedAssessment = computed(() => {
     startLesson = 1
     titleVi = 'Đã vững HSK 1 — Sẵn sàng chinh phục HSK 2'
     adviceVi =
-      'Bạn nhận diện tốt mặt chữ và cấu trúc HSK 1 chuẩn 3.0! Holyy đã mở đầy đủ trọn bộ HSK 2 (27 bài học · 330 từ phủ 100% HSK 2 ver 3.0) — hãy bắt đầu từ HSK 2 Bài 1 ngay nhé.'
+      'Bạn nhận diện tốt mặt chữ và cấu trúc HSK 1 chuẩn 3.0! Holyy đã mở đầy đủ trọn bộ HSK 2 (27 bài học · 277 mục từ HSK 2 ver 3.0) — hãy bắt đầu từ HSK 2 Bài 1 ngay nhé.'
   } else if (total >= 6) {
     level = 'HSK1'
     startLesson = breakdown.hsk1Basic >= 4 ? 19 : 10

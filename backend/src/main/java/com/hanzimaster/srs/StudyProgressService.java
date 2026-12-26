@@ -65,9 +65,7 @@ public class StudyProgressService {
         int masteryPercent = 0;
 
         if (totalExpectedCards > 0) {
-            List<UserSrsCard> recognizeCards = userSrsCardRepository.findByUserId(user.getId()).stream()
-                    .filter(c -> c.getDirection() == SrsDirection.RECOGNIZE)
-                    .toList();
+            List<UserSrsCard> recognizeCards = userSrsCardRepository.findStudyCards(user.getId());
             lessonVocabById.putAll(SrsService.loadVocabMap(recognizeCards, vocabularyRepository));
 
             List<UserSrsCard> canonicalCards = SrsService.canonicalizeCards(recognizeCards, lessonVocabById);

@@ -44,6 +44,10 @@ public class Vocabulary {
     @Column(name = "example_sentence_vi", columnDefinition = "TEXT")
     private String exampleSentenceVi;
 
+    // Historical reviews still resolve retired entries by ID.
+    @Column(name = "in_curriculum", nullable = false)
+    private boolean inCurriculum = true;
+
     @Column(name = "order_index", nullable = false)
     private int orderIndex = 0;
 }

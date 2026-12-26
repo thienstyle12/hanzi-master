@@ -116,6 +116,11 @@ public class MinigameService {
                 activeBuffExpiry,
                 buffRemainingSeconds,
                 FishCatalog.BAIT_PRICE,
+                FishCatalog.PREMIUM_BAIT_PRICE,
+                FishCatalog.rates(false, false),
+                FishCatalog.rates(true, false),
+                FishCatalog.rates(false, true),
+                FishCatalog.rates(true, true),
                 inventory,
                 catalog
         );
@@ -145,21 +150,24 @@ public class MinigameService {
     }
 
     @Transactional
-    public BuyBaitResponse buyBait(String email, int quantity) {
-        if (quantity < 1 || quantity > 50) {
-            throw new IllegalArgumentException("Số lượng mồi mua mỗi lần phải từ 1 đến 50.");
+    public BuyBaitResponse buyBait(String email, int quantity, boolean premium) {
+        if (quantity < 1 || quantity > FishCatalog.MAX_BAIT_PURCHASE) {
+            throw new IllegalArgumentException("Số lượng mồi mua mỗi lần phải từ 1 đến " + FishCatalog.MAX_BAIT_PURCHASE + ".");
         }
         User user = economyService.findUser(email);
-        int totalCost = quantity * FishCatalog.BAIT_PRICE;
+        int totalCost = quantity * (premium ? FishCatalog.PREMIUM_BAIT_PRICE : FishCatalog.BAIT_PRICE);
         if (user.getCoins() < totalCost) {
             throw new IllegalArgumentException(
                     "Không đủ Xu để mua " + quantity + " mồi (cần " + totalCost + " Xu, hiện có " + user.getCoins() + " Xu).");
         }
 
-        user.setFishingBait(user.getFishingBait() + quantity);
-        economyService.adjustCoins(user, -totalCost, "BUY_BAIT", "Mua " + quantity + " mồi câu Holyy");
-
-        return new BuyBaitResponse(quantity, totalCost, user.getCoins(), user.getFishingBait());
+        if (premium) {
+            user.setPremiumBait(user.getPremiumBait() + quantity);
+        } else {
+            user.setFishingBait(user.getFishingBait() + quantity);
+        }
+        economyService.adjustCoins(user, -totalCost, "BUY_BAIT", "Mua " + quantity + (premium ? " mồi câu xịn" : " mồi câu thường"));
+        return new BuyBaitResponse(quantity, totalCost, user.getCoins(), user.getFishingBait(), user.getPremiumBait());
     }
 
     @Transactional(readOnly = true)
@@ -410,7 +418,7 @@ public class MinigameService {
                 caught.emoji(),
                 caught.rarity(),
                 caught.rarity().getLabelVi(),
-                caught.rarity().getRateLabel(),
+                FishCatalog.rates(wantsPremium, luckBuffActive).label(caught.rarity()),
                 isShiny ? shinyPrice : caught.sellPrice(),
                 caught.loreVi(),
                 caught.zoneCode(),
@@ -458,26 +466,32 @@ public class MinigameService {
         int totalSold = 0;
         int totalEarned = 0;
 
-        if (Boolean.TRUE.equals(request.sellAll())) {
+        boolean filtered = request.rarities() != null;
+        if (filtered && (request.rarities().isEmpty() || request.rarities().stream().anyMatch(java.util.Objects::isNull))) {
+            throw new IllegalArgumentException("Hãy chọn ít nhất một độ hiếm.");
+        }
+        if (filtered || Boolean.TRUE.equals(request.sellAll())) {
+            boolean includeShiny = !filtered || Boolean.TRUE.equals(request.includeShiny());
             for (UserFishingInventory row : rows) {
                 if (row.getQuantity() <= 0 && row.getShinyQuantity() <= 0) continue;
                 FishSpec spec = FishCatalog.findByCode(row.getFishCode()).orElse(null);
-                if (spec == null) continue;
+                if (spec == null || (filtered && !request.rarities().contains(spec.rarity()))) continue;
+                int shinyQty = includeShiny ? row.getShinyQuantity() : 0;
+                if (row.getQuantity() + shinyQty == 0) continue;
                 List<UserFishingCatch> catches = fishingCatchInventory.ensureCatches(row);
-                removeCatches(catches);
-                totalSold += row.getQuantity() + row.getShinyQuantity();
-                totalEarned += row.getQuantity() * spec.sellPrice()
-                        + row.getShinyQuantity() * FishCatalog.shinySellPrice(spec);
+                removeCatches(includeShiny ? catches : catches.stream().filter(c -> !c.isShiny()).toList());
+                totalSold += row.getQuantity() + shinyQty;
+                totalEarned += row.getQuantity() * spec.sellPrice() + shinyQty * FishCatalog.shinySellPrice(spec);
                 row.setQuantity(0);
-                row.setShinyQuantity(0);
-                row.setMinLengthCm(0);
-                row.setMaxLengthCm(0);
+                if (includeShiny) row.setShinyQuantity(0);
+                fishingCatchInventory.updateLengthRange(row,
+                        includeShiny ? List.of() : catches.stream().filter(UserFishingCatch::isShiny).toList());
                 fishingInventoryRepository.save(row);
             }
             if (totalSold == 0) {
-                throw new IllegalArgumentException("Giỏ cá của bạn đang trống, chưa có cá để bán.");
+                throw new IllegalArgumentException(filtered ? "Không có cá phù hợp để bán." : "Giỏ cá của bạn đang trống, chưa có cá để bán.");
             }
-            economyService.adjustCoins(user, totalEarned, "SELL_FISH", "Bán toàn bộ " + totalSold + " chiến lợi phẩm câu cá");
+            economyService.adjustCoins(user, totalEarned, "SELL_FISH", (filtered ? "Bán nhanh " : "Bán toàn bộ ") + totalSold + " chiến lợi phẩm câu cá");
         } else {
             String code = request.fishCode();
             if (code == null || code.isBlank()) {

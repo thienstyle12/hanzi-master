@@ -466,7 +466,7 @@ onBeforeUnmount(destroyCropper)
         <div class="rounded-xl border border-stone-200 bg-stone-50 p-3.5 space-y-2">
           <div class="flex items-center gap-1.5 text-xs font-bold text-stone-800">
             <Sparkles class="h-3.5 w-3.5 text-rose-600" />
-            Sửa chữ AI đọc nhầm (hoặc nhập chữ vừa viết để chấm ngay)
+            Sửa chữ nhận diện sai (hoặc nhập chữ vừa viết để chấm ngay)
           </div>
           <textarea
             v-model="selfCorrectionText"

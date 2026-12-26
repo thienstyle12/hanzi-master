@@ -25,7 +25,9 @@ const DEFAULT_SLICES: LuckyWheelSlice[] = [
   { index: 4, code: 'COIN_50', label: '50 Xu', rewardType: 'COIN', amount: 50, weightPercent: 8 },
   { index: 5, code: 'LUCK_POTION_1', label: 'Thuốc MM', rewardType: 'LUCK_POTION', amount: 1, weightPercent: 7 },
   { index: 6, code: 'BAIT_3', label: '3 Mồi', rewardType: 'BAIT', amount: 3, weightPercent: 5 },
-  { index: 7, code: 'COIN_100', label: '100 Xu', rewardType: 'COIN', amount: 100, weightPercent: 3 },
+  { index: 7, code: 'COIN_100', label: '100 Xu', rewardType: 'COIN', amount: 100, weightPercent: 2.4 },
+  { index: 8, code: 'COIN_300', label: '300 Xu', rewardType: 'COIN', amount: 300, weightPercent: 0.5 },
+  { index: 9, code: 'COIN_999', label: '999 Xu', rewardType: 'COIN', amount: 999, weightPercent: 0.1 },
 ]
 
 const WEDGE_COLORS = [
@@ -37,7 +39,13 @@ const WEDGE_COLORS = [
   { fill: '#D1FAE5', text: '#065F46' },
   { fill: '#DBEAFE', text: '#1E40AF' },
   { fill: '#FDE047', text: '#854D0E' },
+  { fill: '#6D389D', text: '#FFF2CE' },
+  { fill: '#A41932', text: '#FFF3AB' },
 ]
+
+function rewardLabel(reward: LuckyWheelSlice | LuckyWheelSpinResult) {
+  return reward.rewardType === 'COIN' ? String(reward.amount) : reward.label
+}
 
 function rewardEmoji(rewardType: string): string {
   if (rewardType === 'COIN') return '🪙'
@@ -46,6 +54,8 @@ function rewardEmoji(rewardType: string): string {
 }
 
 const slices = computed(() => economyStore.summary?.luckyWheel?.slices ?? DEFAULT_SLICES)
+const wedgeAngle = computed(() => 360 / slices.value.length)
+const wedgeCenter = (index: number) => (index + .5) * wedgeAngle.value
 const spunToday = computed(() => Boolean(economyStore.summary?.luckyWheel?.spunToday))
 const extraSpinCost = computed(() => economyStore.summary?.luckyWheel?.extraSpinCost ?? 30)
 const canSpin = computed(
@@ -68,8 +78,8 @@ function wedgePath(index: number): string {
   const cx = 160
   const cy = 160
   const r = 132
-  const a1 = ((index * 45 - 90) * Math.PI) / 180
-  const a2 = (((index + 1) * 45 - 90) * Math.PI) / 180
+  const a1 = ((index * wedgeAngle.value - 90) * Math.PI) / 180
+  const a2 = (((index + 1) * wedgeAngle.value - 90) * Math.PI) / 180
   const x1 = cx + r * Math.cos(a1)
   const y1 = cy + r * Math.sin(a1)
   const x2 = cx + r * Math.cos(a2)
@@ -78,7 +88,7 @@ function wedgePath(index: number): string {
 }
 
 function textTransform(index: number): string {
-  const midDeg = index * 45 + 22.5
+  const midDeg = wedgeCenter(index)
   return `rotate(${midDeg} 160 160)`
 }
 
@@ -94,9 +104,9 @@ async function handleSpin() {
 
   try {
     const res = await economyApi.spinLuckyWheel()
-    const wedgeCenterOffset = res.sliceIndex * 45 + 22.5
+    const wedgeCenterOffset = wedgeCenter(res.sliceIndex)
     const targetMod = (360 - (wedgeCenterOffset % 360)) % 360
-    const jitter = Math.round((Math.random() - 0.5) * 14) // stay safely inside 45-deg wedge
+    const jitter = (Math.random() - .5) * wedgeAngle.value * .36
     const nextBase = Math.ceil(wheelRotation.value / 360) * 360 + 6 * 360
     wheelRotation.value = nextBase + targetMod + jitter
 
@@ -110,7 +120,7 @@ async function handleSpin() {
         void economyStore.loadSummary()
       }
       const rewardIcon = rewardEmoji(res.rewardType)
-      const prizeText = res.rewardType === 'LUCK_POTION' ? `${res.amount} Thuốc May Mắn (×2 5 phút)` : res.label
+      const prizeText = res.rewardType === 'LUCK_POTION' ? `${res.amount} Thuốc May Mắn (15 phút)` : rewardLabel(res)
       emit('spun', `🎉 Vòng quay may mắn: Bạn trúng ${rewardIcon} +${prizeText}!`)
     }, 4300)
   } catch (err: unknown) {
@@ -128,14 +138,14 @@ async function handleSpin() {
       @click.self="tryClose"
     >
       <div
-        class="relative w-full max-w-md rounded-3xl border-2 border-[#E2CCA9] dark:border-[#4A3A30] bg-gradient-to-b from-[#FFFDF7] to-[#FAF0DC] dark:from-[#261D17] dark:to-[#1C1510] p-5 sm:p-6 shadow-2xl space-y-4 text-center"
+        class="relative w-full max-w-md max-h-full overflow-y-auto rounded-3xl border-2 border-[#E2CCA9] dark:border-[#4A3A30] bg-gradient-to-b from-[#FFFDF7] to-[#FAF0DC] dark:from-[#261D17] dark:to-[#1C1510] p-5 sm:p-6 shadow-2xl space-y-4 text-center"
       >
         <!-- Close Button -->
         <button
           type="button"
           :disabled="spinning"
           aria-label="Đóng vòng quay"
-          class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full border border-[#DFC9A6] dark:border-[#4A3A30] bg-white/85 dark:bg-[#332720] text-[#5C4B41] dark:text-[#EADBC9] flex items-center justify-center hover:bg-[#FFF3DC] dark:hover:bg-[#3F3027] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+          class="absolute top-2 right-2 sm:top-3.5 sm:right-3.5 w-9 h-9 rounded-full border border-[#DFC9A6] dark:border-[#4A3A30] bg-white/85 dark:bg-[#332720] text-[#5C4B41] dark:text-[#EADBC9] flex items-center justify-center hover:bg-[#FFF3DC] dark:hover:bg-[#3F3027] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
           @click="tryClose"
         >
           <X class="w-4 h-4" />
@@ -143,8 +153,8 @@ async function handleSpin() {
 
         <!-- Header -->
         <div class="space-y-1.5 pt-1">
-          <h2 class="text-xl font-black text-[#2A1C12] dark:text-[#F5EDE3]">
-            🎡 Vòng Quay May Mắn
+          <h2 class="text-sm sm:text-xl px-7 font-black text-[#2A1C12] dark:text-[#F5EDE3]">
+            <span class="hidden sm:inline">🎡 </span>Vòng Quay May Mắn
           </h2>
           <div>
             <span
@@ -156,14 +166,14 @@ async function handleSpin() {
               "
             >
               <template v-if="!spunToday">✨ 1 lượt miễn phí hôm nay</template>
-              <template v-else>🪙 Quay thêm {{ extraSpinCost }} Xu / lượt · Ví: {{ economyStore.coins }} Xu</template>
+              <template v-else>Ví · 🪙 {{ economyStore.coins.toLocaleString('vi-VN') }}</template>
             </span>
           </div>
         </div>
 
         <!-- Wheel Stage -->
         <div class="flex justify-center pt-1">
-          <div class="relative w-[264px] h-[264px] sm:w-[292px] sm:h-[292px] select-none">
+          <div class="relative w-full max-w-[292px] aspect-square select-none">
             <!-- Fixed Top Pointer -->
             <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none drop-shadow-md">
               <svg width="28" height="30" viewBox="0 0 28 30" fill="none">
@@ -177,10 +187,10 @@ async function handleSpin() {
               <circle cx="160" cy="160" r="136" fill="#FDE68A" />
 
               <circle
-                v-for="n in 16"
+                v-for="n in slices.length * 2"
                 :key="`stud-${n}`"
-                :cx="160 + 142 * Math.cos(((n * 22.5) * Math.PI) / 180)"
-                :cy="160 + 142 * Math.sin(((n * 22.5) * Math.PI) / 180)"
+                :cx="160 + 142 * Math.cos(((n * wedgeAngle / 2) * Math.PI) / 180)"
+                :cy="160 + 142 * Math.sin(((n * wedgeAngle / 2) * Math.PI) / 180)"
                 r="3.2"
                 fill="#FFFBEB"
               />
@@ -202,7 +212,7 @@ async function handleSpin() {
                   <g :transform="textTransform(slice.index)">
                     <text
                       x="160"
-                      y="62"
+                      y="51"
                       text-anchor="middle"
                       font-size="14"
                       :fill="WEDGE_COLORS[slice.index % WEDGE_COLORS.length].text"
@@ -211,13 +221,13 @@ async function handleSpin() {
                     </text>
                     <text
                       x="160"
-                      y="82"
+                      y="70"
                       text-anchor="middle"
-                      font-size="12.5"
+                      :font-size="slice.rewardType === 'COIN' ? 15 : slice.label.length > 6 ? 10.5 : 12"
                       font-weight="900"
                       :fill="WEDGE_COLORS[slice.index % WEDGE_COLORS.length].text"
                     >
-                      {{ slice.label }}
+                      {{ rewardLabel(slice) }}
                     </text>
                   </g>
                 </g>
@@ -238,7 +248,7 @@ async function handleSpin() {
         >
           🎉 Chúc mừng! Bạn vừa quay trúng
           <span class="text-[#C8431D] dark:text-[#FDBA74]">
-            {{ rewardEmoji(lastResult.rewardType) }} +{{ lastResult.rewardType === 'LUCK_POTION' ? `${lastResult.amount} Thuốc May Mắn` : lastResult.label }}
+            {{ rewardEmoji(lastResult.rewardType) }} +{{ lastResult.rewardType === 'LUCK_POTION' ? `${lastResult.amount} Thuốc May Mắn` : rewardLabel(lastResult) }}
           </span>!
         </div>
 
@@ -246,6 +256,7 @@ async function handleSpin() {
         <button
           type="button"
           :disabled="!canSpin"
+          :aria-label="spinning ? 'Đang quay' : !spunToday ? 'Quay miễn phí' : 'Quay với ' + extraSpinCost + ' Xu'"
           @click="handleSpin"
           class="holyy-btn w-full justify-center py-3 text-sm font-black cursor-pointer"
           :class="
@@ -256,8 +267,9 @@ async function handleSpin() {
         >
           <template v-if="spinning">🌀 Đang quay...</template>
           <template v-else-if="!spunToday">🎰 Quay miễn phí</template>
-          <template v-else-if="economyStore.coins >= extraSpinCost">🎰 Quay thêm (-{{ extraSpinCost }} Xu)</template>
-          <template v-else>🪙 Không đủ {{ extraSpinCost }} Xu để quay thêm</template>
+          <template v-else>
+            <span aria-hidden="true">🪙</span> {{ extraSpinCost }}
+          </template>
         </button>
       </div>
     </div>

@@ -131,6 +131,21 @@ export interface FishItem {
   shinySellPrice?: number
 }
 
+// One unit is 0.01 percentage points, as in FishCatalog.Rates.
+export interface FishingRates {
+  junk: number
+  common: number
+  rare: number
+  superRare: number
+  mythic: number
+}
+
+export const baitDescriptions = {
+  standard: 'Mồi câu bình dân, ước mơ cá lớn',
+  premium: 'Mồi câu danh giá thu hút vô số loài thủy quái đáng yêu',
+}
+export const luckEffect = 'Tăng 1,5 lần tỉ lệ Hiếm, Siêu hiếm và Bí ẩn cho cả hai loại mồi.'
+
 export interface FishingState {
   coins: number
   fishingBait: number
@@ -139,6 +154,11 @@ export interface FishingState {
   luckBuffExpiresAt?: string | null
   luckBuffRemainingSeconds?: number
   baitPrice: number
+  premiumBaitPrice: number
+  standardRates: FishingRates
+  premiumRates: FishingRates
+  luckyStandardRates: FishingRates
+  luckyPremiumRates: FishingRates
   inventory: FishItem[]
   catalog: FishItem[]
 }
@@ -154,6 +174,7 @@ export interface BuyBaitResult {
   totalCost: number
   coins: number
   fishingBait: number
+  premiumBait: number
 }
 
 export type FishingChallengeType =
@@ -229,10 +250,10 @@ export const economyApi = {
 
 export const minigameApi = {
   getFishingState: () => apiFetch<FishingState>('/api/v1/games/fishing/state'),
-  buyBait: (quantity: number) =>
+  buyBait: (quantity: number, premium = false) =>
     apiFetch<BuyBaitResult>('/api/v1/games/fishing/buy-bait', {
       method: 'POST',
-      body: JSON.stringify({ quantity }),
+      body: JSON.stringify({ quantity, premium }),
     }),
   useLuckPotion: () =>
     apiFetch<UseLuckPotionResult>('/api/v1/games/fishing/use-luck-potion', {
@@ -253,7 +274,7 @@ export const minigameApi = {
     }),
   getFishingCatches: (code: string) =>
     apiFetch<FishingCatchItem[]>(`/api/v1/games/fishing/catches/${encodeURIComponent(code)}`),
-  sellFish: (payload: { fishCode?: string; quantity?: number; sellAll?: boolean; shiny?: boolean; catchId?: number }) =>
+  sellFish: (payload: { fishCode?: string; quantity?: number; sellAll?: boolean; shiny?: boolean; catchId?: number; rarities?: FishRarity[]; includeShiny?: boolean }) =>
     apiFetch<SellFishResult>('/api/v1/games/fishing/sell', {
       method: 'POST',
       body: JSON.stringify(payload),
