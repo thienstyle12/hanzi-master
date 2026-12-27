@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CitrusSpin from '../components/CitrusSpin.vue'
-import HanziWriter from 'hanzi-writer'
+import type HanziWriter from 'hanzi-writer'
+import { useWritingTheme } from '../utils/writingTheme'
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,6 +33,8 @@ import { useSrsStore } from '../stores/srs'
 import { studyExamples } from '../utils/studyExamples'
 import { formatDecomposition } from '../utils/hanziFormat'
 import { useHolyySpeech } from '../utils/speech'
+
+const { createWriter, chalkboard } = useWritingTheme()
 
 const props = defineProps<{
   lessonId?: number
@@ -644,18 +647,13 @@ function mountBlindWriterForChar() {
   const ch = activeChallengeChar.value
   if (!item || !ch || !challengeWriterRef.value || challengeOutcome.value !== 'active' || currentChallengeMode.value !== 'write') return
 
-  blindWriter = HanziWriter.create(challengeWriterRef.value, ch, {
+  blindWriter = createWriter(challengeWriterRef.value, ch, {
     width: 240,
     height: 240,
     padding: 14,
     showOutline: false,
     strokeAnimationSpeed: 1,
     delayBetweenStrokes: 200,
-    strokeColor: '#2f2823',
-    outlineColor: '#e8dcc9',
-    drawingColor: '#db5410',
-    drawingWidth: 16,
-    highlightColor: '#f5b73d',
     showHintAfterMisses: 3,
     highlightOnComplete: true,
   })
@@ -1431,7 +1429,7 @@ watch(() => props.lessonId, loadCards)
             <div class="flex flex-col items-center">
               <div
                 class="relative flex h-[244px] w-[244px] items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 shadow-inner"
-                style="background-color: #fff8eb"
+                :class="{ 'chalkboard-surface': chalkboard }" style="background-color: #fff8eb"
               >
                 <div class="pointer-events-none absolute inset-0">
                   <div class="absolute left-1/2 top-0 h-full w-px bg-stone-200/80" />

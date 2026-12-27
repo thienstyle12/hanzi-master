@@ -45,6 +45,11 @@ public class DungeonSession {
     @JoinColumn(name = "guest_user_id")
     private User guestUser;
 
+    @ElementCollection
+    @CollectionTable(name = "dungeon_hidden_invites", joinColumns = @JoinColumn(name = "session_id"))
+    @Column(name = "user_id", nullable = false)
+    private java.util.Set<Long> hiddenInviteUsers = new java.util.HashSet<>();
+
     @Column(nullable = false)
     private int hearts = 3; // host
 

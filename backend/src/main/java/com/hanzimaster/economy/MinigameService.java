@@ -369,8 +369,8 @@ public class MinigameService {
 
         boolean luckBuffActive = user.getLuckBuffExpiresAt() != null && user.getLuckBuffExpiresAt().isAfter(now);
         FishSpec caught = FishCatalog.rollRandomFish(active.hskZone(), wantsPremium, luckBuffActive);
-        boolean isShiny = FishCatalog.rollShiny();
-        int caughtLengthCm = FishCatalog.rollLengthCm(caught);
+        boolean isShiny = FishCatalog.rollShiny(caught);
+        Integer caughtLengthCm = FishCatalog.rollLengthCm(caught);
         // Clear old placements before a newly caught copy can make them appear again.
         aquariumInventoryService.removeUnownedSlots(user.getId());
         UserFishingInventory inv = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), caught.code())
@@ -401,8 +401,10 @@ public class MinigameService {
         } else {
             inv.setQuantity(inv.getQuantity() + 1);
         }
-        inv.setMinLengthCm(inv.getMinLengthCm() == 0 ? caughtLengthCm : Math.min(inv.getMinLengthCm(), caughtLengthCm));
-        inv.setMaxLengthCm(Math.max(inv.getMaxLengthCm(), caughtLengthCm));
+        if (caughtLengthCm != null) {
+            inv.setMinLengthCm(inv.getMinLengthCm() == 0 ? caughtLengthCm : Math.min(inv.getMinLengthCm(), caughtLengthCm));
+            inv.setMaxLengthCm(Math.max(inv.getMaxLengthCm(), caughtLengthCm));
+        }
         inv.setLastCaughtAt(now);
         fishingInventoryRepository.save(inv);
         UserFishingCatch catchRecord = new UserFishingCatch();

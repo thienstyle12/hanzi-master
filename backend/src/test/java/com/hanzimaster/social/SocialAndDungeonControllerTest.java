@@ -441,7 +441,7 @@ class SocialAndDungeonControllerTest {
                     .andExpect(status().isBadRequest());
         }
 
-        // 2. Start Solo Dungeon (portrait 12x6): only (0,0) revealed, hidden cells masked as HIDDEN
+        // 2. Start Solo Dungeon (portrait 12x6): spawn and orthogonal neighbors revealed, hidden cells masked as HIDDEN
         MvcResult soloStartRes = mockMvc.perform(post("/api/v1/dungeon/start")
                         .header("Authorization", "Bearer " + hostToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -458,22 +458,26 @@ class SocialAndDungeonControllerTest {
                 .andExpect(jsonPath("$.data.colsCount").value(6))
                 .andExpect(jsonPath("$.data.hearts").value(3))
                 .andExpect(jsonPath("$.data.grid[0][0].revealed").value(true))
-                .andExpect(jsonPath("$.data.grid[0][1].revealed").value(false))
-                .andExpect(jsonPath("$.data.grid[0][1].type").value("HIDDEN"))
+                .andExpect(jsonPath("$.data.grid[0][1].revealed").value(true))
+                .andExpect(jsonPath("$.data.grid[1][0].revealed").value(true))
+                .andExpect(jsonPath("$.data.grid[1][1].type").value("HIDDEN"))
+                .andExpect(jsonPath("$.data.grid[0][2].type").value("HIDDEN"))
                 .andExpect(jsonPath("$.data.grid[11][5].type").value("HIDDEN"))
                 .andReturn();
         long soloId = objectMapper.readTree(soloStartRes.getResponse().getContentAsString())
                 .path("data").path("id").asLong();
 
-        // Move to (0,1) -> reveals (0,1), (0,2), (1,1)
+        // The map is random. A revealed rock is not a legal step.
+        boolean down = "ROCK".equals(objectMapper.readTree(soloStartRes.getResponse().getContentAsString())
+                .at("/data/grid/0/1/type").asText());
         mockMvc.perform(post("/api/v1/dungeon/sessions/" + soloId + "/move")
                         .header("Authorization", "Bearer " + hostToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("row", 0, "col", 1))))
+                        .content(objectMapper.writeValueAsString(Map.of("row", down ? 1 : 0, "col", down ? 0 : 1))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.grid[0][1].revealed").value(true))
                 .andExpect(jsonPath("$.data.host.energy").value(295))
-                .andExpect(jsonPath("$.data.grid[0][2].revealed").value(true))
+                .andExpect(jsonPath(down ? "$.data.grid[2][0].revealed" : "$.data.grid[0][2].revealed").value(true))
                 .andExpect(jsonPath("$.data.grid[1][1].revealed").value(true));
 
         // 3. Start Co-op Dungeon (portrait 16x8) and test join + mana rules
@@ -490,11 +494,20 @@ class SocialAndDungeonControllerTest {
                 .andExpect(jsonPath("$.data.finalBoss").value("spider"))
                 .andExpect(jsonPath("$.data.rowsCount").value(16))
                 .andExpect(jsonPath("$.data.colsCount").value(8))
-                .andExpect(jsonPath("$.data.host.energy").value(300))
+                .andExpect(jsonPath("$.data.host.energy").value(450))
                 .andReturn();
         JsonNode coopData = objectMapper.readTree(coopStart.getResponse().getContentAsString()).path("data");
         long coopId = coopData.path("id").asLong();
         String roomCode = coopData.path("roomCode").asText();
+        String invite = "/api/v1/dungeon/invites/" + coopId;
+        mockMvc.perform(get("/api/v1/dungeon/lobby").header("Authorization", "Bearer " + friendToken))
+                .andExpect(jsonPath("$.data.incomingCoopRooms[0].id").value(coopId));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(invite)
+                        .header("Authorization", "Bearer " + hostToken)).andExpect(status().isBadRequest());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(invite)
+                        .header("Authorization", "Bearer " + friendToken)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/dungeon/lobby").header("Authorization", "Bearer " + friendToken))
+                .andExpect(jsonPath("$.data.incomingCoopRooms").isEmpty());
         mockMvc.perform(post("/api/v1/dungeon/join").header("Authorization", "Bearer " + friendToken)
                 .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of("roomCode",roomCode))))
                 .andExpect(status().isBadRequest());
@@ -510,7 +523,7 @@ class SocialAndDungeonControllerTest {
                         .content(objectMapper.writeValueAsString(Map.of("roomCode", roomCode))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"))
-                .andExpect(jsonPath("$.data.guest.energy").value(300));
+                .andExpect(jsonPath("$.data.guest.energy").value(450));
 
         mockMvc.perform(post("/api/v1/dungeon/join").header("Authorization", "Bearer " + friendToken)
                 .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of("roomCode",roomCode))))
@@ -520,22 +533,25 @@ class SocialAndDungeonControllerTest {
             mockMvc.perform(get("/api/v1/dungeon/lobby").header("Authorization", "Bearer " + token))
                     .andExpect(jsonPath("$.data.balance.tickets").value(0));
         }
-        // Guest moves to unvisited (1,0) -> deducts 5 energy (300 -> 295)
+        assertEquals(true, coopData.at("/grid/0/1/revealed").asBoolean());
+        assertEquals(true, coopData.at("/grid/1/0/revealed").asBoolean());
+        assertEquals("HIDDEN", coopData.at("/grid/1/1/type").asText());
+        boolean right = "ROCK".equals(coopData.at("/grid/1/0/type").asText());
         MvcResult guestMove1 = mockMvc.perform(post("/api/v1/dungeon/sessions/" + coopId + "/move")
                         .header("Authorization", "Bearer " + friendToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("row", 1, "col", 0))))
+                        .content(objectMapper.writeValueAsString(Map.of("row", right ? 0 : 1, "col", right ? 1 : 0))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.guest.energy").value(295))
+                .andExpect(jsonPath("$.data.guest.energy").value(445))
                 .andReturn();
 
-        // Guest moves back to already visited (0,0) -> 0 energy cost (stays 295)
+        // Guest moves back to already visited (0,0) -> 0 energy cost (stays 445)
         mockMvc.perform(post("/api/v1/dungeon/sessions/" + coopId + "/move")
                         .header("Authorization", "Bearer " + friendToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("row", 0, "col", 0))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.guest.energy").value(295));
+                .andExpect(jsonPath("$.data.guest.energy").value(445));
 
         // If (1,0) happened to reveal a MINIBOSS, verify boss HP is 6 (double of 3)
         JsonNode afterMove1 = objectMapper.readTree(guestMove1.getResponse().getContentAsString()).path("data");
@@ -549,9 +565,22 @@ class SocialAndDungeonControllerTest {
         var mini = (com.fasterxml.jackson.databind.node.ObjectNode) map.path("grid").get(0).get(1);
         mini.put("revealed", true).put("cleared", false).put("type", "MINIBOSS")
                 .put("bossHp", 6).put("bossMaxHp", 6);
+        var besideBoss = (com.fasterxml.jackson.databind.node.ObjectNode) map.path("grid").get(0).get(2);
+        besideBoss.put("type", "EMPTY").put("visited", false).put("revealed", true);
         room.setStateJson(objectMapper.writeValueAsString(map));
         dungeonSessions.save(room);
 
+        String moveUrl = "/api/v1/dungeon/sessions/" + coopId + "/move";
+        mockMvc.perform(post(moveUrl).header("Authorization", "Bearer " + hostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("row", 4, "col", 4))))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(moveUrl).header("Authorization", "Bearer " + hostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("row", 0, "col", 2))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.host.col").value(2))
+                .andExpect(jsonPath("$.data.host.energy").value(445));
         String bossUrl = "/api/v1/dungeon/sessions/" + coopId + "/boss/";
         for (boolean correct : java.util.List.of(false, true)) {
             var fight = mockMvc.perform(post(bossUrl + "challenge")
@@ -566,7 +595,7 @@ class SocialAndDungeonControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.host.hearts").value(3))
                     .andExpect(jsonPath("$.data.guest.hearts").value(2))
-                    .andExpect(jsonPath("$.data.guest.energy").value(correct ? 285 : 290))
+                    .andExpect(jsonPath("$.data.guest.energy").value(correct ? 435 : 440))
                     .andExpect(jsonPath("$.data.grid[0][1].bossHp").value(correct ? 5 : 6));
         }
 
@@ -595,7 +624,7 @@ class SocialAndDungeonControllerTest {
         String challengeId = objectMapper.readTree(challengeRes.getResponse().getContentAsString())
                 .path("data").path("challengeId").asText();
 
-        mockMvc.perform(post("/api/v1/games/fishing/catch")
+        MvcResult catchResult = mockMvc.perform(post("/api/v1/games/fishing/catch")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -606,13 +635,15 @@ class SocialAndDungeonControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.caught").value(true))
                 .andExpect(jsonPath("$.data.premiumBaitRemaining").value(1))
-                .andExpect(jsonPath("$.data.caughtLengthCm").value(greaterThan(0)));
+                .andReturn();
+        JsonNode caught = objectMapper.readTree(catchResult.getResponse().getContentAsString()).path("data");
+        assertEquals(!FishCatalog.isItem(caught.at("/fish/code").asText()), caught.path("caughtLengthCm").isNumber());
 
         // Also check FishCatalog premium probability helper runs cleanly across multiple rolls
         for (int i = 0; i < 20; i++) {
             var spec = FishCatalog.rollRandomFish("HSK2", true);
             assertNotNull(spec);
-            assertTrue(FishCatalog.rollLengthCm(spec) >= 15);
+            if (!FishCatalog.isItem(spec.code())) assertTrue(FishCatalog.rollLengthCm(spec) >= 15);
         }
     }
 }

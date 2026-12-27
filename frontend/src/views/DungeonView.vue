@@ -2,7 +2,7 @@
 import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import HanziWriter from 'hanzi-writer'
+import { useWritingTheme } from '../utils/writingTheme'
 import {
   Copy,
   DoorOpen,
@@ -11,6 +11,7 @@ import {
   PlusCircle,
   Search,
   Sparkles,
+  Trash2,
   User as UserIcon,
   Users,
   Volume2,
@@ -33,12 +34,14 @@ import type { TicketBalance } from '../api/dungeon'
 import type { BattlePhase } from '../data/dungeonBoss'
 import DungeonTileSprite from '../components/DungeonTileSprite.vue'
 import UserAvatar from '../components/UserAvatar.vue'
-import dungeonCardHsk1 from '../assets/minigames/dungeon-card-hsk1.jpg'
-import dungeonCardHsk2 from '../assets/minigames/dungeon-card-hsk2.jpg'
-import dungeonCardHsk3 from '../assets/minigames/dungeon-card-hsk3.jpg'
+import AdventureScene from '../components/AdventureScene.vue'
+import coin from '../assets/minigames/fox-coin.svg'
+
 import { useEconomyStore } from '../stores/economy'
 import { useAuthStore } from '../stores/auth'
 import { playFresh } from '../utils/speech'
+
+const { createWriter, chalkboard } = useWritingTheme()
 
 const route = useRoute()
 const economyStore = useEconomyStore()
@@ -88,50 +91,10 @@ let countdownTimer: number | null = null
 let blindAdvanceTimer: number | null = null
 let pollTimer: number | null = null
 
-const HSK_CARDS: {
-  level: DungeonHskLevel
-  title: string
-  image: string
-  footerGradient: string
-  ctaLabel: string
-  ctaClass: string
-  wallGradient: string
-  hiddenTile: string
-  litTile: string
-}[] = [
-  {
-    level: 'HSK1',
-    title: 'HSK 1 · Thảo Nguyên Cỏ Xanh',
-    image: dungeonCardHsk1,
-    footerGradient: 'linear-gradient(180deg, #3D6E37 0%, #274B25 100%)',
-    ctaLabel: 'Bắt đầu →',
-    ctaClass: 'bg-gradient-to-b from-[#F48533] to-[#DA6519] text-white shadow-[0_3px_0_#9A3D08]',
-    wallGradient: 'linear-gradient(180deg, #1E3A2F 0%, #14532D 50%, #0F291E 100%)',
-    hiddenTile: 'bg-[#1D3B2A] border-t-[#3E6B4F] border-b-[#0D1E15] border-x-[#152B1E] hover:brightness-110',
-    litTile: 'bg-[#2C4C38] border-[#182E20] shadow-[inset_0_3px_8px_rgba(0,0,0,0.45)]',
-  },
-  {
-    level: 'HSK2',
-    title: 'HSK 2 · Hang Đá Pha Lê',
-    image: dungeonCardHsk2,
-    footerGradient: 'linear-gradient(180deg, #2D2354 0%, #1B1536 100%)',
-    ctaLabel: 'Khám phá ngay →',
-    ctaClass: 'bg-gradient-to-b from-[#6552CA] to-[#4A38A8] text-white shadow-[0_3px_0_#2B1F70]',
-    wallGradient: 'linear-gradient(180deg, #1E1B3A 0%, #272348 50%, #111022 100%)',
-    hiddenTile: 'bg-[#2A2842] border-t-[#4A466E] border-b-[#131221] border-x-[#1D1B30] hover:brightness-110',
-    litTile: 'bg-[#1F2437] border-[#121521] shadow-[inset_0_3px_8px_rgba(0,0,0,0.55)]',
-  },
-  {
-    level: 'HSK3',
-    title: 'HSK 3 · Lặn Bãi Biển San Hô',
-    image: dungeonCardHsk3,
-    footerGradient: 'linear-gradient(180deg, #11586E 0%, #0A3C4E 100%)',
-    ctaLabel: 'Khám phá ngay →',
-    ctaClass: 'bg-gradient-to-b from-[#2B8FB0] to-[#1A6D8B] text-white shadow-[0_3px_0_#0D4458]',
-    wallGradient: 'linear-gradient(180deg, #0D3342 0%, #0E4B61 50%, #07202C 100%)',
-    hiddenTile: 'bg-[#134254] border-t-[#2C728C] border-b-[#08222C] border-x-[#0D303D] hover:brightness-110',
-    litTile: 'bg-[#103344] border-[#071D28] shadow-[inset_0_3px_8px_rgba(0,0,0,0.5)]',
-  },
+const HSK_CARDS: { level: DungeonHskLevel; title: string; ctaLabel: string }[] = [
+  { level: 'HSK1', title: 'HSK 1 · Thảo Nguyên Cỏ Xanh', ctaLabel: 'Bắt đầu →' },
+  { level: 'HSK2', title: 'HSK 2 · Hang Đá Pha Lê', ctaLabel: 'Khám phá ngay →' },
+  { level: 'HSK3', title: 'HSK 3 · Lặn Bãi Biển San Hô', ctaLabel: 'Khám phá ngay →' },
 ]
 
 const currentTheme = computed(() => {
@@ -328,6 +291,23 @@ async function handleJoinRoom(payload: { sessionId?: number; roomCode?: string }
   }
 }
 
+async function dismissInvite(id: number) {
+  if (actionBusy.value) return
+  actionBusy.value = true
+  try {
+    await dungeonApi.dismissInvite(id)
+    if (lobby.value) {
+      lobby.value.incomingCoopRooms = lobby.value.incomingCoopRooms.filter(room => room.id !== id)
+    }
+    showToast('Đã xóa lời mời.', 'success')
+  } catch (err: unknown) {
+    showToast(err instanceof Error ? err.message : 'Không thể xóa lời mời.', 'error')
+    await loadLobby()
+  } finally {
+    actionBusy.value = false
+  }
+}
+
 async function leaveAndAbandonDungeon() {
   const currentId = session.value?.id
   stopPolling()
@@ -358,8 +338,7 @@ function canInteractCell(cell: DungeonCell): boolean {
     return isAdjacentToMe(cell)
   }
   if (isAdjacentToMe(cell)) return true
-  if (cell.visited && cell.type !== 'ROCK') return true
-  return false
+  return cell.revealed && (cell.type === 'EMPTY' || cell.visited)
 }
 
 async function handleCellClick(cell: DungeonCell) {
@@ -445,7 +424,7 @@ function mountBlindWriter(char: string) {
     writerContainer.value.innerHTML = ''
   }
   if (!writerContainer.value) return
-  const writer = HanziWriter.create(writerContainer.value, char, {
+  const writer = createWriter(writerContainer.value, char, {
     width: 210,
     height: 210,
     padding: 12,
@@ -453,10 +432,6 @@ function mountBlindWriter(char: string) {
     showCharacter: false,
     showHintAfterMisses: 2,
     highlightOnComplete: true,
-    strokeColor: '#1E1612',
-    drawingColor: '#C8431D',
-    highlightColor: '#D99B07',
-    outlineColor: '#EADFD0',
   })
   writer.quiz({
     onComplete: () => {
@@ -598,12 +573,10 @@ watch(
 
     <!-- ILLUSTRATED LEVEL SELECTOR (Zero extra tags, clean storybook cards) -->
     <template v-if="!session">
-      <div class="holyy-card p-5 sm:p-8 space-y-6">
+      <div class="expedition p-4 sm:p-7 space-y-6">
         <div class="flex items-center gap-3.5">
-          <div class="hidden sm:flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2E9E68] to-[#147451] text-2xl text-white shadow-md">
-            🧭
-          </div>
-          <h1 class="text-xl sm:text-2xl font-black text-[#1E1612] dark:text-[#FFF8EC]">
+          <img class="hidden sm:block w-14" src="/holyy-head.svg" alt="" />
+          <h1 class="expedition-title">
             Thám hiểm cùng Holyy
           </h1>
           <AdventureTickets ref="tickets" :balance="lobby?.balance" @bought="onBought" />
@@ -615,32 +588,12 @@ watch(
             :key="card.level"
             type="button"
             @click="openLevelPopup(card.level)"
-            class="group overflow-hidden rounded-[26px] border-2 border-[#E6CDA6] dark:border-stone-700 text-left shadow-xl hover:-translate-y-1.5 hover:border-amber-400 transition-all duration-300 cursor-pointer flex flex-col"
-            :style="{ background: card.footerGradient }"
+            class="world"
+            :class="card.level"
           >
-            <div class="relative aspect-[4/3] w-full overflow-hidden bg-stone-900">
-              <img
-                :src="card.image"
-                :alt="card.title"
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 select-none"
-              />
-              <div
-                class="pointer-events-none absolute inset-x-0 bottom-0 h-8"
-                style="background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.25) 100%)"
-              />
-            </div>
-
-            <div class="flex-1 w-full p-4 sm:p-5 flex flex-col justify-between gap-3.5">
-              <div class="text-base sm:text-lg font-black tracking-tight text-white drop-shadow-xs">
-                {{ card.title }}
-              </div>
-              <div
-                class="w-full rounded-xl py-2.5 px-4 text-center text-sm font-black tracking-wide transition-transform group-hover:brightness-110"
-                :class="card.ctaClass"
-              >
-                {{ card.ctaLabel }}
-              </div>
-            </div>
+            <AdventureScene :level="card.level" />
+            <span class="world-name">{{ card.title }}</span>
+            <span class="world-cta">{{ card.ctaLabel }}</span>
           </button>
         </div>
       </div>
@@ -652,28 +605,34 @@ watch(
           class="fixed inset-0 z-50 flex items-center justify-center bg-[#1C140E]/55 backdrop-blur-sm p-4"
           @click.self="modePopupOpen = false"
         >
-          <div class="w-full max-w-md rounded-3xl border-2 border-[#E6CDA6] bg-[#FFFDF8] dark:bg-stone-900 dark:border-stone-700 p-5 sm:p-6 shadow-2xl space-y-5">
+          <div class="mode-panel w-full max-w-md p-5 sm:p-6 space-y-4" :class="[currentTheme.level,{ choosing: popupStep === 'MODE' }]">
+            <AdventureScene v-if="popupStep === 'MODE'" banner :level="currentTheme.level" />
+
             <div class="flex items-center justify-between">
-              <div class="text-base font-black text-[#1E1612] dark:text-stone-100">
+              <div class="mode-title">
                 {{ currentTheme.title }}
               </div>
               <button
                 type="button"
                 @click="modePopupOpen = false"
-                class="rounded-full bg-[#EFE4D4] dark:bg-stone-800 p-1.5 text-stone-600 dark:text-stone-300 hover:brightness-95 cursor-pointer"
+                class="close-mode" aria-label="Đóng"
               >
                 <X class="h-4 w-4" />
               </button>
             </div>
 
-            <p class="text-center text-sm font-bold">Mỗi người dùng 1 vé khi bắt đầu trận · 3 ❤️ · 300 ⚡</p>
+            <div class="cost-line">
+              <img src="/adventure-ticket.png" alt="" /> 1 vé / người
+              <Heart class="size-5 fill-rose-500" aria-label="Tim"/> 3
+              <Zap class="size-5 fill-amber-400" aria-label="Năng lượng"/> {{ popupStep === 'COOP' ? '450' : '300 đơn · 450 đôi' }}
+            </div>
             <!-- STEP 1: Chơi đơn / Chơi với bạn -->
-            <div v-if="popupStep === 'MODE'" class="grid grid-cols-1 gap-3">
+            <div v-if="popupStep === 'MODE'" class="mode-actions">
               <button
                 type="button"
                 :disabled="actionBusy"
                 @click="startSolo"
-                class="flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#2E9E68] to-[#147451] py-4 px-5 text-base font-black text-white shadow-lg hover:brightness-105 transition cursor-pointer"
+                class="solo"
               >
                 <UserIcon class="h-5 w-5" /> Chơi đơn
               </button>
@@ -681,7 +640,7 @@ watch(
               <button
                 type="button"
                 @click="openCoopStep"
-                class="flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#EA580C] py-4 px-5 text-base font-black text-white shadow-lg hover:brightness-105 transition cursor-pointer"
+                class="duo"
               >
                 <Users class="h-5 w-5" /> Chơi với bạn
               </button>
@@ -791,6 +750,11 @@ watch(
                         Mã: {{ room.roomCode }}
                       </div>
                     </div>
+                    <button type="button" :disabled="actionBusy" @click="dismissInvite(room.id)"
+                      :aria-label="'Xóa lời mời của ' + room.hostName"
+                      class="ml-auto inline-flex items-center gap-1 rounded-xl bg-red-100 text-red-800 px-2 py-1.5 text-xs font-black hover:bg-red-200 cursor-pointer shrink-0">
+                      <Trash2 class="size-4" /> Xóa
+                    </button>
                     <button
                       type="button"
                       :disabled="actionBusy"
@@ -824,9 +788,9 @@ watch(
       <!-- Waiting Overlay for Co-op Host -->
       <div
         v-if="session.status === 'WAITING'"
-        class="holyy-card p-8 text-center space-y-4 max-w-md mx-auto"
+        class="expedition p-6 text-center space-y-4 max-w-md mx-auto"
       >
-        <div class="text-4xl">🔑</div>
+        <AdventureScene banner :level="currentTheme.level" class="rounded-2xl border-2"/>
         <div class="text-lg font-black text-stone-900 dark:text-stone-100">
           Mã phòng: <span class="text-amber-600 tracking-widest">{{ session.roomCode }}</span>
         </div>
@@ -851,11 +815,11 @@ watch(
       <!-- Portrait Dungelot: Shattered Lands Castle Courtyard -->
       <div v-else class="mx-auto space-y-4" :class="session.mode === 'COOP' ? 'max-w-[540px]' : 'max-w-[440px]'">
         <div
-          class="relative overflow-hidden rounded-[30px] border-[5px] border-[#0E1117] bg-[#1C212C] shadow-[0_26px_70px_rgba(0,0,0,0.62)]"
+          class="dungeon-board" :class="currentTheme.level"
         >
-          <div class="dungeon-hud flex flex-wrap items-center justify-between gap-2 border-b-4 border-[#0B0E14] bg-gradient-to-b from-[#363E4D] to-[#1D222B] px-2 py-2.5 text-xs font-black text-white sm:px-3.5">
-            <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-black/40 px-2 py-1 text-amber-300 shadow-inner">
-              <span>🪙 {{ economyStore.coins.toLocaleString('vi-VN') }}</span>
+          <div class="dungeon-hud flex flex-wrap items-center justify-between gap-2 px-2 py-2.5 text-xs font-black text-white sm:px-3.5">
+            <div class="hud-wallet">
+              <img :src="coin" alt="Xu" class="size-5" />{{ economyStore.coins.toLocaleString('vi-VN') }}
               <span class="inline-flex items-center gap-0.5 border-l border-amber-300/30 pl-2" title="Năng lượng">
                 <Zap class="size-3.5 fill-amber-400" /> {{ mePlayer?.energy ?? 0 }}
               </span>
@@ -869,18 +833,8 @@ watch(
             </div>
           </div>
 
-          <!-- Top Cobblestone Castle Brick Wall -->
-          <div class="relative pt-5 pb-3 px-2.5 sm:px-3.5" :style="{ background: currentTheme.wallGradient }">
-            <!-- Decorative Stone Wall Bricks Top & Side Sconces -->
-            <div
-              class="pointer-events-none absolute inset-x-0 top-0 h-5 opacity-45"
-              style="background-image: repeating-linear-gradient(90deg, rgba(10,14,22,0.55) 0 2px, transparent 2px 36px), repeating-linear-gradient(180deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 10px)"
-            />
-            <span class="pointer-events-none absolute top-2.5 left-2.5 text-sm drop-shadow-[0_0_8px_rgba(251,146,60,0.9)] animate-pulse">🔥</span>
-            <span class="pointer-events-none absolute top-2.5 right-2.5 text-sm drop-shadow-[0_0_8px_rgba(251,146,60,0.9)] animate-pulse">🔥</span>
-
-            <!-- Sunken Carved Stone Courtyard Grid (Portrait 6x12 or 8x16) -->
-            <div class="rounded-2xl border-[4px] border-[#0E1117] bg-[#0B0E14]/90 p-1.5 sm:p-2 shadow-[inset_0_8px_24px_rgba(0,0,0,0.85)]">
+          <div class="trail">
+            <div class="maze">
               <div
                 class="grid gap-1 sm:gap-1.5 w-full"
                 :style="{ gridTemplateColumns: `repeat(${session.colsCount}, minmax(0, 1fr))` }"
@@ -892,29 +846,13 @@ watch(
                     type="button"
                     :disabled="!canInteractCell(cell) || actionBusy"
                     @click="handleCellClick(cell)"
-                    :aria-label="cell.type + ' ' + (cell.row + 1) + ', ' + (cell.col + 1)"
+                    :aria-label="(cell.revealed ? cell.type : 'Ô chưa mở') + ' ' + (cell.row + 1) + ', ' + (cell.col + 1)"
                     class="dungeon-stone relative aspect-square rounded-[9px] sm:rounded-[11px] border-2 flex items-center justify-center transition-all duration-150 select-none overflow-hidden"
                     :class="[
-                      !cell.revealed
-                        ? `${currentTheme.hiddenTile} border-t-[3px] border-b-[5px] shadow-[0_3px_6px_rgba(0,0,0,0.5)]`
-                        : cell.type === 'ROCK'
-                          ? `${currentTheme.litTile} cursor-not-allowed`
-                          : currentTheme.litTile,
-                      canInteractCell(cell)
-                        ? 'ring-2 ring-[#FACC15] shadow-[0_0_12px_rgba(250,204,21,0.5)] hover:scale-[1.05] z-10 cursor-pointer'
-                        : 'cursor-default',
+                      { unexplored: !cell.revealed, rock: cell.type === 'ROCK', nearby: cell.revealed && isAdjacentToMe(cell) && canInteractCell(cell) },
+                      canInteractCell(cell) ? 'cursor-pointer' : 'cursor-default',
                     ]"
                   >
-                    <!-- Subtle Stone Crack SVG Texture on Unrevealed Tiles -->
-                    <svg
-                      v-if="!cell.revealed"
-                      viewBox="0 0 40 40"
-                      class="pointer-events-none absolute inset-0 h-full w-full opacity-25"
-                      fill="none"
-                    >
-                      <path d="M5 10 L14 14 L18 22 M30 7 L24 15 L29 24 M9 32 L17 28" stroke="#090D16" stroke-width="1.3" stroke-linecap="round" />
-                    </svg>
-
                     <!-- Reveal Smoke Puff -->
                     <span
                       v-if="poofKeys.has(`${cell.row}-${cell.col}`)"
@@ -930,17 +868,8 @@ watch(
                         :src="skinImage(session.guest.equippedSkinImageUrl)" @error="fallbackSkin" />
                     </div>
 
-                    <!-- Unrevealed Fog Pulse Dot -->
-                    <template v-else-if="!cell.revealed">
-                      <span
-                        v-if="canInteractCell(cell)"
-                        class="h-2 w-2 rounded-full bg-amber-300/80 animate-pulse shadow-[0_0_6px_#FDE047]"
-                      />
-                    </template>
-
-                    <!-- Revealed RPG Tile Sprite -->
                     <DungeonTileSprite
-                      v-else
+                      v-else-if="cell.revealed"
                       :type="cell.type"
                       :hsk-level="session.hskLevel"
                       :cleared="cell.cleared"
@@ -955,7 +884,7 @@ watch(
           </div>
 
           <div v-if="session.status !== 'WON' && session.status !== 'LOST'"
-            class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t-4 border-[#0B0E14] bg-gradient-to-b from-[#2A303D] to-[#13161D] p-2.5 text-xs font-black text-white">
+            class="board-actions flex flex-wrap items-center justify-center gap-x-3 gap-y-2 p-2.5 text-xs font-black text-white">
             <template v-if="session.mode === 'COOP'">
               <button type="button" @click="copyRoomCode(session.roomCode)" title="Sao chép mã phòng"
                 class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-2 py-2 hover:bg-white/20">
@@ -964,7 +893,7 @@ watch(
               <span v-if="partner" class="text-cyan-200">Đồng đội · ♥ {{ partner.hearts }} · ⚡ {{ partner.energy }}</span>
             </template>
             <button type="button" @click="leaveAndAbandonDungeon" :disabled="actionBusy"
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 hover:bg-rose-700 disabled:opacity-50">
+              class="leave-game">
               <LogOut class="size-4" /> Thoát trận
             </button>
           </div>
@@ -1131,7 +1060,7 @@ watch(
               </div>
               <div
                 ref="writerContainer"
-                class="rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-inner"
+                :class="{ 'chalkboard-surface': chalkboard }" class="rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-inner"
               />
               <button
                 type="button"
@@ -1181,7 +1110,60 @@ watch(
   .ticket-gain { animation-name: fade-ticket }
   @keyframes fade-ticket { 60% { opacity: 1 } to { opacity: 0 } }
 }
+.HSK1 { --land:#248765; --gloss:#72e3a1; --floor:#b6e87a; --ledge:#70b453; --mark:#43813f; }
+.HSK2 { --land:#7044bd; --gloss:#d2a0ff; --floor:#d2b3ff; --ledge:#9370d6; --mark:#7f51b4; }
+.HSK3 { --land:#097caf; --gloss:#67edfa; --floor:#83e2f1; --ledge:#359acc; --mark:#1478ad; }
+.expedition, .mode-panel, .dungeon-board {
+  --ink:#311b20; background:#fff0cc; color:var(--ink); border:4px solid var(--ink);
+  border-radius:26px; box-shadow: inset 0 0 0 5px #ffb437, 0 6px var(--ink), 0 14px 24px #46231b30;
+}
+:global(html.dark .expedition) { background:#382329; color:#ffedc9; }
+.expedition-title { color:inherit; font-size:clamp(18px,2.5vw,30px); font-weight:900; line-height:1.27; }
+.world {
+  display:flex; flex-direction:column; align-items:center; overflow:hidden; border-radius:22px;
+  background:var(--land); color:white; border:3px solid var(--ink); box-shadow:0 5px var(--ink);
+  cursor:pointer; transition:transform .2s;
+}
+.world:hover { transform:translateY(-5px); }
+.world:active { transform:translateY(2px); }
+.world svg { aspect-ratio:7/5; border-bottom:3px solid var(--ink); }
+.world-name { display:grid; place-content:center; flex:1; padding:14px 6px; font-size:clamp(15px,1.45vw,21px); font-weight:900; line-height:1.3; text-shadow:0 2px #26182e99; }
+.world-cta,.mode-actions button,.leave-game {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font-weight:900; border:3px solid var(--ink); border-radius:16px; padding:.65em .8em; cursor:pointer;
+  background:#ffba38; color:#361e20; box-shadow:inset 0 4px #fff29a,inset 0 -5px #ed761c,0 3px var(--ink);
+}
+.world-cta { width:calc(100% - 30px); margin:0 15px 18px; }
+.world:hover .world-cta,.mode-actions button:hover,.leave-game:hover {filter:brightness(1.1)}
+.mode-panel { max-height:95dvh; overflow:auto; position:relative; font-weight:800; }
+.mode-panel .adventure-scene { border-radius:16px; border:3px solid var(--ink); }
+.mode-title { font-weight:900; font-size:clamp(16px,4vw,21px); }
+.close-mode {
+  background:#ffefc3; border:3px solid var(--ink); box-shadow:0 2px var(--ink); border-radius:50%; padding:7px;
+  cursor:pointer; color:var(--ink);
+}
+.choosing .close-mode { position:absolute; top:12px; right:12px; }
+.choosing .mode-title { text-align:center; width:100%; }
+.cost-line { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px; background:#f9d89e;
+  padding:5px; border-radius:20px; font-size:14px; color:#391f21; }
+.cost-line img { width:41px; }
+.cost-line svg { margin-left:8px; }
+.mode-actions { display:grid; gap:12px; padding-bottom:5px; }
+.mode-actions .solo { background:var(--land); color:white; text-shadow:0 2px #29182766; box-shadow:inset 0 4px var(--gloss), inset 0 -5px #1d13403b,0 3px var(--ink); }
+:global(html.dark .mode-panel:not(.choosing)) { background:#37252c; color:#ffedc9; }
+.dungeon-board { overflow:hidden; background:#311b20; position:relative; }
+.dungeon-hud, .board-actions { background:var(--land); box-shadow:inset 0 4px var(--gloss),inset 0 -4px #120e4238; }
+.dungeon-hud > div, .hud-wallet { display:flex; align-items:center; gap:6px; padding:5px 9px; background:#3a2023; color:#ffdf80; border-radius:30px; border:2px solid #21131b; }
+.board-actions .leave-game { background:#f05a38; color:white; box-shadow:inset 0 3px #ff9664,inset 0 -3px #bb3721,0 2px #26121c; }
+.trail { padding:9px; background:#ffa936; border-block:3px solid var(--ink); box-shadow:inset 0 0 0 3px #ffdf79; }
+.maze { border:3px solid var(--ink); background:#231921; padding:5px; border-radius:14px; }
+.dungeon-stone:not(.unexplored) { background:var(--floor); border-color:var(--ledge); box-shadow:inset 0 -4px var(--ledge); color:var(--mark); }
+.dungeon-stone.nearby { border-color:#ffe880; outline:1px solid #fff4b5; }
+.dungeon-stone:enabled:hover { transform:translateY(-2px); filter:brightness(1.05); }
+.dungeon-stone:focus-visible {outline:3px solid white;z-index:3;}
+.dungeon-stone:has(.party) { background:#ffca50; border-color:#ffed84; }
 .party {position:absolute;inset:0;display:flex;align-items:end;justify-content:center;z-index:2;background:radial-gradient(#feca5c80,transparent 75%)}
 .party img {min-width:0;height:100%;object-fit:contain;filter:drop-shadow(0 2px 1px #120e0f)}
-.dungeon-stone::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 3px 0 #fff2,inset 3px 0 0 #fff1,inset -3px -4px 0 #130d1c60}
+.dungeon-stone.unexplored {background:#000;border-color:#000}
+.dungeon-stone:not(.unexplored)::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 3px 0 #fff2,inset 3px 0 0 #fff1,inset -3px -4px 0 #130d1c60}
 </style>

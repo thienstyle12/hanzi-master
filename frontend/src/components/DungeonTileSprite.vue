@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdventureChest from './AdventureChest.vue'
 import BossArt from './BossArt.vue'
 import { bossKind } from '../data/dungeonBoss'
 import type { DungeonSessionState, DungeonCellType, DungeonHskLevel } from '../api/dungeon'
@@ -30,51 +31,24 @@ defineProps<{
       <path v-else d="M20 40L24 23L20 10M24 24L33 15M21 34L11 27L11 19" stroke="#fc856d" stroke-linecap="round" stroke-width="6" fill="none"/>
     </svg>
 
-    <!-- DUNGELOT-STYLE TIED LEATHER LOOT SACK -->
-    <svg v-else-if="type === 'SMALL_CHEST'" viewBox="0 0 64 64" class="h-[82%] w-[82%] drop-shadow-[0_4px_4px_rgba(0,0,0,0.65)]">
-      <ellipse cx="32" cy="52" rx="19" ry="5.5" fill="#090D16" opacity="0.65" />
-      <g v-if="cleared" opacity="0.58">
-        <path d="M16 44 C15 33 22 29 32 31 C42 29 49 33 48 44 C47 51 17 51 16 44 Z" fill="#78350F" stroke="#0F172A" stroke-width="2.4" />
-        <ellipse cx="32" cy="32" rx="10" ry="4" fill="#1C1008" stroke="#0F172A" stroke-width="1.8" />
-      </g>
-      <g v-else>
-        <!-- Tied top pouch folds -->
-        <path d="M23 15 L28 24 L36 24 L41 15 L35 12 L32 16 L29 12 Z" fill="#9A5B25" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
-        <!-- Plump stitched leather bag body -->
-        <path d="M15 43 C14 28 23 23 32 23 C41 23 50 28 49 43 C48 52 16 52 15 43 Z" fill="#8B4D1C" stroke="#0F172A" stroke-width="2.8" />
-        <path d="M19 42 C18 32 24 27 31 27 C27 32 26 42 27 48 C21 48 19 46 19 42 Z" fill="#B46A2C" />
-        <!-- Rope cinch & stitch marks -->
-        <rect x="25" y="21" width="14" height="4.5" rx="2" fill="#D97706" stroke="#0F172A" stroke-width="1.8" />
-        <path d="M35 32 L39 30 M36 37 L41 36 M36 42 L40 42" stroke="#451A03" stroke-width="1.8" stroke-linecap="round" />
-        <!-- Golden glint -->
-        <circle cx="24" cy="34" r="2.2" fill="#FDE047" />
-      </g>
-    </svg>
+    <AdventureChest v-else-if="type === 'SMALL_CHEST' && !cleared" class="w-[80%]"/>
 
     <template v-else-if="(type === 'MINIBOSS' || type === 'FINAL_BOSS') && !cleared">
       <BossArt :kind="bossKind(hskLevel, type === 'FINAL_BOSS', finalBoss)" />
       <span class="absolute right-0 bottom-0 rounded bg-[#300d21] px-1 text-[10px] font-black text-rose-100">♥ {{ bossHp }}</span>
     </template>
 
-    <!-- DUNGELOT LOCKED SKULL STONE DOOR / TREASURE VAULT -->
-    <svg v-else-if="type === 'FINAL_CHEST'" viewBox="0 0 64 64" class="h-[88%] w-[88%] drop-shadow-[0_0_12px_rgba(250,204,21,0.75)]">
-      <ellipse cx="32" cy="54" rx="21" ry="5" fill="#090D16" opacity="0.7" />
-      <!-- Vault archway -->
-      <path d="M12 52 L12 28 C12 14 20 8 32 8 C44 8 52 14 52 28 L52 52 Z" fill="#475569" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round" />
-      <path d="M18 52 L18 30 C18 20 24 16 32 16 C40 16 46 20 46 30 L46 52 Z" fill="#312E81" stroke="#0F172A" stroke-width="2.2" />
-      <!-- Golden glow keyhole -->
-      <path d="M27 32 H37 V43 L32 47 L27 43 Z" fill="#FACC15" stroke="#0F172A" stroke-width="1.8" />
-      <circle cx="32" cy="36" r="2.2" fill="#0F172A" />
-      <rect x="30.8" y="37" width="2.4" height="4.5" rx="1" fill="#0F172A" />
-      <!-- Top cute skull emblem -->
-      <circle cx="32" cy="18" r="7.5" fill="#E2E8F0" stroke="#0F172A" stroke-width="2" />
-      <circle cx="29.5" cy="17.5" r="1.7" fill="#0F172A" />
-      <circle cx="34.5" cy="17.5" r="1.7" fill="#0F172A" />
+    <div v-else-if="type === 'FINAL_CHEST'" class="relative w-[92%]">
+      <AdventureChest class="w-full" />
+      <svg viewBox="0 0 50 25" class="absolute -top-1 w-2/3 left-1/6" stroke="#321825" stroke-width="3">
+        <path fill="#ffce39" d="M7 22L3 4L17 12L25 2L34 12L47 4L43 22Z" />
+      </svg>
+    </div>
+    <svg v-else viewBox="0 0 64 64" class="w-full h-full" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path v-if="hskLevel==='HSK1'" d="M10 43L15 48M16 46L17 38M19 48L24 44M42 21L48 25L51 18" stroke-width="3.5"/>
+      <path v-else-if="hskLevel==='HSK2'" d="M7 44L18 39L24 48ZM44 18L49 12L54 22Z" stroke-width="3"/>
+      <path v-else d="M8 39Q13 34 18 39T28 39M40 24Q45 19 50 24T58 24" stroke-width="3.5"/>
+      <path v-if="cleared" d="M22 29L30 36L43 22" stroke-width="6"/>
     </svg>
-
-    <!-- CLEARED BOSS / OPENED TRAIL -->
-    <span v-else class="text-[11px] font-black text-amber-500/55">
-      ✕
-    </span>
   </div>
 </template>

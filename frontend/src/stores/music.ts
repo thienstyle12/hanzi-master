@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 export interface MusicTrack {
-  id: 'tieu-dao-tu-tai' | 'tuyet-bon-phuong'
+  id: 'tieu-dao-tu-tai' | 'tuyet-bon-phuong' | 'ha-son-ninh-tinh'
   title: string
   url: string
 }
@@ -17,6 +17,11 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     id: 'tieu-dao-tu-tai',
     title: 'Tiêu dao tự tại',
     url: '/audio/tieu-dao-du.mp3',
+  },
+  {
+    id: 'ha-son-ninh-tinh',
+    title: 'Hà Sơn Ninh Tĩnh',
+    url: '/audio/ha-son-ninh-tinh.mp3',
   },
 ]
 
@@ -50,7 +55,8 @@ function loadSavedTrackId(): MusicTrack['id'] {
   if (typeof window === 'undefined') return 'tuyet-bon-phuong'
   try {
     const raw = localStorage.getItem(MUSIC_TRACK_KEY)
-    if (raw === 'tieu-dao-tu-tai' || raw === 'tuyet-bon-phuong') return raw
+    const saved = MUSIC_TRACKS.find(track => track.id === raw)
+    if (saved) return saved.id
   } catch {
     // ignore storage errors
   }

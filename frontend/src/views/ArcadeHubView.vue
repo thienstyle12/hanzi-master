@@ -9,6 +9,7 @@ import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
 import { BookOpen, CalendarCheck, ClipboardCheck, Fish, RefreshCw, RotateCcw, Target } from 'lucide-vue-next'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import FoxLogo from '../components/FoxLogo.vue'
+import { wheelRewards } from '../components/wheelRewards'
 import LuckyWheelCard from '../components/LuckyWheelCard.vue'
 import SkinRouletteModal from '../components/SkinRouletteModal.vue'
 import { socialApi, type SkinItem, type SkinSpinResponse } from '../api/social'
@@ -21,7 +22,7 @@ const economyStore = useEconomyStore()
 const claimingCode = ref<string | null>(null)
 const claimingMilestone = ref<string | null>(null)
 const claimingWeekly = ref(false)
-const showWheelModal = ref(false)
+const showWheel = ref(false)
 const showSkinModal = ref(false)
 const skinsCatalog = ref<SkinItem[]>([])
 const toastMessage = ref<string | null>(null)
@@ -226,7 +227,7 @@ async function handleWeeklyCheckin() {
 
         <div class="self-start lg:self-center shrink-0 flex items-center gap-3 border-2 border-[#371905] bg-[#6e260a]/75 px-4 py-3 text-white shadow-[3px_3px_0_#371905]">
           <span class="text-xs font-bold uppercase">Ví Xu Holyy</span>
-          <strong class="text-xl">🪙 {{ economyStore.coins }}</strong>
+          <strong class="text-xl"><img :src="wheelRewards.COIN.icon" class="inline-block h-6" alt="Xu" /> {{ economyStore.coins }}</strong>
         </div>
       </div>
     </section>
@@ -333,7 +334,7 @@ async function handleWeeklyCheckin() {
             <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2E9E68] to-[#147451] text-white flex items-center justify-center text-3xl shadow-md">
               🧭
             </div>
-            <h3 class="text-xl font-black text-[#1E1612] drop-shadow-[0_1px_4px_rgba(255,253,248,0.95)]">Thám hiểm cùng Holyy</h3>
+            <h3 class="text-xl font-black text-[#1E1612]">Thám hiểm cùng Holyy</h3>
           </div>
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
@@ -350,8 +351,8 @@ async function handleWeeklyCheckin() {
         <div
           role="button"
           tabindex="0"
-          @click="showWheelModal = true"
-          @keydown.enter="showWheelModal = true"
+          @click="showWheel = true"
+          @keydown.enter="showWheel = true"
           class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px] cursor-pointer"
         >
           <img
@@ -379,7 +380,7 @@ async function handleWeeklyCheckin() {
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="text-xs font-bold text-[#5C4B41]">
               <template v-if="wheelSpunToday">
-                <span class="text-[#176847] font-black">✓ Đã dùng lượt miễn phí</span> · 🪙 {{ economyStore.summary?.luckyWheel?.extraSpinCost ?? 30 }} Xu
+                <span class="text-[#176847] font-black">✓ Đã dùng lượt miễn phí</span> · <img :src="wheelRewards.COIN.icon" class="inline-block h-5" alt="Xu" /> {{ economyStore.summary?.luckyWheel?.extraSpinCost ?? 30 }}
               </template>
               <template v-else>
                 <span class="text-[#C8431D] font-black">✨ Còn 1 lượt quay miễn phí hôm nay</span>
@@ -388,7 +389,7 @@ async function handleWeeklyCheckin() {
             <button
               type="button"
               class="holyy-btn holyy-btn-gold shrink-0"
-              @click.stop="showWheelModal = true"
+              @click.stop="showWheel = true"
             >
               🎡 Mở vòng quay →
             </button>
@@ -516,7 +517,7 @@ async function handleWeeklyCheckin() {
               {{ claimingCode === quest.questCode ? 'Đang nhận…' : 'Nhận thưởng' }}
             </button>
             <RouterLink v-else-if="questShortcut(quest.questCode)" :to="questShortcut(quest.questCode)!.to"
-              class="holyy-btn holyy-btn-soft px-3 py-2 text-sm">
+              class="holyy-btn holyy-btn-gold px-3 py-2 text-sm">
               {{ questShortcut(quest.questCode)!.label }} →
             </RouterLink>
           </div>
@@ -524,13 +525,7 @@ async function handleWeeklyCheckin() {
       </div>
     </section>
 
-    <!-- Lucky Wheel Modal Popup -->
-    <LuckyWheelCard
-      :open="showWheelModal"
-      @close="showWheelModal = false"
-      @spun="(msg) => showToast(msg, 'success')"
-      @error="(msg) => showToast(msg, 'error')"
-    />
+    <LuckyWheelCard v-if="showWheel" @close="showWheel = false" />
 
     <!-- Holyy Skin CS:GO Roulette Popup -->
     <SkinRouletteModal

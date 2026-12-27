@@ -43,8 +43,8 @@ function agitateWater(e: MouseEvent) {
   agitated.value = true
   const now = performance.now()
   for (const [idx, phys] of swimPhysicsMap) {
-    const { maxX, minY, maxY } = bounds(phys.svgSize)
-    const away = rect ? e.clientX - rect.left < phys.x + phys.svgSize/2 : phys.dir > 0
+    const { maxX, minY, maxY } = bounds(phys.bodyPx)
+    const away = rect ? e.clientX - rect.left < phys.x + phys.bodyPx/2 : phys.dir > 0
     phys.targetX = away ? maxX : 0
     phys.targetY = phys.crawler ? maxY : minY + Math.random() * Math.max(1, maxY - minY)
     phys.nextDecisionAt = now + 450 + Math.random() * 550
@@ -73,7 +73,7 @@ const tankFrameClass = computed(() => {
     case 'M':
       return 'w-full max-w-[560px] h-[250px] sm:h-[280px]'
     default:
-      return 'w-[300px] sm:w-[350px] h-[225px] sm:h-[245px]'
+      return 'max-w-full w-[250px] sm:w-[280px] h-[225px] sm:h-[245px]'
   }
 })
 
@@ -143,7 +143,7 @@ const activePickerOptions = computed<PickerEntry[]>(() => {
     ).length
   for (const c of props.catchOptions) {
     if (c.isItem !== wantsItem) continue
-    if (c.shinyQuantity > 0) {
+    if (!c.isItem && c.shinyQuantity > 0) {
       const shinyKey = `${c.code}:1`
       if (placedCount(c.code, true) < c.shinyQuantity) {
         list.push({ ...c, key: shinyKey, isShiny: true })
@@ -161,16 +161,14 @@ function formatMeters(cm: number): string {
   return `${(cm / 100).toFixed(2)}m`
 }
 
-function creatureArtSize(lengthCm: number): number {
-  const maxCm = Math.max(100, props.aquarium.maxLengthCm)
-  const physicalRatio = Math.max(0.05, Math.min(1, lengthCm / maxCm))
-  const waterH = Math.max(110, tankInnerH.value - 46)
-  // In FishArtwork (viewBox 120x120), horizontal fish body fills ~88% of SVG width
-  const rawSvg = (tankInnerW.value * physicalRatio) / 0.88
-  // Keep horizontal room to swim & stay inside the water band vertically
-  const maxByWidth = (tankInnerW.value * 0.74) / 0.88
-  const maxByHeight = waterH * 1.15
-  return Math.round(Math.max(46, Math.min(rawSvg, maxByWidth, maxByHeight)))
+// Physics uses the animal's visible length. The source PNGs have ~5% padding
+// on each side and SwimmingSprite reserves a further margin for tail beats.
+const visibleFraction = .90 * .87
+function bodyLength(lengthCm: number) {
+  const ratio = lengthCm / props.aquarium.maxLengthCm
+  // Use one scale for all occupants. Leave room for the waterline, sand and tail beats.
+  const scale = Math.min(tankInnerW.value * .78, (tankInnerH.value - 50) / 1.08)
+  return Math.round(Math.max(16, scale * Math.min(1, ratio)))
 }
 
 interface SwimPhysics {
@@ -184,7 +182,7 @@ interface SwimPhysics {
   nextDecisionAt: number
   dir: 1 | -1
   speedPx: number
-  svgSize: number
+  bodyPx: number
   panicUntil: number
   panicBoost: number
 }
@@ -204,8 +202,8 @@ let resizeObserver: ResizeObserver | null = null
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 function bounds(size: number) {
-  const minY = -size*.07
-  return { minY, maxY: Math.max(minY, tankInnerH.value - 44 - size*.79),
+  const minY = 5 + size*.04
+  return { minY, maxY: Math.max(minY, tankInnerH.value - 42 - size*1.04),
     maxX: Math.max(0, tankInnerW.value - size) }
 }
 
@@ -219,11 +217,11 @@ function rebuildSwimPhysics(preservePosition = false) {
   }
   slots.forEach((slot, idx) => {
     if (!slot) return
-    const svgSize = creatureArtSize(slot.lengthCm)
-    const { maxX, minY, maxY } = bounds(svgSize)
+    const bodyPx = bodyLength(slot.lengthCm)
+    const { maxX, minY, maxY } = bounds(bodyPx)
     const prev = swimPhysicsMap.get(idx)
     if (preservePosition && prev?.code === slot.fishCode) {
-      prev.svgSize = svgSize
+      prev.bodyPx = bodyPx
       prev.x = Math.min(maxX, prev.x)
       prev.targetX = Math.min(maxX, prev.targetX)
       prev.y = Math.max(minY, Math.min(maxY, prev.y))
@@ -239,7 +237,7 @@ function rebuildSwimPhysics(preservePosition = false) {
     const dir = column === 2 || (column === 1 && row % 2) ? -1 : 1
     const motion = startStroke(slot.fishCode, idx, dir)
     swimPhysicsMap.set(idx, {
-      motion, code: slot.fishCode, dir, crawler, x, y, svgSize,
+      motion, code: slot.fishCode, dir, crawler, x, y, bodyPx,
       targetX: dir === 1 ? maxX : 0, targetY: y,
       nextDecisionAt: 0, speedPx: crawler ? 11 : 28 + Math.random()*22,
       panicUntil: 0, panicBoost: 1,
@@ -261,7 +259,7 @@ function startSwimLoop() {
     const next: Record<number, SwimRenderState> = {}
     for (const [idx, phys] of swimPhysicsMap) {
       const { motion, crawler } = phys
-      const { maxX, minY, maxY } = bounds(phys.svgSize)
+      const { maxX, minY, maxY } = bounds(phys.bodyPx)
       const fleeing = now < phys.panicUntil
       if (reducedMotion.matches && !fleeing) {
         next[idx] = { x: phys.x, y: phys.y, facing: phys.dir, beat: motion.beat, tiltDeg: 0 }
@@ -285,10 +283,12 @@ function startSwimLoop() {
       const travel = Math.min(1, speed * dt / Math.max(1,distance))
       phys.x = Math.min(maxX, Math.max(0, phys.x + facing * Math.abs(dx)*travel))
       phys.y = crawler ? maxY : phys.y + dy * travel
+      const turnLift = crawler ? 0 : Math.sin(motion.yaw) * Math.max(-9, Math.min(9, ((maxY + minY) / 2 - phys.y) * .6))
       const lift = Math.sin(motion.depth + idx) * (crawler ? .55 : 4)
+        + turnLift
       next[idx] = {
         x: phys.x, y: Math.max(minY, Math.min(maxY, phys.y + lift)),
-        facing, beat: motion.beat, tiltDeg: (motion.pitch + (crawler ? 0 : Math.cos(motion.depth + idx)*3))*facing,
+        facing, beat: motion.beat, tiltDeg: (motion.pitch + (crawler ? 0 : Math.cos(motion.depth + idx)*3))*facing * Math.min(1, maxX / phys.bodyPx),
       }
     }
     swimStates.value = next
@@ -513,7 +513,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
       </button>
 
       <!-- Centered Minimalist Flat Lineless Glass Aquarium Tank -->
-      <div class="relative mx-auto transition-all duration-500 select-none" :class="tankFrameClass">
+      <div class="relative mx-auto flow-root transition-all duration-500 select-none" :class="tankFrameClass">
         <!-- Soft Back Top Glass Waterline Rim -->
         <div
           class="pointer-events-none absolute inset-x-0 top-0 h-[24px] z-10"
@@ -644,13 +644,13 @@ function chooseOption(fishCode: string | null, shiny = false) {
           <template v-for="(slot, idx) in creatureSlots" :key="`c-anim-${idx}`">
             <div
               v-if="slot"
-              class="absolute top-0 left-0 z-20 group cursor-pointer will-change-transform"
-              :style="{ transform: `translate3d(${getSwimRender(idx).x}px, ${getSwimRender(idx).y}px, 0)` }"
+              class="tank-swimmer absolute top-0 left-0 z-20 group cursor-pointer will-change-transform"
+              :style="{ width: bodyLength(slot.lengthCm) + 'px', aspectRatio: 1, transform: `translate3d(${getSwimRender(idx).x}px, ${getSwimRender(idx).y}px, 0)` }"
               @click.stop="openPicker('CREATURE', idx)"
             >
-              <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="creatureArtSize(slot.lengthCm)"
+              <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="bodyLength(slot.lengthCm) / visibleFraction" class="absolute left-1/2 top-1/2 pointer-events-none"
                 :beat="getSwimRender(idx).beat" :facing="getSwimRender(idx).facing"
-                :style="{ transform: `rotate(${getSwimRender(idx).tiltDeg}deg)` }" />
+                :style="{ transform: `translate(-50%, -50%) rotate(${getSwimRender(idx).tiltDeg}deg)` }" />
               <div
                 class="pointer-events-none absolute bottom-[calc(100%-6px)] left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-[2px]"
               >

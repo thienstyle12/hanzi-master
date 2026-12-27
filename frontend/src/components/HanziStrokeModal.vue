@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import HanziWriter from 'hanzi-writer'
+import type HanziWriter from 'hanzi-writer'
+import { useWritingTheme } from '../utils/writingTheme'
 import { CheckCircle2, EyeOff, Pencil, Play, RotateCcw, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { HanziCharacter } from '../api/curriculum'
@@ -7,6 +8,8 @@ import { srsApi } from '../api/srs'
 import { useAuthStore } from '../stores/auth'
 import { useSrsStore } from '../stores/srs'
 import { formatDecomposition } from '../utils/hanziFormat'
+
+const { createWriter, chalkboard } = useWritingTheme()
 
 const props = defineProps<{
   character: HanziCharacter | null
@@ -40,17 +43,13 @@ function initWriter(charValue: string, showOutline: boolean) {
   destroyWriter()
   if (!targetRef.value) return
 
-  writer = HanziWriter.create(targetRef.value, charValue, {
+  writer = createWriter(targetRef.value, charValue, {
     width: 220,
     height: 220,
     padding: 12,
     showOutline,
     strokeAnimationSpeed: 1,
     delayBetweenStrokes: 250,
-    strokeColor: '#1c1917',
-    outlineColor: '#e7e5e4',
-    drawingColor: '#e11d48',
-    highlightColor: '#f59e0b',
   })
 }
 
@@ -165,7 +164,7 @@ onBeforeUnmount(() => {
       <div class="my-4 flex flex-col items-center">
         <div
           class="relative flex h-[228px] w-[228px] items-center justify-center rounded-xl border-2 border-dashed border-stone-300"
-          style="background-color: #fff8eb"
+          :class="{ 'chalkboard-surface': chalkboard }" style="background-color: #fff8eb"
         >
           <!-- 米字格 crosshair guide -->
           <div class="pointer-events-none absolute inset-0 border border-stone-200/60">

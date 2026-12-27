@@ -86,7 +86,7 @@ onMounted(async () => {
               <FishArtwork :code="item.code" :shiny="shiny" :size="36" />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-bold">{{ sizeText(c) }}</span>
+              <span v-if="unit === 'con'" class="block text-sm font-bold">{{ sizeText(c) }}</span>
               <span class="block text-xs opacity-65"><span v-if="c.caughtAt" class="hidden sm:inline">Câu ngày </span>{{ dateText(c.caughtAt) }}</span>
             </span>
             <button

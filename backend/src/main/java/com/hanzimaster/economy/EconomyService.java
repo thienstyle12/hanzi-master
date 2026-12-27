@@ -88,27 +88,44 @@ public class EconomyService {
     );
 
     // Each ticket represents 0.1 percentage points.
-    static LuckyWheelSliceDto wheelPrize(int ticket) {
+    static LuckyWheelSliceDto wheelPrize(int ticket, boolean owned) {
         int cumulative = 0;
-        for (LuckyWheelSliceDto slice : WHEEL_SLICES) {
+        for (LuckyWheelSliceDto slice : owned ? STANDARD_SLICES : WHEEL_SLICES) {
             cumulative += (int) Math.round(slice.weightPercent() * 10);
             if (ticket < cumulative) return slice;
         }
         throw new IllegalArgumentException("Invalid wheel ticket: " + ticket);
     }
 
-    private static final List<LuckyWheelSliceDto> WHEEL_SLICES = List.of(
-            new LuckyWheelSliceDto(0, "COIN_10", "10 Xu", "COIN", 10, 28),
+    private static final List<LuckyWheelSliceDto> STANDARD_SLICES = List.of(
+            new LuckyWheelSliceDto(0, "COIN_10", "10 Xu", "COIN", 10, 30),
             new LuckyWheelSliceDto(1, "BAIT_1", "1 Mồi", "BAIT", 1, 22),
             new LuckyWheelSliceDto(2, "COIN_20", "20 Xu", "COIN", 20, 16),
             new LuckyWheelSliceDto(3, "BAIT_2", "2 Mồi", "BAIT", 2, 11),
             new LuckyWheelSliceDto(4, "COIN_50", "50 Xu", "COIN", 50, 8),
-            new LuckyWheelSliceDto(5, "LUCK_POTION_1", "Thuốc MM", "LUCK_POTION", 1, 7),
+            new LuckyWheelSliceDto(5, "LUCK_POTION_1", "Thuốc MM", "LUCK_POTION", 1, 5),
             new LuckyWheelSliceDto(6, "BAIT_3", "3 Mồi", "BAIT", 3, 5),
             new LuckyWheelSliceDto(7, "COIN_100", "100 Xu", "COIN", 100, 2.4),
             new LuckyWheelSliceDto(8, "COIN_300", "300 Xu", "COIN", 300, 0.5),
             new LuckyWheelSliceDto(9, "COIN_999", "999 Xu", "COIN", 999, 0.1)
     );
+
+    // Transfer half a percentage point from the 10-coin slice until the theme is won.
+    private static final List<LuckyWheelSliceDto> WHEEL_SLICES;
+    static {
+        var slices = new ArrayList<>(STANDARD_SLICES);
+        slices.set(0, new LuckyWheelSliceDto(0, "COIN_10", "10 Xu", "COIN", 10, 29.5));
+        slices.add(new LuckyWheelSliceDto(10, "CHALKBOARD", "Bảng phấn", "CHALKBOARD", 1, 0.5));
+        WHEEL_SLICES = List.copyOf(slices);
+    }
+
+    @Transactional
+    public EconomySummaryDto setChalkboard(String email, boolean active) {
+        User user = lockUser(email);
+        if (!user.isChalkboardOwned()) throw new IllegalArgumentException("Bạn chưa sở hữu Bảng phấn.");
+        user.setChalkboardActive(active);
+        return getSummary(email);
+    }
 
     @Value("${app.minigames.archery-daily-coin-cap:100}")
     private int archeryDailyCoinCap;
@@ -175,7 +192,7 @@ public class EconomyService {
         LuckyWheelStateDto luckyWheelDto = new LuckyWheelStateDto(
                 today.equals(user.getLastLuckyWheelDate()),
                 LUCKY_WHEEL_EXTRA_SPIN_COST,
-                WHEEL_SLICES
+                user.isChalkboardOwned() ? STANDARD_SLICES : WHEEL_SLICES
         );
         int archeryDailyEarned = getTodayArcheryCoinsEarned(user.getId());
 
@@ -200,6 +217,8 @@ public class EconomyService {
                 user.getPremiumBait(),
                 user.getSkinKeys(),
                 user.getLuckPotions(),
+                user.isChalkboardOwned(),
+                user.isChalkboardActive(),
                 activeBuffExpiry,
                 buffRemainingSeconds,
                 FishCatalog.BAIT_PRICE,
@@ -370,25 +389,46 @@ public class EconomyService {
 
     @Transactional
     public LuckyWheelSpinResponse spinLuckyWheel(String email) {
-        User user = findUser(email);
+        var batch = spin(email, 1);
+        var chosen = batch.rewards().get(0);
+        var summary = batch.summary();
+        return new LuckyWheelSpinResponse(chosen.index(), chosen.code(), chosen.label(),
+                chosen.rewardType(), chosen.amount(), batch.freeSpin(), batch.costPaid(),
+                summary.coins(), summary.fishingBait(), summary.luckPotions(), summary);
+    }
+
+    @Transactional
+    public LuckyWheelBatchResponse spinLuckyWheelTen(String email) {
+        return spin(email, 10);
+    }
+
+    private LuckyWheelBatchResponse spin(String email, int count) {
+        User user = lockUser(email);
         LocalDate today = todayVn();
         boolean freeSpin = !today.equals(user.getLastLuckyWheelDate());
-        int costPaid = freeSpin ? 0 : LUCKY_WHEEL_EXTRA_SPIN_COST;
-
-        if (freeSpin) {
-            user.setLastLuckyWheelDate(today);
-        } else {
-            if (user.getCoins() < LUCKY_WHEEL_EXTRA_SPIN_COST) {
-                throw new IllegalArgumentException(
-                        "Bạn cần " + LUCKY_WHEEL_EXTRA_SPIN_COST + " Xu để quay thêm lượt (hiện có " + user.getCoins() + " Xu).");
-            }
-            adjustCoins(user, -LUCKY_WHEEL_EXTRA_SPIN_COST, "LUCKY_WHEEL_COST", "Quay thêm Vòng quay may mắn (-" + LUCKY_WHEEL_EXTRA_SPIN_COST + " Xu)");
+        int cost = (count - (freeSpin ? 1 : 0)) * LUCKY_WHEEL_EXTRA_SPIN_COST;
+        if (user.getCoins() < cost) {
+            throw new IllegalArgumentException("Bạn cần " + cost + " Xu để quay " + count + " lượt.");
         }
+        if (freeSpin) user.setLastLuckyWheelDate(today);
+        if (cost > 0) {
+            adjustCoins(user, -cost, "LUCKY_WHEEL_COST", "Vòng quay may mắn ×" + count + " (-" + cost + " Xu)");
+        }
+        List<LuckyWheelSliceDto> rewards = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            var chosen = wheelPrize(ThreadLocalRandom.current().nextInt(1000), user.isChalkboardOwned());
+            rewards.add(chosen);
+            grantWheelPrize(user, chosen);
+        }
+        return new LuckyWheelBatchResponse(rewards, freeSpin, cost, getSummary(email));
+    }
 
-        LuckyWheelSliceDto chosen = wheelPrize(ThreadLocalRandom.current().nextInt(1000));
-
+    void grantWheelPrize(User user, LuckyWheelSliceDto chosen) {
         if ("COIN".equals(chosen.rewardType())) {
             adjustCoins(user, chosen.amount(), "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Xu");
+        } else if ("CHALKBOARD".equals(chosen.rewardType())) {
+            user.setChalkboardOwned(true);
+            adjustCoins(user, 0, "LUCKY_WHEEL", "Mở khóa chủ đề Bảng phấn");
         } else if ("LUCK_POTION".equals(chosen.rewardType())) {
             user.setLuckPotions(user.getLuckPotions() + chosen.amount());
             adjustCoins(user, 0, "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Thuốc may mắn");
@@ -397,20 +437,6 @@ public class EconomyService {
             adjustCoins(user, 0, "LUCKY_WHEEL", "Vòng quay may mắn: +" + chosen.amount() + " Mồi câu");
         }
 
-        EconomySummaryDto summary = getSummary(email);
-        return new LuckyWheelSpinResponse(
-                chosen.index(),
-                chosen.code(),
-                chosen.label(),
-                chosen.rewardType(),
-                chosen.amount(),
-                freeSpin,
-                costPaid,
-                summary.coins(),
-                summary.fishingBait(),
-                summary.luckPotions(),
-                summary
-        );
     }
 
     public int getTodayArcheryCoinsEarned(Long userId) {

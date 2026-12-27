@@ -99,6 +99,7 @@ export const dungeonApi = {
   buyTickets: (quantity: number) => apiFetch<TicketBalance>('/api/v1/dungeon/tickets', {
     method: 'POST', body: JSON.stringify({ quantity }),
   }),
+  dismissInvite: (id: number) => apiFetch<boolean>('/api/v1/dungeon/invites/' + id, { method: 'DELETE' }),
   getLobby: () => apiFetch<DungeonLobby>('/api/v1/dungeon/lobby'),
   start: (mode: DungeonMode, hskLevel: DungeonHskLevel, invitedFriendId?: number | null) =>
     apiFetch<DungeonSessionState>('/api/v1/dungeon/start', {

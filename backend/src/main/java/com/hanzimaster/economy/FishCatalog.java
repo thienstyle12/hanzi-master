@@ -269,13 +269,13 @@ public final class FishCatalog {
         return fishCode != null && ITEM_CODES.contains(fishCode);
     }
 
-    /** Exact 1% chance (1/100) for any caught species to be Shiny. */
-    public static boolean rollShiny() {
-        return ThreadLocalRandom.current().nextInt(100) == 0;
+    /** Only creatures have a 1% chance to be Shiny. */
+    public static boolean rollShiny(FishSpec spec) {
+        return !isItem(spec.code()) && ThreadLocalRandom.current().nextInt(100) == 0;
     }
 
     public static int shinySellPrice(FishSpec spec) {
-        return spec.sellPrice() * SHINY_SELL_MULTIPLIER;
+        return isItem(spec.code()) ? 0 : spec.sellPrice() * SHINY_SELL_MULTIPLIER;
     }
 
     public static FishSpec rollRandomFish() {
@@ -334,10 +334,11 @@ public final class FishCatalog {
     }
 
     /**
-     * Roll chieu dai ngau nhien (cm) cho moi sinh vat / vat pham:
+     * Creature length in cm. Decorative items have no length.
      * Be ca nho: 1m (100cm), Be vua: 3m (300cm), Be lon: 5m (500cm).
      */
-    public static int rollLengthCm(FishSpec spec) {
+    public static Integer rollLengthCm(FishSpec spec) {
+        if (isItem(spec.code())) return null;
         int minCm;
         int maxCm;
         switch (spec.rarity()) {

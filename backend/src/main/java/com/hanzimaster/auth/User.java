@@ -85,6 +85,12 @@ public class User {
     @Column(name = "aquarium_tier", nullable = false, length = 20)
     private String aquariumTier = "SMALL";
 
+    @Column(name = "chalkboard_owned", nullable = false)
+    private boolean chalkboardOwned;
+
+    @Column(name = "chalkboard_active", nullable = false)
+    private boolean chalkboardActive;
+
     @Column(name = "luck_potions", nullable = false)
     private int luckPotions = 0;
 

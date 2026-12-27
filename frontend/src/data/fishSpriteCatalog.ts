@@ -190,8 +190,112 @@ export const SPRITE_FACES_LEFT = new Set<string>([
   'H3_CELESTIAL_UNICORN_SEAHORSE',
 ])
 
-export function getFishSpriteUrl(code: string): string | null {
+// Registry of extracted high-resolution transparent PNG shiny sprites in /sprites/fish-shiny/<code>.png
+// Covers all 88 shiny sheets provided: HSK 1 (36: 25 creatures + 11 items), HSK 2 (27 creatures), HSK 3 (25 creatures).
+// Remaining 20 HSK 2/3 decorative items fall back to a soft golden filter on the normal PNG.
+export const FISH_SHINY_SPRITE_CODES = new Set<string>([
+  // HSK 1 (36)
+  'MUD_SNAIL',
+  'GOBY_FISH',
+  'GRASS_SHRIMP',
+  'TINY_TADPOLE',
+  'RIVER_CARP',
+  'TIGER_PRAWN',
+  'FIELD_CRAB',
+  'SQUID_MINI',
+  'TILAPIA',
+  'POND_CATFISH',
+  'SNAKEHEAD_FISH',
+  'APPLE_SNAIL_GOLD',
+  'KOI_LOTUS',
+  'BLUE_CRAYFISH',
+  'KING_CRAB_MINI',
+  'GOLD_SEAHORSE',
+  'BETTA_LOTUS',
+  'SUNSET_GOLDFISH',
+  'LOTUS_FROG',
+  'DRAGON_CARP',
+  'JADE_TURTLE',
+  'PHOENIX_LOBSTER',
+  'GOLDEN_EEL',
+  'ANCIENT_LEVIATHAN',
+  'AURORA_LOTUS_KOI',
+  'SEAWEED',
+  'EMPTY_SHELL',
+  'OLD_SANDAL',
+  'RUBBER_DUCK',
+  'CATTAIL_REED',
+  'WHITE_CLAM',
+  'JADE_ABALONE',
+  'MOON_PEARL',
+  'SUNSET_CRYSTAL_CLAM',
+  'NINE_TAIL_ORB',
+  'HOLYY_PEARL',
+  // HSK 2 Creatures (27)
+  'H2_STREAM_SNAIL',
+  'H2_MINNOW',
+  'H2_MOUNTAIN_SHRIMP',
+  'H2_WATER_STRIDER',
+  'H2_STREAM_LOACH',
+  'H2_JADE_CRAB',
+  'H2_ROCK_PRAWN',
+  'H2_SILVER_MULLET',
+  'H2_RED_TAIL_CARP',
+  'H2_NEON_TETRA',
+  'H2_BAMBOO_SHRIMP',
+  'H2_CREEK_PERCH',
+  'H2_JADE_TROUT',
+  'H2_GOLD_BARBEL',
+  'H2_MOSS_TORTOISE',
+  'H2_CRYSTAL_CRAB',
+  'H2_GIANT_RIVER_LOBSTER',
+  'H2_ANGEL_DISCUS',
+  'H2_VIOLET_BETTA',
+  'H2_WATERFALL_KOI',
+  'H2_BAMBOO_SALAMANDER',
+  'H2_SPIRIT_STURGEON',
+  'H2_SILVER_AROWANA',
+  'H2_BAMBOO_CROWN_TURTLE',
+  'H2_WATERFALL_SPIRIT_KOI',
+  'H2_JADE_FOREST_DRAGON',
+  'H2_MIST_PHOENIX_FISH',
+  // HSK 3 Creatures (25)
+  'H3_STARFISH_MINI',
+  'H3_SEA_URCHIN',
+  'H3_CLOWNFISH',
+  'H3_FLYING_FISH',
+  'H3_BLUE_SWIM_CRAB',
+  'H3_CORAL_SQUID',
+  'H3_TROPICAL_PUFFER',
+  'H3_MACKEREL_SILVER',
+  'H3_BUTTERFLY_FISH',
+  'H3_BLUE_TANG',
+  'H3_HERMIT_CRAB',
+  'H3_OCTOPUS_REEF',
+  'H3_SEA_TURTLE_AZURE',
+  'H3_RAINBOW_LOBSTER',
+  'H3_BOTTLENOSE_MINI',
+  'H3_SWORDFISH_BLUE',
+  'H3_LIONFISH_CORAL',
+  'H3_MANTA_RAY',
+  'H3_CROWN_JELLYFISH',
+  'H3_GOLDEN_SEAHORSE',
+  'H3_SHARK_WHALE',
+  'H3_GREAT_WHITE_MINI',
+  'H3_SUNFISH_OCEAN',
+  'H3_ABYSSAL_LEVIATHAN',
+  'H3_CELESTIAL_UNICORN_SEAHORSE',
+])
+
+export function getFishSpriteUrl(code: string, shiny = false): string | null {
+  if (shiny && FISH_SHINY_SPRITE_CODES.has(code)) {
+    return `/sprites/fish-shiny/${code}.png`
+  }
   return FISH_SPRITE_CODES.has(code) ? `/sprites/fish/${code}.png` : null
+}
+
+export function hasDedicatedShinySprite(code: string): boolean {
+  return FISH_SHINY_SPRITE_CODES.has(code)
 }
 
 /** Returns 1 if sprite naturally faces right, or -1 if it faces left. */

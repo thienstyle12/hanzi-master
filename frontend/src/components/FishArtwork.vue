@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
+import { getFishSpriteUrl } from '../data/fishSpriteCatalog'
+import SwimmingSprite from './SwimmingSprite.vue'
 import Finfish from './Finfish.vue'
 import { startStroke } from '../utils/swimMotion'
 
@@ -14,15 +16,20 @@ const props = withDefaults(defineProps<{
   beat?: number
   /** Signed projection of the heading. Zero means facing the viewer. */
   facing?: number
-}>(), { size: 88, beat: 0, facing: 1 })
+}>(), { size: 88, facing: 1 })
 
 const uid = useId()
+const failed = ref('')
+const sprite = computed(() => {
+  const url = getFishSpriteUrl(props.code, props.shiny)
+  return failed.value === url ? null : url
+})
 const spec = computed(() => props.shiny ? getShinyArtSpec(props.code) : getFishArtSpec(props.code))
 const finfish = computed(() => spec.value.shape.startsWith('fish_') ||
   ['dragon','swordfish','dolphin','whale_shark'].includes(spec.value.shape))
 // Only close-ups need a local clock. Schools supply a shared animation frame.
 const phase = ref(0)
-const cycle = computed(() => props.beat + phase.value)
+const cycle = computed(() => (props.beat ?? 0) + phase.value)
 let frame = 0
 onMounted(() => {
   if (!props.live || spec.value.category !== 'creature' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -37,7 +44,6 @@ onMounted(() => {
 onBeforeUnmount(() => cancelAnimationFrame(frame))
 const stroke = computed(() => Math.sin(cycle.value))
 const side = computed(() => Math.abs(props.facing))
-const front = computed(() => finfish.value ? Math.max(0, 1 - side.value / .48) : 0)
 const bilateral = computed(() => ['crab','jellyfish','octopus','urchin','starfish'].includes(spec.value.shape))
 const reverse = computed(() => finfish.value || bilateral.value ? 0 : Math.max(0, .5 - side.value * 2))
 const profile = computed(() => {
@@ -49,10 +55,16 @@ const lobster = computed(() => /LOBSTER|CRAYFISH/.test(props.code))
 </script>
 
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 120 120" fill="none"
+  <span class="original-art select-none shrink-0" :style="{ '--art-size': size + 'px' }"
+    :class="{ locked, iridescent: shiny && !locked }">
+    <SwimmingSprite v-if="sprite && spec.category === 'creature' && (live || beat !== undefined)"
+      :key="sprite" :src="sprite" :code="code" :shape="spec.shape"
+      :beat="cycle" :facing="facing" :reverse="reverse" @failed="failed = $event" />
+    <img v-else-if="sprite" :src="sprite" :alt="code" draggable="false" @error="failed = sprite" />
+    <svg v-if="!sprite || (shiny && !locked)" :width="size" :height="size" viewBox="0 0 120 120" fill="none"
     xmlns="http://www.w3.org/2000/svg" role="img" :aria-label="code"
-    class="aquatic-art select-none shrink-0" :class="{ locked, iridescent: shiny && !locked }">
-    <g :opacity="1-front-reverse">
+    :class="{ 'aquatic-art': !sprite }">
+    <g v-if="!sprite" :opacity="1-reverse">
       <g :id="uid+'-side'" :transform="profile">
         <Finfish v-if="finfish" :spec="spec" :code="code" :beat="cycle" :uid="uid" :facing="facing" />
         <g v-else-if="spec.shape === 'manta'">
@@ -432,21 +444,17 @@ const lobster = computed(() => /LOBSTER|CRAYFISH/.test(props.code))
 
       </g>
     </g>
-    <use v-if="reverse > 0" :href="'#'+uid+'-side'" transform="translate(120 0) scale(-1 1)" :opacity="reverse" />
-    <g v-if="front > 0" :opacity="front" :transform="`translate(60 60) scale(${spec.shape === 'fish_round' ? 1.2 : 1})`">
-      <path d="M-9 0Q-23 2 -35 14Q-20 15 -8 8M9 0Q23 2 35 14Q20 15 8 8" :fill="spec.fin"/>
-      <path d="M-4 -12L-2 -25L5 -13Z" :fill="spec.secondary"/>
-      <ellipse rx="14" ry="16" :fill="spec.primary"/>
-      <path d="M-13 5Q0 10 13 5Q0 27 -13 5" :fill="spec.belly"/>
-      <circle v-for="x in [-10,10]" :key="x" :cx="x" cy="-2" r="2.3" fill="#173948" :stroke="spec.belly"/>
-      <path d="M-4 4Q0 6 4 4" stroke="#193744" stroke-linecap="round"/>
-    </g>
+    <use v-if="!sprite && reverse > 0" :href="'#'+uid+'-side'" transform="translate(120 0) scale(-1 1)" :opacity="reverse" />
     <path v-if="shiny && !locked" d="M24 18L26 26L34 28L26 30L24 38L22 30L14 28L22 26ZM96 81L98 87L104 89L98 91L96 97L94 91L88 89L94 87Z" fill="#fff5bd"/>
-  </svg>
+    </svg>
+  </span>
 </template>
 
 <style scoped>
+.original-art { display: inline-grid; vertical-align: middle; }
+.original-art:not(.w-full) { width: var(--art-size); height: var(--art-size); }
+.original-art > * { grid-area: 1/1; width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
 .aquatic-art { display: block; filter: saturate(.68) contrast(.95); }
-.iridescent { filter: saturate(.89) drop-shadow(0 0 3px #fff4a38c); }
+.iridescent { filter: drop-shadow(0 0 3px #fff4a38c); }
 .locked { filter: brightness(0); opacity: .2; }
 </style>

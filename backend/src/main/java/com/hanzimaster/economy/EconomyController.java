@@ -15,6 +15,11 @@ public class EconomyController {
 
     private final EconomyService economyService;
 
+    @PostMapping("/chalkboard")
+    public ApiResponse<EconomySummaryDto> setChalkboard(Authentication auth, @RequestParam boolean active) {
+        return ApiResponse.ok(economyService.setChalkboard(auth.getName(), active));
+    }
+
     @GetMapping("/summary")
     public ApiResponse<EconomySummaryDto> getSummary(Authentication authentication) {
         return ApiResponse.ok(economyService.getSummary(authentication.getName()));
@@ -47,6 +52,11 @@ public class EconomyController {
     @PostMapping("/weekly-checkin")
     public ApiResponse<EconomySummaryDto> claimWeeklyCheckin(Authentication authentication) {
         return ApiResponse.ok(economyService.claimWeeklyCheckin(authentication.getName()));
+    }
+
+    @PostMapping("/wheel/spin-ten")
+    public ApiResponse<EconomyDtos.LuckyWheelBatchResponse> spinTen(Authentication authentication) {
+        return ApiResponse.ok(economyService.spinLuckyWheelTen(authentication.getName()));
     }
 
     @PostMapping("/wheel/spin")

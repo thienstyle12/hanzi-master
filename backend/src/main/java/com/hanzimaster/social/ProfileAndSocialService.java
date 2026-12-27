@@ -240,7 +240,7 @@ public class ProfileAndSocialService {
             throw new IllegalArgumentException("Đây là sinh vật — hãy đặt vào ô Sinh vật của bể cá.");
         }
 
-        boolean wantShiny = Boolean.TRUE.equals(request.shiny());
+        boolean wantShiny = !isItem && Boolean.TRUE.equals(request.shiny());
         UserFishingInventory inv = fishingInventoryRepository.findByUserIdAndFishCode(user.getId(), fishSpec.code())
                 .orElseThrow(() -> new IllegalArgumentException("Bạn không còn sở hữu " + fishSpec.nameVi() + "."));
         int ownedCount = wantShiny ? inv.getShinyQuantity() : inv.getQuantity();
@@ -525,8 +525,8 @@ public class ProfileAndSocialService {
                 FishSpec spec = FishCatalog.findByCode(inv.getFishCode()).orElse(null);
                 if (spec == null) continue;
                 boolean isItem = FishCatalog.isItem(spec.code());
-                int effectiveMin = inv.getMinLengthCm() > 0 ? inv.getMinLengthCm() : 30;
-                int effectiveMax = inv.getMaxLengthCm() > 0 ? inv.getMaxLengthCm() : 30;
+                int effectiveMin = isItem ? 0 : inv.getMinLengthCm() > 0 ? inv.getMinLengthCm() : 30;
+                int effectiveMax = isItem ? 0 : inv.getMaxLengthCm() > 0 ? inv.getMaxLengthCm() : 30;
                 boolean fits = isItem || effectiveMin <= tierSpec.maxLengthCm();
                 catchOptions.add(new UnlockedCatchOptionDto(
                         spec.code(),
@@ -550,8 +550,7 @@ public class ProfileAndSocialService {
 
     private static int resolveFittingLengthCm(FishSpec fishSpec, UserFishingInventory inv, int tankMaxLengthCm, boolean isItem) {
         if (isItem) {
-            int raw = inv.getMaxLengthCm() > 0 ? inv.getMaxLengthCm() : 30;
-            return Math.min(raw, tankMaxLengthCm);
+            return 0;
         }
         int minLen = inv.getMinLengthCm();
         int maxLen = inv.getMaxLengthCm();

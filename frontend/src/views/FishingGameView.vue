@@ -4,7 +4,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import FishingLandscape from '../components/FishingLandscape.vue'
 import BaitShop from '../components/BaitShop.vue'
 import { Volume2, VolumeX, X } from 'lucide-vue-next'
-import HanziWriter from 'hanzi-writer'
+import type HanziWriter from 'hanzi-writer'
+import { useWritingTheme } from '../utils/writingTheme'
 import { createFishingAudio } from '../utils/fishingAudio'
 import {
   minigameApi,
@@ -22,6 +23,7 @@ import { usePlacementStore } from '../stores/placement'
 import FishArtwork from '../components/FishArtwork.vue'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import FishingDialog from '../components/FishingDialog.vue'
+import potionIcon from '../assets/minigames/wheel-potion.svg'
 import shopIcon from '../assets/minigames/fishing-shop-color.png'
 import bookIcon from '../assets/minigames/fishing-book-color.png'
 import FishDetailModal from '../components/FishDetailModal.vue'
@@ -51,6 +53,8 @@ interface AmbientBubble {
   delaySec: number
   opacity: number
 }
+
+const { createWriter, chalkboard } = useWritingTheme()
 
 const AMBIENT_BUBBLES: AmbientBubble[] = [
   { leftPct: 14, bottomPct: 8, size: 3.5, durationSec: 11, delaySec: 0, opacity: 0.45 },
@@ -252,7 +256,8 @@ function sellEntry(entry: BasketEntry, confirmed = false) {
 const bobberX = ref(FISHING_ZONES[initialZone].idleBobber.x)
 const bobberY = ref(FISHING_ZONES[initialZone].idleBobber.y)
 const splashActive = ref(false)
-const bitingFishIndex = ref<number | null>(null)
+const approachMs = 850
+const approachDelayMs = ref(0)
 const writerContainer = ref<HTMLElement | null>(null)
 let writerInstance: ReturnType<typeof HanziWriter.create> | null = null
 
@@ -271,6 +276,14 @@ const bait = computed(() => fishingState.value?.fishingBait ?? economyStore.fish
 const premiumBait = computed(() => fishingState.value?.premiumBait ?? 0)
 const luckPotions = computed(() => fishingState.value?.luckPotions ?? economyStore.luckPotions)
 const luckBuffRemainingSec = ref(0)
+let luckDeadline = 0
+function setLuckTimer(seconds: number) {
+  luckDeadline = Date.now() + Math.max(0, seconds) * 1000
+  updateLuckTimer()
+}
+function updateLuckTimer() {
+  luckBuffRemainingSec.value = Math.max(0, Math.ceil((luckDeadline - Date.now()) / 1000))
+}
 const usePremiumBait = ref(false)
 const baitPrice = computed(() => fishingState.value?.baitPrice ?? 20)
 const inventory = computed(() => fishingState.value?.inventory ?? [])
@@ -315,7 +328,7 @@ interface BasketEntry {
 const basketEntries = computed<BasketEntry[]>(() => {
   const list: BasketEntry[] = []
   for (const f of inventory.value) {
-    if ((f.shinyQuantity ?? 0) > 0) {
+    if (getFishArtSpec(f.code).category === 'creature' && (f.shinyQuantity ?? 0) > 0) {
       list.push({
         key: `${f.code}-shiny`,
         item: f,
@@ -482,7 +495,6 @@ function resetBobberToIdle() {
   bobberX.value = activeZone.value.idleBobber.x
   bobberY.value = activeZone.value.idleBobber.y
   splashActive.value = false
-  bitingFishIndex.value = null
 }
 
 function selectFishingZone(zone: HskFishingZone) {
@@ -516,7 +528,7 @@ async function loadFishingState() {
   try {
     const state = await minigameApi.getFishingState()
     fishingState.value = state
-    luckBuffRemainingSec.value = Math.max(0, state.luckBuffRemainingSeconds ?? 0)
+    setLuckTimer(state.luckBuffRemainingSeconds ?? 0)
     economyStore.updateWallet(state.coins, state.fishingBait, state.premiumBait)
     economyStore.applyLuckBuff(
       state.luckPotions ?? 0,
@@ -529,11 +541,11 @@ async function loadFishingState() {
 }
 
 async function handleUseLuckPotion() {
-  if (busyAction.value || luckPotions.value < 1) return
+  if (busyAction.value || luckPotions.value < 1 || luckBuffRemainingSec.value > 0) return
   busyAction.value = true
   try {
     const res = await minigameApi.useLuckPotion()
-    luckBuffRemainingSec.value = Math.max(0, res.luckBuffRemainingSeconds)
+    setLuckTimer(res.luckBuffRemainingSeconds)
     economyStore.applyLuckBuff(res.luckPotions, res.luckBuffExpiresAt, res.luckBuffRemainingSeconds)
     await loadFishingState()
     showToast('🧪 Đã kích hoạt Thuốc May Mắn (15 phút). ' + luckEffect, 'success')
@@ -553,11 +565,7 @@ function handleGlobalKeyDown(e: KeyboardEvent) {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeyDown)
-  luckBuffTicker = window.setInterval(() => {
-    if (luckBuffRemainingSec.value > 0) {
-      luckBuffRemainingSec.value = Math.max(0, luckBuffRemainingSec.value - 1)
-    }
-  }, 1000)
+  luckBuffTicker = window.setInterval(updateLuckTimer, 500)
   await loadFishingState()
 })
 
@@ -634,6 +642,8 @@ function castRod() {
       const delayMs = 1800 + Math.floor(Math.random() * 1800) // 1.8–3.6 seconds hidden wait
       statusText.value = `Holyy đã thả phao (${zone.titleVi})... Chờ mặt nước động!`
 
+      // Time the silhouette to reach the hook as the strike window opens.
+      approachDelayMs.value = delayMs - approachMs
       biteTimer = window.setTimeout(() => {
         startTimingBar()
       }, delayMs)
@@ -649,7 +659,6 @@ function startTimingBar() {
   bobberX.value = activeZone.value.waterSpot.x
   bobberY.value = activeZone.value.waterSpot.y + 5
   splashActive.value = true
-  bitingFishIndex.value = Math.floor(Math.random() * activeZone.value.ambientFish.length)
   if (musicEnabled.value) {
     fishingAudio.playBiteChime()
   }
@@ -770,7 +779,7 @@ async function reelInAndStartChallenge() {
 function mountBlindWriter(char: string) {
   cleanupWriter()
   if (!writerContainer.value) return
-  writerInstance = HanziWriter.create(writerContainer.value, char, {
+  writerInstance = createWriter(writerContainer.value, char, {
     width: 220,
     height: 220,
     padding: 12,
@@ -778,10 +787,6 @@ function mountBlindWriter(char: string) {
     showCharacter: false,
     showHintAfterMisses: 2,
     highlightOnComplete: true,
-    strokeColor: '#1E1612',
-    drawingColor: '#C8431D',
-    highlightColor: '#D99B07',
-    outlineColor: '#EADFD0',
   })
   writerInstance.quiz({
     onComplete: () => {
@@ -1025,22 +1030,6 @@ async function sellCaughtImmediately() {
           </button>
         </div>
 
-        <button
-          v-if="luckPotions > 0"
-          type="button"
-          :disabled="busyAction"
-          @click="handleUseLuckPotion"
-          class="px-3 py-1.5 rounded-full bg-[#E0EFEA] dark:bg-emerald-900/40 text-[#2E6254] dark:text-emerald-200 font-bold text-xs flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-          :title="'Dùng 1 lọ (15 phút). ' + luckEffect"
-        >
-          <span>Thuốc MM ({{ luckPotions }})</span>
-        </button>
-        <div
-          v-if="luckBuffRemainingSec > 0"
-          class="px-3 py-1.5 rounded-full bg-[#5B8A7E] text-white font-bold text-xs flex items-center gap-1.5"
-        >
-          <span>Thuốc MM · {{ formatCountdown(luckBuffRemainingSec) }}</span>
-        </div>
       </div>
     </section>
 
@@ -1105,7 +1094,7 @@ async function sellCaughtImmediately() {
           <!-- The school shares the bobber's coordinate system. -->
           <div class="pointer-events-none absolute inset-0 overflow-hidden select-none">
             <FishingSchool :key="activeZone.code" :fish="activeZone.ambientFish"
-              :biting="phase === 'TIMING' ? bitingFishIndex : null" :hook-x="bobberX" :hook-y="bobberY" />
+              :bite-spot="phase === 'WAITING' || phase === 'TIMING' ? activeZone.waterSpot : undefined" />
 
             <!-- Minimal Geometric Floating Bubbles -->
             <span
@@ -1310,6 +1299,19 @@ async function sellCaughtImmediately() {
                       : 'holyy-sway'
                 "
               >
+                <!-- The mouth shares the bobber's origin, including its tug animation. -->
+                <g v-if="phase === 'WAITING' || phase === 'TIMING'" aria-hidden="true"
+                  class="bite-shadow" :class="{ approaching: phase === 'WAITING' }"
+                  :style="{ animationDelay: approachDelayMs + 'ms', animationDuration: approachMs + 'ms' }">
+                  <g class="bite-body">
+                    <path d="M0 -1 Q8 -11 22 -11 Q29 -18 40 -17 L36 -9
+                      Q44 -6 51 -3 L51 3 Q44 6 40 7 L44 12 Q36 12 32 10
+                      Q19 14 7 8 Q2 5 0 2 L6 0 Z" />
+                    <path class="bite-tail" d="M48 -4 Q53 -1 60 -7 Q65 -11 70 -11
+                      Q68 -5 64 0 Q68 5 70 11 Q65 11 60 7 Q53 1 48 4 Z" />
+                    <path class="bite-fin" d="M15 7 Q19 16 29 17 L24 7 Z" />
+                  </g>
+                </g>
                 <circle v-if="phase === 'TIMING'" cx="0" cy="0" r="10" :fill="activeZone.rayColor" opacity="0.55" />
                 <circle cx="0" cy="0" r="4.5" fill="#FFFFFF" opacity="0.95" />
                 <circle cx="0" cy="0" r="2" :fill="phase === 'TIMING' ? '#E5A93B' : activeZone.waterDeep" opacity="0.8" />
@@ -1457,6 +1459,24 @@ async function sellCaughtImmediately() {
 
             <!-- Depth Indicator + Large Translucent Circular Fishing Rod Button -->
             <div class="flex flex-col items-center gap-1.5">
+              <button
+                class="luck-bottle" type="button" :class="{ active: luckBuffRemainingSec > 0 }"
+                :disabled="busyAction || luckBuffRemainingSec > 0 || !luckPotions"
+                :aria-label="luckBuffRemainingSec ? 'May mắn còn ' + formatCountdown(luckBuffRemainingSec) : 'Dùng thuốc may mắn, còn ' + luckPotions + ' lọ'"
+                :title="luckBuffRemainingSec ? luckEffect : (luckPotions ? 'Dùng 1 lọ trong 15 phút. ' + luckEffect : 'Đã hết thuốc may mắn')"
+                @click="handleUseLuckPotion">
+                <template v-if="luckBuffRemainingSec">
+                  <svg viewBox="0 0 60 60" aria-hidden="true">
+                    <path v-for="n in 4" :key="n" :transform="'rotate(' + n*90 + ' 30 30)'"
+                      d="M30 28C21 22 13 13 20 7Q26 3 30 10Q35 3 40 7C47 13 39 22 30 28" />
+                  </svg>
+                  <span>{{ formatCountdown(luckBuffRemainingSec) }}</span>
+                </template>
+                <template v-else>
+                  <img :src="potionIcon" alt="" />
+                  <b>{{ luckPotions }}</b>
+                </template>
+              </button>
               <!-- Depth Readout -->
               <div class="flex flex-col items-center leading-none text-white/90 select-none">
                 <span class="rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold tracking-wide">{{ activeZone.depthLabel }}</span>
@@ -1528,7 +1548,7 @@ async function sellCaughtImmediately() {
             class="pointer-events-none absolute bottom-4 left-4 z-20 flex items-center gap-2 text-[11px] font-medium text-white/85"
           >
             <span class="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-[2px]">
-              Mồi: {{ usePremiumBait ? `Xịn ${premiumBait}` : bait }}
+              {{ usePremiumBait ? 'Mồi xịn' : 'Mồi' }}: {{ usePremiumBait ? premiumBait : bait }}
             </span>
           </div>
         </div>
@@ -1683,7 +1703,7 @@ async function sellCaughtImmediately() {
           <div
             ref="writerContainer"
             class="w-[220px] h-[220px] rounded-2xl border-2 border-[#DECBB3] shadow-inner flex items-center justify-center"
-            style="background-color: #fff8eb"
+            :class="{ 'chalkboard-surface': chalkboard }" style="background-color: #fff8eb"
           />
           <div class="flex items-center gap-3">
             <button class="holyy-btn holyy-btn-soft text-xs" @click="revealBlindOutline">
@@ -1758,7 +1778,7 @@ async function sellCaughtImmediately() {
           <span v-if="catchResult.shiny" class="text-fuchsia-600">✨ Shiny </span>{{ catchResult.fish.nameVi }}
         </h3>
         <div
-          v-if="catchResult.caughtLengthCm"
+          v-if="!catchResult.fish.isItem && catchResult.caughtLengthCm"
           class="inline-flex items-center gap-1.5 rounded-full bg-cyan-100 border border-cyan-300 px-3 py-1 text-xs font-black text-cyan-900"
         >
           📏 Chiều dài: {{ (catchResult.caughtLengthCm / 100).toFixed(2) }}m ({{ catchResult.caughtLengthCm }} cm)
@@ -1913,7 +1933,7 @@ async function sellCaughtImmediately() {
 
                   <!-- Top-right Shiny Discovered Badge -->
                   <span
-                    v-if="species.shinyDiscovered"
+                    v-if="!species.isItem && species.shinyDiscovered"
                     class="absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none bg-gradient-to-r from-fuchsia-500 to-amber-400 text-white shadow-xs"
                     title="Đã câu được bản Shiny!"
                   >
@@ -2013,7 +2033,7 @@ async function sellCaughtImmediately() {
 
       <!-- Toggle Normal vs Shiny inside Codex Modal -->
       <div
-        v-if="selectedCodexSpecies.discovered"
+        v-if="selectedCodexSpecies.discovered && getFishArtSpec(selectedCodexSpecies.code).category === 'creature'"
         class="inline-flex items-center gap-1 rounded-xl bg-black/25 p-1 border border-white/15"
       >
         <button
@@ -2069,10 +2089,10 @@ async function sellCaughtImmediately() {
           🎣 Đã câu:
           <strong>
             {{ selectedCodexSpecies.totalCaught }} lần
-            <template v-if="selectedCodexSpecies.shinyTotalCaught"> ({{ selectedCodexSpecies.shinyTotalCaught }} ✨)</template>
+            <template v-if="!selectedCodexSpecies.isItem && selectedCodexSpecies.shinyTotalCaught"> ({{ selectedCodexSpecies.shinyTotalCaught }} ✨)</template>
           </strong>
         </span>
-        <span v-if="selectedCodexSpecies.discovered && (selectedCodexSpecies.maxLengthCm ?? 0) > 0">
+        <span v-if="!selectedCodexSpecies.isItem && selectedCodexSpecies.discovered && (selectedCodexSpecies.maxLengthCm ?? 0) > 0">
           📏 Dài: <strong>{{ ((selectedCodexSpecies.minLengthCm || 0) / 100).toFixed(2) }}m – {{ ((selectedCodexSpecies.maxLengthCm || 0) / 100).toFixed(2) }}m</strong>
         </span>
       </div>
@@ -2128,6 +2148,19 @@ async function sellCaughtImmediately() {
   filter: drop-shadow(0 2px 1px #34200c4d);
 }
 .fish-tools img { width: 100%; height: 100%; transform: scale(1.17); }
+.luck-bottle {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px;
+  background: #ffffff32; border: 1px solid #fff9; border-radius: 50%; cursor: pointer;
+  transition: transform .18s; backdrop-filter: blur(3px);
+}
+.luck-bottle:disabled { cursor: default; }
+.luck-bottle:disabled:not(.active) { opacity: .6; }
+.luck-bottle:enabled:hover { transform: scale(1.08); }
+.luck-bottle img { width: 32px; }
+.luck-bottle b { position: absolute; right: -4px; bottom: -2px; background: #185b47; color: white; font-size: 11px; min-width: 18px; padding: 1px 4px; border-radius: 12px; }
+.luck-bottle.active { width: 54px; height: 54px; background: #168358; border-color: #a4ffc8; box-shadow: inset 0 2px 6px #98ffaf66, 0 0 14px #49e69266; }
+.luck-bottle svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #cbffae55; transform: rotate(31deg); }
+.luck-bottle span { position: relative; color: white; font: 800 12px var(--font-sans); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #083c1b; }
 .premium-bait {
   position: relative;
   display: grid;
@@ -2245,6 +2278,32 @@ async function sellCaughtImmediately() {
   50% {
     transform: translateY(3px);
   }
+}
+
+.bite-shadow { fill: #000; opacity: .88; }
+.bite-shadow.approaching {
+  animation-name: approachHook;
+  animation-fill-mode: both;
+  animation-timing-function: linear;
+}
+@keyframes approachHook {
+  0% { opacity: 0; transform: translate(130px, 58px) rotate(20deg) scale(.72); }
+  35% { opacity: .65; transform: translate(74px, 40px) rotate(26deg) scale(.88); }
+  78% { opacity: .83; transform: translate(21px, 8px) rotate(15deg); }
+  100% { opacity: .88; transform: translate(0, 0) rotate(9deg); }
+}
+.bite-body { animation: tugHook .56s ease-in-out infinite alternate; }
+.bite-tail { transform-origin: 49px 0; animation: flickTail .22s ease-in-out infinite alternate; }
+.bite-fin { transform-origin: 17px 7px; animation: fanFin .38s ease-in-out infinite alternate; }
+@keyframes tugHook { from { transform: rotate(4deg); } to { transform: rotate(13deg); } }
+@keyframes flickTail {
+  from { transform: rotate(-14deg) scaleX(.78); }
+  to { transform: rotate(14deg); }
+}
+@keyframes fanFin { from { transform: rotate(-15deg); } to { transform: rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bite-shadow.approaching { display: none; }
+  .bite-body, .bite-tail, .bite-fin, .holyy-bite-jiggle { animation: none; }
 }
 
 @keyframes holyyBiteJiggle {

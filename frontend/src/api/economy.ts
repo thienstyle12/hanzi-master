@@ -43,7 +43,7 @@ export interface LuckyWheelSlice {
   index: number
   code: string
   label: string
-  rewardType: 'COIN' | 'BAIT' | 'LUCK_POTION' | string
+  rewardType: 'COIN' | 'BAIT' | 'LUCK_POTION' | 'CHALKBOARD' | string
   amount: number
   weightPercent: number
 }
@@ -58,7 +58,7 @@ export interface LuckyWheelSpinResult {
   sliceIndex: number
   code: string
   label: string
-  rewardType: 'COIN' | 'BAIT' | 'LUCK_POTION' | string
+  rewardType: 'COIN' | 'BAIT' | 'LUCK_POTION' | 'CHALKBOARD' | string
   amount: number
   freeSpin?: boolean
   costPaid?: number
@@ -77,6 +77,8 @@ export interface CoinTransactionItem {
 }
 
 export interface EconomySummary {
+  chalkboardOwned: boolean
+  chalkboardActive: boolean
   coins: number
   fishingBait: number
   premiumBait?: number
@@ -235,6 +237,8 @@ export interface ArcheryHitResult {
 }
 
 export const economyApi = {
+  setChalkboard: (active: boolean) =>
+    apiFetch<EconomySummary>('/api/v1/economy/chalkboard?active=' + active, { method: 'POST' }),
   getSummary: () => apiFetch<EconomySummary>('/api/v1/economy/summary'),
   unlockLesson: (lessonId: number) =>
     apiFetch<UnlockLessonResult>(`/api/v1/economy/lessons/${lessonId}/unlock`, { method: 'POST' }),
@@ -244,6 +248,10 @@ export const economyApi = {
     apiFetch<EconomySummary>(`/api/v1/economy/milestones/${milestoneCode}/claim`, { method: 'POST' }),
   claimWeeklyCheckin: () =>
     apiFetch<EconomySummary>('/api/v1/economy/weekly-checkin', { method: 'POST' }),
+  spinLuckyWheelTen: () =>
+    apiFetch<{ rewards: LuckyWheelSlice[]; freeSpin: boolean; costPaid: number; summary: EconomySummary }>(
+      '/api/v1/economy/wheel/spin-ten', { method: 'POST' },
+    ),
   spinLuckyWheel: () =>
     apiFetch<LuckyWheelSpinResult>('/api/v1/economy/wheel/spin', { method: 'POST' }),
 }

@@ -169,7 +169,7 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(jsonPath("$.data.lessonUnlockCost").value(100))
                 .andExpect(jsonPath("$.data.luckyWheel.spunToday").value(false))
                 .andExpect(jsonPath("$.data.luckyWheel.extraSpinCost").value(30))
-                .andExpect(jsonPath("$.data.luckyWheel.slices.length()").value(10))
+                .andExpect(jsonPath("$.data.luckyWheel.slices.length()").value(11))
                 .andExpect(jsonPath("$.data.archeryDailyEarned").value(0))
                 .andExpect(jsonPath("$.data.archeryDailyCap").value(100));
 
@@ -219,6 +219,8 @@ class EconomyAndMinigamesControllerTest {
         int potionsAfterSpin1 = wheelData.path("luckPotions").asInt();
         if ("COIN".equals(rewardType)) {
             assertEquals(80 + rewardAmount, coinsAfterSpin1);
+        } else if ("CHALKBOARD".equals(rewardType)) {
+            assertEquals(true, wheelData.at("/summary/chalkboardOwned").asBoolean());
         } else if ("LUCK_POTION".equals(rewardType)) {
             assertEquals(rewardAmount, potionsAfterSpin1);
         } else {
@@ -237,6 +239,8 @@ class EconomyAndMinigamesControllerTest {
         int rewardAmount2 = wheelData2.path("amount").asInt();
         if ("COIN".equals(rewardType2)) {
             assertEquals(coinsAfterSpin1 - 30 + rewardAmount2, wheelData2.path("coins").asInt());
+        } else if ("CHALKBOARD".equals(rewardType2)) {
+            assertEquals(true, wheelData2.at("/summary/chalkboardOwned").asBoolean());
         } else if ("LUCK_POTION".equals(rewardType2)) {
             assertEquals(coinsAfterSpin1 - 30, wheelData2.path("coins").asInt());
             assertEquals(potionsAfterSpin1 + rewardAmount2, wheelData2.path("luckPotions").asInt());
@@ -357,12 +361,90 @@ class EconomyAndMinigamesControllerTest {
     }
 
     @Test
-    void wheelTicketsMatchAllTenPrizes() {
-        int[] counts = new int[10];
-        for (int ticket = 0; ticket < 1000; ticket++) counts[EconomyService.wheelPrize(ticket).index()]++;
-        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{280, 220, 160, 110, 80, 70, 50, 24, 5, 1}, counts);
-        assertEquals(300, EconomyService.wheelPrize(998).amount());
-        assertEquals(999, EconomyService.wheelPrize(999).amount());
+    void onlyCreaturesHaveLengthAndShinyVariants() {
+        for (var spec : FishCatalog.all()) {
+            if (FishCatalog.isItem(spec.code())) {
+                assertEquals(null, FishCatalog.rollLengthCm(spec));
+                assertEquals(false, FishCatalog.rollShiny(spec));
+                assertEquals(0, FishCatalog.shinySellPrice(spec));
+            } else {
+                assertEquals(true, FishCatalog.rollLengthCm(spec) > 0);
+                assertEquals(spec.sellPrice() * 3, FishCatalog.shinySellPrice(spec));
+            }
+        }
+    }
+
+    @Test
+    void tenSpinsChargeUpfrontAndApplyAllRewards() throws Exception {
+        String email = "wheel10@example.com";
+        String auth = "Bearer " + registerUserAndGetToken(email);
+        var user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        String url = "/api/v1/economy/wheel/spin-ten";
+        user.setCoins(269);
+        userRepository.save(user);
+        mockMvc.perform(post(url).header("Authorization", auth)).andExpect(status().isBadRequest());
+        assertEquals(269, user.getCoins());
+        for (int cost : List.of(270, 300)) {
+            int bait = user.getFishingBait();
+            int potions = user.getLuckPotions();
+            user.setCoins(cost);
+            userRepository.save(user);
+            var result = mockMvc.perform(post(url).header("Authorization", auth))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.rewards.length()").value(10))
+                    .andExpect(jsonPath("$.data.freeSpin").value(cost == 270))
+                    .andExpect(jsonPath("$.data.costPaid").value(cost)).andReturn();
+            var data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+            int coins = 0;
+            for (var prize : data.path("rewards")) {
+                int amount = prize.path("amount").asInt();
+                switch (prize.path("rewardType").asText()) {
+                    case "COIN" -> coins += amount;
+                    case "BAIT" -> bait += amount;
+                    case "LUCK_POTION" -> potions += amount;
+                    case "CHALKBOARD" -> assertEquals(true, data.at("/summary/chalkboardOwned").asBoolean());
+                    default -> throw new AssertionError(prize);
+                }
+            }
+            assertEquals(coins, data.at("/summary/coins").asInt());
+            assertEquals(bait, data.at("/summary/fishingBait").asInt());
+            assertEquals(potions, data.at("/summary/luckPotions").asInt());
+        }
+    }
+
+    @Test
+    void chalkboardRequiresUnlockAndCanBeToggled(@Autowired EconomyService service) throws Exception {
+        String email = "chalkboard@example.com";
+        String auth = "Bearer " + registerUserAndGetToken(email);
+        String url = "/api/v1/economy/chalkboard";
+        mockMvc.perform(post(url).param("active", "true").header("Authorization", auth))
+                .andExpect(status().isBadRequest());
+        User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        service.grantWheelPrize(user, EconomyService.wheelPrize(999, false));
+        assertEquals(false, user.isChalkboardActive());
+        for (boolean active : List.of(true, false)) {
+            mockMvc.perform(post(url).param("active", String.valueOf(active)).header("Authorization", auth))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/v1/economy/summary").header("Authorization", auth))
+                    .andExpect(jsonPath("$.data.chalkboardOwned").value(true))
+                    .andExpect(jsonPath("$.data.chalkboardActive").value(active))
+                    .andExpect(jsonPath("$.data.luckyWheel.slices.length()").value(10));
+        }
+    }
+
+    @Test
+    void wheelTicketsMatchAllPrizes() {
+        int[] counts = new int[11];
+        int[] ownedCounts = new int[10];
+        for (int ticket = 0; ticket < 1000; ticket++) {
+            counts[EconomyService.wheelPrize(ticket, false).index()]++;
+            ownedCounts[EconomyService.wheelPrize(ticket, true).index()]++;
+        }
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{300, 220, 160, 110, 80, 50, 50, 24, 5, 1}, ownedCounts);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{295, 220, 160, 110, 80, 50, 50, 24, 5, 1, 5}, counts);
+        assertEquals(300, EconomyService.wheelPrize(993, false).amount());
+        assertEquals(999, EconomyService.wheelPrize(994, false).amount());
+        assertEquals(999, EconomyService.wheelPrize(999, true).amount());
     }
 
     @Test
@@ -509,7 +591,6 @@ class EconomyAndMinigamesControllerTest {
                 .andExpect(jsonPath("$.data.baitRemaining").value(2))
                 .andExpect(jsonPath("$.data.newDiscovery").value(true))
                 .andExpect(jsonPath("$.data.catchId").isNumber())
-                .andExpect(jsonPath("$.data.caughtLengthCm").isNumber())
                 .andExpect(jsonPath("$.data.fish.zoneCode").value("HSK1"))
                 .andExpect(jsonPath("$.data.fish.sellPrice", greaterThan(0)))
                 .andReturn();
@@ -517,11 +598,14 @@ class EconomyAndMinigamesControllerTest {
         JsonNode caughtFish = objectMapper.readTree(catchRes.getResponse().getContentAsString())
                 .path("data").path("fish");
         JsonNode caught = objectMapper.readTree(catchRes.getResponse().getContentAsString()).path("data");
+        boolean isItem = FishCatalog.isItem(caughtFish.path("code").asText());
+        assertEquals(!isItem, caught.path("caughtLengthCm").isNumber());
+        if (isItem) assertEquals(false, caught.path("shiny").asBoolean());
         mockMvc.perform(get("/api/v1/games/fishing/catches/" + caughtFish.path("code").asText())
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(caught.path("catchId").asLong()))
-                .andExpect(jsonPath("$.data[0].lengthCm").value(caught.path("caughtLengthCm").asInt()));
+                .andExpect(jsonPath("$.data[0].lengthCm").value(isItem ? (Object) null : caught.path("caughtLengthCm").asInt()));
         int expectedSellPrice = caughtFish.path("sellPrice").asInt();
 
         // Catch in HSK2 zone (2 -> 1) and HSK3 zone (1 -> 0) and verify zone-specific fish

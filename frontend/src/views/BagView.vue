@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { showCoinChange } from '../utils/showCoinChange'
-import { baitDescriptions, luckEffect } from '../api/economy'
+import boardIcon from '../assets/minigames/wheel-chalkboard.svg'
+import { economyApi, baitDescriptions, luckEffect } from '../api/economy'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -20,7 +21,7 @@ type RarityTier = 'MYTHIC' | 'SUPER_RARE' | 'RARE' | 'COMMON' | 'TRASH'
 
 interface UnifiedBagItem {
   key: string
-  kind: 'bait' | 'premium_bait' | 'skin_key' | 'luck_potion' | 'fish'
+  kind: 'chalkboard' | 'bait' | 'premium_bait' | 'skin_key' | 'luck_potion' | 'fish'
   name: string
   subtitle: string
   description: string
@@ -72,7 +73,7 @@ interface BagBasketEntry {
 const basketEntries = computed<BagBasketEntry[]>(() => {
   const list: BagBasketEntry[] = []
   for (const f of fishingState.value?.inventory ?? []) {
-    if ((f.shinyQuantity ?? 0) > 0) {
+    if (getFishArtSpec(f.code).category === 'creature' && (f.shinyQuantity ?? 0) > 0) {
       list.push({
         key: `${f.code}-shiny`,
         item: f,
@@ -99,7 +100,13 @@ const totalBasketValue = computed(() =>
   basketEntries.value.reduce((acc, e) => acc + e.qty * e.unitPrice, 0),
 )
 
-const consumableItems = computed<UnifiedBagItem[]>(() => [
+const resourceItems = computed<UnifiedBagItem[]>(() => [
+  ...(economyStore.summary?.chalkboardOwned ? [{
+    key: 'chalkboard', kind: 'chalkboard' as const,
+    name: 'Bảng phấn', subtitle: 'Chủ đề viết · Vĩnh viễn',
+    description: 'Viết bằng phấn trắng trên bảng xanh ở mọi bài tập và trò chơi. Tắt để trở về giấy và mực đen.',
+    sourceLabel: 'Vòng quay may mắn', qty: 1, rarity: 'MYTHIC' as const,
+  }] : []),
   {
     key: 'resource-bait',
     kind: 'bait',
@@ -197,7 +204,7 @@ const decorItems = computed<UnifiedBagItem[]>(() =>
 )
 
 const allItems = computed<UnifiedBagItem[]>(() => [
-  ...consumableItems.value,
+  ...resourceItems.value,
   ...creatureItems.value,
   ...decorItems.value,
 ])
@@ -205,7 +212,7 @@ const allItems = computed<UnifiedBagItem[]>(() => [
 const visibleItems = computed<UnifiedBagItem[]>(() => {
   switch (activeTab.value) {
     case 'items':
-      return consumableItems.value
+      return resourceItems.value
     case 'creatures':
       return creatureItems.value
     case 'decor':
@@ -297,6 +304,19 @@ async function handleBuyOneBait(premium: boolean) {
     showToast(`Đã mua +1 Mồi câu (-${res.totalCost} Xu)!`, 'success')
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Không đủ Xu để mua mồi.', 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function toggleChalkboard() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const next = await economyApi.setChalkboard(!economyStore.summary?.chalkboardActive)
+    economyStore.applySummary(next)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Không thể đổi chủ đề.', 'error')
   } finally {
     busy.value = false
   }
@@ -437,7 +457,7 @@ async function handleEquippedFromModal() {
 
 const sidebarTabs = computed(() => [
   { key: 'all' as BagCategoryTab, label: 'Toàn Bộ', icon: Package, badge: allItems.value.length },
-  { key: 'items' as BagCategoryTab, label: 'Vật Phẩm', icon: KeyRound, badge: consumableItems.value.length },
+  { key: 'items' as BagCategoryTab, label: 'Vật Phẩm', icon: KeyRound, badge: resourceItems.value.length },
   { key: 'creatures' as BagCategoryTab, label: 'Sinh Vật', icon: Fish, badge: creatureItems.value.length },
   { key: 'decor' as BagCategoryTab, label: 'Trang Trí', icon: Sparkles, badge: decorItems.value.length },
   { key: 'aquarium' as BagCategoryTab, label: 'Bể Cá', icon: Compass, badge: null },
@@ -587,6 +607,7 @@ const sidebarTabs = computed(() => [
                   />
 
                   <!-- Silver Hook + Coiled Pink Earthworm (Mồi thường) -->
+                  <img v-else-if="item.kind === 'chalkboard'" :src="boardIcon" alt="Bảng phấn" class="relative z-10 w-[84%]" />
                   <svg v-else-if="item.iconKind === 'bait'" viewBox="0 0 64 64" class="relative z-10 w-[76%] h-[76%]" fill="none">
                     <!-- Silver steel hook -->
                     <circle cx="43" cy="14" r="5" stroke="#CBD5E1" stroke-width="3.6" />
@@ -634,7 +655,7 @@ const sidebarTabs = computed(() => [
                   <span
                     class="absolute bottom-0.5 right-1.5 z-10 text-xs font-black tracking-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
                   >
-                    {{ item.qty }}
+                    {{ item.kind === 'chalkboard' && economyStore.summary?.chalkboardActive ? '✓' : item.qty }}
                   </span>
                   </button>
                 </div>
@@ -682,6 +703,7 @@ const sidebarTabs = computed(() => [
                 :shiny="Boolean(selectedItem.isShiny)"
                 :size="60"
               />
+              <img v-else-if="selectedItem.kind === 'chalkboard'" :src="boardIcon" alt="Bảng phấn" class="w-16" />
               <svg v-else-if="selectedItem.iconKind === 'bait'" viewBox="0 0 64 64" class="w-14 h-14" fill="none">
                 <circle cx="43" cy="14" r="5" stroke="#CBD5E1" stroke-width="3.6" />
                 <path d="M40 18 L38 38 C38 47 26 49 22 41 C19 35 21 26 26 21 L29 29 C26 32 26 37 28 40" stroke="#94A3B8" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
@@ -741,7 +763,11 @@ const sidebarTabs = computed(() => [
 
             <!-- Compact Stats Line -->
             <div class="flex flex-wrap gap-2 text-xs font-bold">
-              <span class="rounded-lg bg-[#EAE0CB] dark:bg-white/10 px-2.5 py-1">
+              <span v-if="selectedItem.kind === 'chalkboard'" role="status"
+                class="rounded-lg bg-[#155643] text-white px-2.5 py-1">
+                {{ economyStore.summary?.chalkboardActive ? '✓ Đang dùng' : 'Chưa kích hoạt' }}
+              </span>
+              <span v-else class="rounded-lg bg-[#EAE0CB] dark:bg-white/10 px-2.5 py-1">
                 Số lượng: {{ selectedItem.qty }}
               </span>
               <span
@@ -786,6 +812,13 @@ const sidebarTabs = computed(() => [
                   Quay Skin ngay
                 </button>
               </template>
+
+              <button v-else-if="selectedItem.kind === 'chalkboard'" type="button"
+                :disabled="busy" :aria-pressed="economyStore.summary?.chalkboardActive"
+                class="w-full rounded-xl bg-[#155643] px-4 py-3 text-sm font-black text-white hover:brightness-110 cursor-pointer disabled:opacity-60"
+                @click="toggleChalkboard">
+                {{ economyStore.summary?.chalkboardActive ? 'Tắt Bảng phấn' : 'Kích hoạt Bảng phấn' }}
+              </button>
 
               <template v-else-if="selectedItem.kind === 'luck_potion'">
                 <button

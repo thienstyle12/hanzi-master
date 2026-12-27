@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke-linecap="round">
+  <path id="worm" d="M16 84Q21 98 34 81L70 39C91 14 111 33 101 55S68 76 78 96" stroke="#331828" stroke-width="23"/>
+  <path d="M16 84Q21 98 34 81L70 39C91 14 111 33 101 55S68 76 78 96" stroke="#f0606e" stroke-width="15"/>
+  <path d="M16 83Q21 92 32 78L68 36Q86 16 98 31M99 53L95 59M77 77L75 82" stroke="#ffb6a0" stroke-width="5"/>
+  <path d="M34 70L46 80M46 56L57 66M59 42L70 52M84 61L95 70" stroke="#ac3340" stroke-width="3"/>
+  <path d="M26 62Q1 29 30 24Q47 21 49 40" stroke="#321819" stroke-width="13"/>
+  <path d="M26 62Q1 29 30 24Q47 21 49 40" stroke="#bcd4ea" stroke-width="6"/>
+  <circle cx="49" cy="41" r="8" stroke="#321819" stroke-width="5" fill="#ffe59b"/>
+</svg>

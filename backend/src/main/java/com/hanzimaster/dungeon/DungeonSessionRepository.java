@@ -28,6 +28,7 @@ public interface DungeonSessionRepository extends JpaRepository<DungeonSession, 
             SELECT s FROM DungeonSession s
             WHERE s.status = 'WAITING'
               AND s.mode = 'COOP'
+              AND :userId NOT MEMBER OF s.hiddenInviteUsers
               AND (s.guestUser.id = :userId OR s.hostUser.id IN :friendIds)
             ORDER BY s.createdAt DESC
             """)

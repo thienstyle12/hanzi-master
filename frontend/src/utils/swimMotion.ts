@@ -19,15 +19,15 @@ export function startStroke(code: string, index: number, direction: number): Swi
     cadence: cadence * (.94 + index%4 * .055), depth: 0 }
 }
 
-// Slow down before reversing, then accelerate out of the turn. Yaw runs
-// through a front view, so the body never has to flip across a single frame.
+// Ease into a turn and accelerate out with the next tail stroke.
 export function advanceStroke(m: SwimMotion, dt: number, dir: number, pitch: number, drive: number) {
   const desired = dir > 0 ? 0 : Math.PI
-  const step = dt * (drive > 1 ? 7.5 : 3.9)
+  const step = dt * (drive > 1.4 ? 6.8 : 3.45)
   m.yaw += Math.max(-step, Math.min(step, desired - m.yaw))
   m.pitch += (pitch - m.pitch) * (1 - Math.exp(-dt*5))
   const turn = Math.sin(m.yaw)
-  m.thrust += (drive - m.thrust) * (1 - Math.exp(-dt * 4.5))
+  const impulse = 1 + .13 * Math.sin(m.beat * 2 - .7)
+  m.thrust += (drive * impulse * (1 - .54 * turn) - m.thrust) * (1 - Math.exp(-dt * 5))
   m.beat += dt * m.cadence * (.43 + m.thrust*.62 + turn*.4)
   m.depth += dt * 1.45
   return Math.cos(m.yaw)

@@ -130,6 +130,20 @@ public class DungeonService {
     }
 
     @Transactional
+    public void dismissInvite(String email, Long sessionId) {
+        Long userId = economyService.findUser(email).getId();
+        DungeonSession room = sessionRepository.findLockedById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Phòng không tồn tại."));
+        Long hostId = room.getHostUser().getId();
+        if (!"WAITING".equals(room.getStatus()) || !"COOP".equals(room.getMode())
+                || hostId.equals(userId) || !socialService.areFriends(hostId, userId)
+                || (room.getGuestUser() != null && !room.getGuestUser().getId().equals(userId))) {
+            throw new IllegalArgumentException("Lời mời không còn khả dụng.");
+        }
+        room.getHiddenInviteUsers().add(userId);
+    }
+
+    @Transactional
     public DungeonSessionDto startDungeon(String email, StartDungeonRequest request) {
         User host = economyService.lockUser(email);
         if (host.getDungeonTickets() < 1) throw new IllegalArgumentException("Bạn cần 1 vé thám hiểm.");
@@ -172,9 +186,10 @@ public class DungeonService {
         session.setGuestUser(invitedFriend);
         session.setHearts(3);
         session.setMaxHearts(3);
-        session.setHostEnergy(INITIAL_ENERGY);
-        session.setGuestEnergy(INITIAL_ENERGY);
-        session.setMaxEnergy(INITIAL_ENERGY);
+        int initialEnergy = isCoop ? 450 : INITIAL_ENERGY;
+        session.setHostEnergy(initialEnergy);
+        session.setGuestEnergy(initialEnergy);
+        session.setMaxEnergy(initialEnergy);
         session.setHostRow(0);
         session.setHostCol(0);
         session.setGuestRow(0);
@@ -289,10 +304,11 @@ public class DungeonService {
         int manhattan = Math.abs(curRow - targetRow) + Math.abs(curCol - targetCol);
         boolean isAdjacent = manhattan == 1;
         boolean isSameCell = manhattan == 0;
-        boolean canFastTravelVisited = target.isVisited() && isWalkableOrOpenable(target);
+        boolean canFastTravel = target.isRevealed()
+                && ("EMPTY".equals(target.getType()) || target.isVisited() && isWalkableOrOpenable(target));
 
-        if (!isAdjacent && !isSameCell && !canFastTravelVisited) {
-            throw new IllegalArgumentException("Bạn chỉ có thể bước sang ô kề cạnh hoặc quay lại ô đã đi qua.");
+        if (!isAdjacent && !isSameCell && !canFastTravel) {
+            throw new IllegalArgumentException("Bạn chỉ có thể bước sang ô kề cạnh hoặc dịch chuyển đến ô trống đã sáng.");
         }
 
         // If already known as ROCK, cannot move there
@@ -567,7 +583,6 @@ public class DungeonService {
         // Fixed start & final boss / chest layout
         CellState start = grid.get(0).get(0);
         start.setType("EMPTY");
-        start.setRevealed(true); // ONLY the starting cell is lit initially!
         start.setVisited(true);
 
         CellState finalChest = grid.get(rows - 1).get(cols - 1);
@@ -641,6 +656,7 @@ public class DungeonService {
         }
 
         state.setGrid(grid);
+        revealCellAndNeighbors(state, 0, 0);
         return state;
     }
 
@@ -876,7 +892,10 @@ public class DungeonService {
 
     private MapState deserializeState(String json) {
         try {
-            return objectMapper.readValue(json, MapState.class);
+            MapState state = objectMapper.readValue(json, MapState.class);
+            // Existing saves may have only the spawn tile lit.
+            revealCellAndNeighbors(state, 0, 0);
+            return state;
         } catch (Exception ex) {
             throw new IllegalStateException("Không thể đọc trạng thái bản đồ thám hiểm.", ex);
         }

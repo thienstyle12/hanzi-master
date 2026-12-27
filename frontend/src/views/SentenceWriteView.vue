@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CitrusSpin from '../components/CitrusSpin.vue'
-import HanziWriter from 'hanzi-writer'
+import type HanziWriter from 'hanzi-writer'
+import { useWritingTheme } from '../utils/writingTheme'
 import {
   AlertCircle,
   ArrowLeft,
@@ -55,6 +56,8 @@ interface CharSlot {
   mistakes: number
   blindUsed: boolean
 }
+
+const { createWriter, chalkboard, palette } = useWritingTheme()
 
 const props = defineProps<{ lessonId?: number }>()
 
@@ -212,7 +215,10 @@ function drawSmoothStroke(
   ctx.stroke()
 }
 
+watch(chalkboard, () => redrawCanvas())
+
 function redrawCanvas() {
+  const board = chalkboard.value
   const canvas = canvasRef.value
   if (!canvas) return
   const cssWidth = canvasCols.value * cellSize.value
@@ -245,18 +251,18 @@ function redrawCanvas() {
     const s = cellSize.value
     const isActiveSlot = idx < chars.length
 
-    ctx.fillStyle = isActiveSlot ? '#fffdf9' : '#f4ecdf'
+    ctx.fillStyle = board ? (isActiveSlot ? '#154c3e' : '#113d34') : isActiveSlot ? '#fffdf9' : '#f4ecdf'
     ctx.fillRect(x, y, s, s)
 
     // Outer cell border
-    ctx.strokeStyle = isActiveSlot ? '#d6c6ad' : '#e8dcc9'
+    ctx.strokeStyle = board ? '#598579' : isActiveSlot ? '#d6c6ad' : '#e8dcc9'
     ctx.lineWidth = 1
     ctx.setLineDash([])
     ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1)
 
     if (idx < totalSlots) {
       // Crosshair + diagonal 米字格 guidelines
-      ctx.strokeStyle = 'rgba(169, 154, 132, 0.34)'
+      ctx.strokeStyle = board ? '#ffffff38' : 'rgba(169, 154, 132, 0.34)'
       ctx.lineWidth = 1
       ctx.setLineDash([4, 4])
       ctx.beginPath()
@@ -274,7 +280,7 @@ function redrawCanvas() {
 
     if (isActiveSlot) {
       // Subtle slot index number
-      ctx.fillStyle = 'rgba(125, 111, 93, 0.7)'
+      ctx.fillStyle = board ? '#ddf2daaa' : 'rgba(125, 111, 93, 0.7)'
       ctx.font = '600 10px "Be Vietnam Pro", system-ui, sans-serif'
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
@@ -282,7 +288,7 @@ function redrawCanvas() {
 
       // Faint watermark character ONLY when blindMode is OFF
       if (!blindMode.value) {
-        ctx.fillStyle = 'rgba(31, 25, 21, 0.13)'
+        ctx.fillStyle = board ? '#fffef52e' : 'rgba(31, 25, 21, 0.13)'
         ctx.font = `${Math.round(s * 0.66)}px "KaiTi", "STKaiti", "Noto Serif SC", "Songti SC", serif`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -293,8 +299,8 @@ function redrawCanvas() {
 
   // Draw all committed strokes + current active stroke
   const lineWidth = Math.max(3.5, cellSize.value * 0.056)
-  ctx.strokeStyle = '#1f1915'
-  ctx.fillStyle = '#1f1915'
+  ctx.strokeStyle = palette.value.drawingColor
+  ctx.fillStyle = palette.value.drawingColor
   ctx.lineWidth = lineWidth
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
@@ -546,18 +552,13 @@ function mountWriterForActiveSlot() {
   const slot = activeSlot.value
   if (!slot || !writerTargetRef.value) return
 
-  writer = HanziWriter.create(writerTargetRef.value, slot.charValue, {
+  writer = createWriter(writerTargetRef.value, slot.charValue, {
     width: 240,
     height: 240,
     padding: 16,
     showOutline: !blindMode.value,
     strokeAnimationSpeed: 1,
     delayBetweenStrokes: 200,
-    strokeColor: '#2f2823',
-    radicalColor: '#db5410',
-    outlineColor: '#e8dcc9',
-    drawingColor: '#db5410',
-    drawingWidth: 16,
     showHintAfterMisses: 2,
     highlightOnComplete: true,
   })
@@ -992,7 +993,7 @@ onBeforeUnmount(() => {
 
         <!-- Gridded Canvas Area -->
         <div ref="canvasWrapperRef" class="flex justify-center">
-          <div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-inner">
+          <div :class="{ 'chalkboard-surface': chalkboard }" class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-inner">
             <canvas
               ref="canvasRef"
               :style="{
@@ -1263,7 +1264,7 @@ onBeforeUnmount(() => {
 
         <div class="text-center">
           <div class="mx-auto flex w-fit flex-col items-center">
-            <div class="hanzi-grid relative h-[240px] w-[240px] overflow-hidden rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/40">
+            <div :class="{ 'chalkboard-surface': chalkboard }" class="hanzi-grid relative h-[240px] w-[240px] overflow-hidden rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/40">
               <div ref="writerTargetRef" class="h-full w-full" />
             </div>
             <p class="mt-2 text-xs text-stone-400">

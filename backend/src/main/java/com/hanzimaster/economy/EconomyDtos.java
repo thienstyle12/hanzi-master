@@ -73,6 +73,9 @@ public final class EconomyDtos {
     ) {
     }
 
+    public record LuckyWheelBatchResponse(List<LuckyWheelSliceDto> rewards, boolean freeSpin,
+                                          int costPaid, EconomySummaryDto summary) {}
+
     public record LuckyWheelSpinResponse(
             int sliceIndex,
             String code,
@@ -103,6 +106,8 @@ public final class EconomyDtos {
             int premiumBait,
             int skinKeys,
             int luckPotions,
+            boolean chalkboardOwned,
+            boolean chalkboardActive,
             Instant luckBuffExpiresAt,
             long luckBuffRemainingSeconds,
             int baitPrice,

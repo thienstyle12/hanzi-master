@@ -13,7 +13,7 @@ const selling = ref(false)
 const error = ref('')
 const options = computed(() => catches.value.filter(c => c.shiny === props.shiny)
   .sort((a, b) => (b.lengthCm ?? -1) - (a.lengthCm ?? -1) || a.id - b.id))
-const rarityLabel = computed(() => getFishArtSpec(props.code).category === 'item' ? 'Vật phẩm' : 'Sinh vật')
+const isItem = computed(() => getFishArtSpec(props.code).category === 'item')
 
 watch(() => [props.open, props.code, props.shiny] as const, async ([open, code]) => {
   if (!open || !code) return
@@ -62,16 +62,16 @@ function toggleCatch(id: number) {
 <template>
   <Teleport to="body">
     <div v-if="open" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4" @click.self="!selling && emit('close')">
-      <section role="dialog" aria-modal="true" aria-label="Chọn con để bán" class="no-snow-cap w-full max-w-md rounded-2xl border border-amber-700/40 bg-[#29231e] p-5 text-stone-100 shadow-xl">
+      <section role="dialog" aria-modal="true" aria-label="Chọn để bán" class="no-snow-cap w-full max-w-md rounded-2xl border border-amber-700/40 bg-[#29231e] p-5 text-stone-100 shadow-xl">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold">Chọn con muốn bán</h2>
-            <p class="text-sm text-stone-300">{{ shiny ? '✨ Shiny ' : '' }}{{ name }} · {{ price }} Xu/con</p>
+            <h2 class="text-lg font-bold">Chọn {{ isItem ? 'vật phẩm' : 'con' }} muốn bán</h2>
+            <p class="text-sm text-stone-300">{{ shiny ? '✨ Shiny ' : '' }}{{ name }} · {{ price }} Xu/{{ isItem ? 'cái' : 'con' }}</p>
           </div>
           <button type="button" class="rounded-lg px-3 py-1 text-xl" :disabled="selling" aria-label="Đóng" @click="emit('close')">×</button>
         </div>
         <p v-if="loading" class="py-5 text-sm">Đang tải...</p>
-        <p v-else-if="!options.length" class="py-5 text-sm">Không còn con nào trong giỏ.</p>
+        <p v-else-if="!options.length" class="py-5 text-sm">Giỏ đã trống.</p>
         <div v-else class="my-4 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
           <button v-for="fish in options" :key="fish.id" type="button"
             class="no-snow-cap flex aspect-square min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-xs"
@@ -81,7 +81,8 @@ function toggleCatch(id: number) {
             <span class="min-w-0">
               <span class="block font-bold">{{ fish.shiny ? '✨ ' : '' }}{{ name }}</span>
               <span class="block text-[10px] text-stone-300">
-                {{ fish.lengthCm === null ? 'Chưa lưu kích thước' : `${fish.lengthCm} cm` }} · {{ fish.shiny ? 'Shiny' : rarityLabel }}
+                <template v-if="isItem">Vật phẩm</template>
+                <template v-else>{{ fish.lengthCm === null ? 'Chưa lưu kích thước' : `${fish.lengthCm} cm` }} · {{ fish.shiny ? 'Shiny' : 'Sinh vật' }}</template>
               </span>
             </span>
             <span v-if="selected.has(fish.id)" class="text-[10px] font-bold text-amber-300">Đã chọn</span>
