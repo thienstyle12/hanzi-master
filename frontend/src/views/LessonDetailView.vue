@@ -312,8 +312,7 @@ watch(activeTab, stopSpeech)
       <!-- Tab 1: Character Lab -->
       <section v-if="activeTab === 'hanzi'">
         <p v-if="writingCards.length" class="mb-3 text-sm text-stone-600">
-          {{ lesson.newHanziCharacters.length }} chữ Hán mới · {{ lesson.vocabularies.length }} từ vựng.
-          Các mục trùng nhau chỉ hiện một lần. Luyện viết ở đây không tính vào FSRS.
+          Luyện viết ở đây không tính vào FSRS.
         </p>
         <div
           v-if="writingCards.length === 0"

@@ -11,7 +11,6 @@ import {
   Flame,
   Gamepad2,
   Languages,
-  Layers,
   Lock,
   Mic,
   Mountain,
@@ -595,10 +594,6 @@ watch(
 
               <div class="relative z-10 mt-4 flex items-center justify-between border-t border-black/10 pt-3 text-xs holyy-lesson-meta">
                 <div class="flex items-center gap-3 font-semibold">
-                  <span class="inline-flex items-center gap-1">
-                    <Layers class="h-3.5 w-3.5 text-[#9A4B16] dark:text-[var(--night-accent)]" />
-                    {{ lesson.newHanziCount }} chữ Hán mới
-                  </span>
                   <span class="inline-flex items-center gap-1">
                     <BookMarked class="h-3.5 w-3.5 text-[#9A4B16] dark:text-[var(--night-accent)]" />
                     {{ lesson.newVocabCount }} từ vựng
