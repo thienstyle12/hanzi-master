@@ -24,14 +24,14 @@ class RateLimitFilterTest {
         };
 
         for (int i = 0; i < 15; i++) {
-            MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+            MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/auth/google");
             req.addHeader("CF-Connecting-IP", "203.0.113.42");
             MockHttpServletResponse res = new MockHttpServletResponse();
             filter.doFilter(req, res, passThrough);
             assertEquals(200, res.getStatus());
         }
 
-        MockHttpServletRequest blockedReq = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        MockHttpServletRequest blockedReq = new MockHttpServletRequest("POST", "/api/v1/auth/google");
         blockedReq.addHeader("CF-Connecting-IP", "203.0.113.42");
         MockHttpServletResponse blockedRes = new MockHttpServletResponse();
         filter.doFilter(blockedReq, blockedRes, passThrough);

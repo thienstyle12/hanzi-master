@@ -1,5 +1,7 @@
 package com.hanzimaster.srs;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.auth.User;
@@ -29,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class SrsControllerTest {
+class SrsControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -103,14 +105,8 @@ class SrsControllerTest {
     }
 
     private String registerAndGetToken() throws Exception {
-        MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "srs_learner@example.com",
-                                "password", "Learner123",
-                                "displayName", "Learner"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult res = mockMvc.perform(googleLogin("srs_learner@example.com", "Learner"))
+                .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(res.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

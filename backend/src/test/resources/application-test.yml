@@ -17,7 +17,6 @@ app:
     refresh-expiration-ms: 604800000
   admin:
     seed-email: admin@hanzimaster.local
-    seed-password: Admin123!
   ai:
     gemini:
       api-key:

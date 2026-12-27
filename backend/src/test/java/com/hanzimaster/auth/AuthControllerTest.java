@@ -37,73 +37,42 @@ class AuthControllerTest {
     @MockitoBean
     private GoogleTokenVerifier googleTokenVerifier;
 
+    @Autowired
+    private UserRepository users;
+
     @Test
-    void registerLoginRefreshAndProfileFlow() throws Exception {
-        String registerBody = objectMapper.writeValueAsString(Map.of(
-                "email", "hocvien@example.com",
-                "password", "Secret123",
-                "displayName", "Minh Anh"
-        ));
+    void passwordEndpointsAreDisabled() throws Exception {
+        for (String path : new String[]{"register", "login"}) {
+            mockMvc.perform(post("/api/v1/auth/" + path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "email", "former@example.com", "password", "Secret123", "displayName", "Learner"))))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
 
-        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(registerBody))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.user.email").value("hocvien@example.com"))
-                .andExpect(jsonPath("$.data.user.role").value("USER"))
-                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                .andReturn();
-
-        // Duplicate registration -> 409
-        mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(registerBody))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.success").value(false));
-
-        // Login with wrong password -> 401
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "hocvien@example.com",
-                                "password", "WrongPass"
-                        ))))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.success").value(false));
-
-        // Login with valid credentials -> 200
-        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "hocvien@example.com",
-                                "password", "Secret123"
-                        ))))
+    @Test
+    void googleLinksExistingAccountAndRejectsOtherSubjects() throws Exception {
+        User local = new User();
+        local.setEmail("learner@gmail.com");
+        local.setDisplayName("Learner");
+        local.setCoins(123);
+        local.setPasswordHash("legacy");
+        long id = users.save(local).getId();
+        when(googleTokenVerifier.verify("verified")).thenReturn(
+                new GoogleTokenVerifier.GoogleUserInfo("sub1", local.getEmail(), "Google Name", null));
+        mockMvc.perform(post("/api/v1/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("idToken", "verified"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                .andReturn();
-
-        JsonNode loginJson = objectMapper.readTree(loginResult.getResponse().getContentAsString());
-        String accessToken = loginJson.path("data").path("accessToken").asText();
-        String refreshToken = objectMapper.readTree(regResult.getResponse().getContentAsString())
-                .path("data").path("refreshToken").asText();
-
-        // /me without token -> 401
-        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(jsonPath("$.data.user.id").value(id))
+                .andExpect(jsonPath("$.data.user.authProvider").value("GOOGLE"))
+                .andExpect(jsonPath("$.data.user.displayName").value("Learner"));
+        org.junit.jupiter.api.Assertions.assertEquals(123, users.findById(id).orElseThrow().getCoins());
+        when(googleTokenVerifier.verify("other")).thenReturn(
+                new GoogleTokenVerifier.GoogleUserInfo("sub2", local.getEmail(), "Other", null));
+        mockMvc.perform(post("/api/v1/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("idToken", "other"))))
                 .andExpect(status().isUnauthorized());
-
-        // /me with valid access token -> 200
-        mockMvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + accessToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.displayName").value("Minh Anh"));
-
-        // Refresh token -> 200
-        mockMvc.perform(post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("refreshToken", refreshToken))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
     }
 
     @Test
@@ -170,42 +139,11 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.user.id").value(createdUserId));
 
-        // 4. Existing LOCAL user links safely by verified Google email
-        MvcResult localReg = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "localuser@gmail.com",
-                                "password", "Secret123",
-                                "displayName", "Local User"
-                        ))))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long localUserId = objectMapper.readTree(localReg.getResponse().getContentAsString())
-                .path("data").path("user").path("id").asLong();
-
-        when(googleTokenVerifier.verify("valid-google-token-local"))
-                .thenReturn(new GoogleTokenVerifier.GoogleUserInfo(
-                        "google-sub-999",
-                        "localuser@gmail.com",
-                        "Local User Google",
-                        "https://lh3.googleusercontent.com/a/avatar2"
-                ));
-
-        mockMvc.perform(post("/api/v1/auth/google")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("idToken", "valid-google-token-local"))))
+        String refresh = firstJson.path("data").path("refreshToken").asText();
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("refreshToken", refresh))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.user.id").value(localUserId))
-                .andExpect(jsonPath("$.data.user.avatarUrl").value("https://lh3.googleusercontent.com/a/avatar2"));
-
-        // Local password still works after Google link
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "localuser@gmail.com",
-                                "password", "Secret123"
-                        ))))
-                .andExpect(status().isOk());
+                .andExpect(jsonPath("$.data.user.id").value(createdUserId));
 
         // 5. Invalid Google token -> 401
         when(googleTokenVerifier.verify("bad-token"))

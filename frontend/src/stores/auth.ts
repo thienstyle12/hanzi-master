@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { authApi, type AuthResponse, type LoginPayload, type RegisterPayload, type UserProfile } from '../api/auth'
+import { authApi, type AuthResponse, type UserProfile } from '../api/auth'
 import { TOKEN_KEYS } from '../api/client'
 
 function readStoredUser(): UserProfile | null {
@@ -44,20 +44,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function login(payload: LoginPayload) {
-    loading.value = true
-    error.value = null
-    try {
-      const data = await authApi.login(payload)
-      applySession(data)
-    } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Đăng nhập thất bại'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
   async function loginWithGoogle(idToken: string) {
     loading.value = true
     error.value = null
@@ -66,20 +52,6 @@ export const useAuthStore = defineStore('auth', () => {
       applySession(data)
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Đăng nhập Google thất bại'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function register(payload: RegisterPayload) {
-    loading.value = true
-    error.value = null
-    try {
-      const data = await authApi.register(payload)
-      applySession(data)
-    } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Đăng ký thất bại'
       throw err
     } finally {
       loading.value = false
@@ -127,9 +99,7 @@ export const useAuthStore = defineStore('auth', () => {
     error,
     isAuthenticated,
     isAdmin,
-    login,
     loginWithGoogle,
-    register,
     logout,
     init,
     refreshProfile,

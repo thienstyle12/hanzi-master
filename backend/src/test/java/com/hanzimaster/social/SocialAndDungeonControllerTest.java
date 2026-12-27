@@ -1,5 +1,7 @@
 package com.hanzimaster.social;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.auth.User;
@@ -36,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class SocialAndDungeonControllerTest {
+class SocialAndDungeonControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -109,14 +111,8 @@ class SocialAndDungeonControllerTest {
     }
 
     private String registerUser(String email, String displayName) throws Exception {
-        MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", email,
-                                "password", "password123",
-                                "displayName", displayName
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult res = mockMvc.perform(googleLogin(email, displayName))
+                .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(res.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

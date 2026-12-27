@@ -1,14 +1,12 @@
 package com.hanzimaster.auth;
 
 import com.hanzimaster.auth.dto.AuthDtos.*;
-import com.hanzimaster.common.DuplicateResourceException;
 import com.hanzimaster.common.ResourceNotFoundException;
 import com.hanzimaster.social.SkinCatalog;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,46 +17,8 @@ import java.time.Instant;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
-
-    @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase();
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new DuplicateResourceException("Email này đã được đăng ký");
-        }
-
-        User user = new User();
-        user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setDisplayName(request.displayName().trim());
-        user.setRole(UserRole.USER);
-        user.setAuthProvider(AuthProvider.LOCAL);
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
-        user = userRepository.save(user);
-
-        return buildAuthResponse(user);
-    }
-
-    @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseThrow(() -> new BadCredentialsException("Email hoặc mật khẩu không đúng"));
-
-        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
-            throw new BadCredentialsException("Tài khoản này đăng nhập bằng Google. Vui lòng chọn 'Tiếp tục với Google'.");
-        }
-
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new BadCredentialsException("Email hoặc mật khẩu không đúng");
-        }
-
-        return buildAuthResponse(user);
-    }
 
     public AuthProvidersDto getAuthProviders() {
         return new AuthProvidersDto(
@@ -77,9 +37,11 @@ public class AuthService {
                 .orElse(null);
 
         if (user != null) {
-            if (user.getGoogleSub() == null) {
-                user.setGoogleSub(info.sub());
+            if (user.getGoogleSub() != null && !user.getGoogleSub().equals(info.sub())) {
+                throw new BadCredentialsException("Email đã liên kết với một tài khoản Google khác.");
             }
+            user.setGoogleSub(info.sub());
+            user.setAuthProvider(AuthProvider.GOOGLE);
             if (info.avatarUrl() != null && !info.avatarUrl().isBlank()) {
                 user.setAvatarUrl(info.avatarUrl());
             }
@@ -106,7 +68,7 @@ public class AuthService {
     public AuthResponse refresh(RefreshRequest request) {
         try {
             Claims claims = jwtService.parseClaims(request.refreshToken().trim()).getPayload();
-            if (!jwtService.isTokenType(claims, JwtService.TOKEN_TYPE_REFRESH)) {
+            if (!jwtService.isGoogleToken(claims, JwtService.TOKEN_TYPE_REFRESH)) {
                 throw new BadCredentialsException("Refresh token không hợp lệ");
             }
             String email = claims.getSubject();

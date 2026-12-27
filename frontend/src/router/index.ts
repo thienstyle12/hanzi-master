@@ -152,8 +152,7 @@ export const router = createRouter({
     },
     {
       path: '/register',
-      name: 'register',
-      component: AuthView,
+      redirect: { name: 'login' },
     },
     {
       path: '/admin',

@@ -42,7 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = header.substring(BEARER_PREFIX.length()).trim();
         try {
             Claims claims = jwtService.parseClaims(token).getPayload();
-            if (!jwtService.isTokenType(claims, JwtService.TOKEN_TYPE_ACCESS)) {
+            if (!jwtService.isGoogleToken(claims, JwtService.TOKEN_TYPE_ACCESS)) {
                 SecurityContextHolder.clearContext();
                 filterChain.doFilter(request, response);
                 return;

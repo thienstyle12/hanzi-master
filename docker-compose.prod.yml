@@ -31,8 +31,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-hanzimaster}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hanzimaster_dev}
       JWT_SECRET: ${JWT_SECRET:-change-this-production-jwt-secret-key-to-at-least-64-characters-long-2026}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@hanzimaster.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}

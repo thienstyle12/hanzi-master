@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +16,6 @@ import java.time.Instant;
 public class AdminSeeder implements ApplicationRunner {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
 
     @Value("${app.admin.seed-enabled:true}")
     private boolean seedEnabled;
@@ -25,13 +23,10 @@ public class AdminSeeder implements ApplicationRunner {
     @Value("${app.admin.seed-email}")
     private String adminEmail;
 
-    @Value("${app.admin.seed-password}")
-    private String adminPassword;
-
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!seedEnabled) {
+        if (!seedEnabled || adminEmail.isBlank()) {
             return;
         }
         String normalizedEmail = adminEmail.trim().toLowerCase();
@@ -41,7 +36,6 @@ public class AdminSeeder implements ApplicationRunner {
 
         User admin = new User();
         admin.setEmail(normalizedEmail);
-        admin.setPasswordHash(passwordEncoder.encode(adminPassword));
         admin.setDisplayName("Quản trị viên");
         admin.setRole(UserRole.ADMIN);
         admin.setCreatedAt(Instant.now());

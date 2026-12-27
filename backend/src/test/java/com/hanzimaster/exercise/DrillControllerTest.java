@@ -1,5 +1,7 @@
 package com.hanzimaster.exercise;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.curriculum.*;
 import com.hanzimaster.srs.SrsTargetType;
@@ -26,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class DrillControllerTest {
+class DrillControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -127,14 +129,8 @@ class DrillControllerTest {
                 .andExpect(jsonPath("$.data[0].drillType").value("LISTENING"));
 
         // Register user & submit drill results -> updates streak & weakTargets
-        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "drill_user@example.com",
-                                "password", "DrillPass123",
-                                "displayName", "Drill User"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult regRes = mockMvc.perform(googleLogin("drill_user@example.com", "Drill User"))
+                .andExpect(status().isOk())
                 .andReturn();
         String token = objectMapper.readTree(regRes.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

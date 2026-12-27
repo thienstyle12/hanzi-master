@@ -1,5 +1,7 @@
 package com.hanzimaster.exercise;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.curriculum.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class ExerciseControllerTest {
+class ExerciseControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -151,14 +153,8 @@ class ExerciseControllerTest {
                 .andExpect(jsonPath("$.data.encouragementVi").isNotEmpty());
 
         // Register user & submit hand-written sentence practice
-        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "writer@example.com",
-                                "password", "WritePass123",
-                                "displayName", "Writer"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult regRes = mockMvc.perform(googleLogin("writer@example.com", "Writer"))
+                .andExpect(status().isOk())
                 .andReturn();
         String token = objectMapper.readTree(regRes.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

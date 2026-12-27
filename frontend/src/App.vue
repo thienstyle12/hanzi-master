@@ -780,7 +780,7 @@ async function handleLogout() {
                 class="holyy-btn holyy-btn-primary w-full justify-center py-2.5 text-sm"
               >
                 <LogIn class="h-4 w-4" />
-                <span>Đăng nhập / Đăng ký</span>
+                <span>Đăng nhập bằng Google</span>
               </RouterLink>
             </div>
           </template>

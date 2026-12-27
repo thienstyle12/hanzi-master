@@ -64,6 +64,7 @@ export function loadGoogleIdentityScript(): Promise<void> {
       existing.addEventListener(
         'error',
         () => {
+          existing.remove()
           loadPromise = null
           reject(new Error('Không thể tải Google Sign-In SDK'))
         },
@@ -78,6 +79,7 @@ export function loadGoogleIdentityScript(): Promise<void> {
     script.defer = true
     script.onload = () => resolve()
     script.onerror = () => {
+      script.remove()
       loadPromise = null
       reject(new Error('Không thể tải Google Sign-In SDK'))
     }

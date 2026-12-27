@@ -43,7 +43,7 @@ npm install
 npm run dev
 ```
 Truy cập `http://localhost:5173`.
-- **Tài khoản Admin mặc định:** `admin@hanzimaster.local` / `Admin123!` (đổi qua `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+- Đăng nhập chỉ bằng Google. Cấu hình `GOOGLE_CLIENT_ID` trên backend và đặt `ADMIN_EMAIL` thành email Google của quản trị viên khi khởi tạo tài khoản quản trị.
 
 ## Triển khai Production bằng Docker Compose
 
@@ -60,7 +60,7 @@ Truy cập `http://localhost:5173`.
 ## Lộ trình phát triển 5 giai đoạn
 
 - [x] **Giai đoạn 0:** Khung Modular Monolith, PostgreSQL + Flyway schema, dữ liệu mẫu Hán ngữ 1, xem lộ trình & chi tiết bài học (ẩn/hiện Pinyin + Hanzi Writer).
-- [x] **Giai đoạn 1:** Đăng ký/đăng nhập JWT, phân quyền `USER`/`ADMIN`, trang Admin CRUD & import hàng loạt bài học/từ vựng từ CSV/Excel (`.xlsx`).
+- [x] **Giai đoạn 1:** Đăng nhập Google và quản lý phiên bằng JWT, phân quyền `USER`/`ADMIN`, trang Admin CRUD & import hàng loạt bài học/từ vựng từ CSV/Excel (`.xlsx`).
 - [x] **Giai đoạn 2:** Flashcard 2 chiều FSRS-4.5 (tự đánh dấu chữ nhiều nét `≥ 9` nét là chữ khó), luyện viết nét Hanzi Writer đồng bộ SRS, phản xạ mặt chữ, chuỗi ngày học (streak) & tiến độ bài học.
 - [x] **Giai đoạn 3:** Luyện viết cả câu liền mạch trên bảng canvas (hỗ trợ viết mù + Gemini Vision chấm từng chữ), sắp xếp câu (5 câu/bài), điền từ & dịch câu (6 câu/bài), viết đoạn văn chấm AI và mốc **Đọc dịch đoạn văn tổng hợp sau mỗi 3 bài**.
 - [x] **Giai đoạn 4:** Chụp ảnh bài viết tay từ điện thoại (`cropperjs` cắt/xoay/tăng tương phản & nén), cache SHA-256 & quota/ngày, chấm điểm chữ & đoạn văn qua Gemini Vision AI, giao diện Self-Review.

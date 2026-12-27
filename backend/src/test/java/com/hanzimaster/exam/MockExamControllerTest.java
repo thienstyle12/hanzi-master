@@ -1,5 +1,7 @@
 package com.hanzimaster.exam;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class MockExamControllerTest {
+class MockExamControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -129,14 +131,8 @@ class MockExamControllerTest {
     @Test
     void submitExamGradesScoresBuildsPartBreakdownAndSavesAttempt() throws Exception {
         // Register user to obtain JWT
-        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "examtaker@example.com",
-                                "password", "Secret123",
-                                "displayName", "Exam Taker"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult regResult = mockMvc.perform(googleLogin("examtaker@example.com", "Exam Taker"))
+                .andExpect(status().isOk())
                 .andReturn();
         JsonNode regJson = objectMapper.readTree(regResult.getResponse().getContentAsString());
         String jwt = regJson.path("data").path("accessToken").asText();

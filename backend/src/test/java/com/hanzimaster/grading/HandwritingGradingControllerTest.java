@@ -1,5 +1,7 @@
 package com.hanzimaster.grading;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.curriculum.*;
@@ -25,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class HandwritingGradingControllerTest {
+class HandwritingGradingControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -92,14 +94,8 @@ class HandwritingGradingControllerTest {
     }
 
     private String registerUser(String email) throws Exception {
-        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", email,
-                                "password", "HandPass123",
-                                "displayName", "Paper Writer"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult regRes = mockMvc.perform(googleLogin(email, "Paper Writer"))
+                .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(regRes.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

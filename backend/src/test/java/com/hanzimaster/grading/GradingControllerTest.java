@@ -1,5 +1,7 @@
 package com.hanzimaster.grading;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.curriculum.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class GradingControllerTest {
+class GradingControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -88,14 +90,8 @@ class GradingControllerTest {
                         ))))
                 .andExpect(status().isUnauthorized());
 
-        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "essay_writer@example.com",
-                                "password", "EssayPass123",
-                                "displayName", "Essay Writer"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult regRes = mockMvc.perform(googleLogin("essay_writer@example.com", "Essay Writer"))
+                .andExpect(status().isOk())
                 .andReturn();
         String token = objectMapper.readTree(regRes.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

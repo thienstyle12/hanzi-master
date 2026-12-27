@@ -30,29 +30,8 @@ export interface AuthProvidersResponse {
   googleClientId: string
 }
 
-export interface RegisterPayload {
-  email: string
-  password: string
-  displayName: string
-}
-
-export interface LoginPayload {
-  email: string
-  password: string
-}
-
 export const authApi = {
   getProviders: () => apiFetch<AuthProvidersResponse>('/api/v1/auth/providers'),
-  register: (payload: RegisterPayload) =>
-    apiFetch<AuthResponse>('/api/v1/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  login: (payload: LoginPayload) =>
-    apiFetch<AuthResponse>('/api/v1/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
   loginWithGoogle: (idToken: string) =>
     apiFetch<AuthResponse>('/api/v1/auth/google', {
       method: 'POST',

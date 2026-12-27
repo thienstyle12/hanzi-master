@@ -44,10 +44,9 @@ Kiểm tra `.gitignore` để **KHÔNG** đẩy nhầm file `.env`, key API th�
    - `POSTGRES_USER`: username Neon
    - `POSTGRES_PASSWORD`: password Neon
    - `JWT_SECRET`: bấm Generate trên Render hoặc nhập chuỗi ngẫu nhiên dài >= 64 ký tự
-   - `ADMIN_EMAIL`: email quản trị bạn muốn (ví dụ `admin@yourdomain.com`)
-   - `ADMIN_PASSWORD`: mật khẩu quản trị thật mạnh (tuyệt đối không dùng `Admin123!`)
+   - `ADMIN_EMAIL`: email Google của quản trị viên (ví dụ `admin@yourdomain.com`)
    - `GEMINI_API_KEY`: API key Google AI Studio của bạn
-   - `GOOGLE_CLIENT_ID`: Client ID đăng nhập Google (nếu bật Google Login)
+   - `GOOGLE_CLIENT_ID`: Client ID đăng nhập Google (bắt buộc)
    - `CORS_ALLOWED_ORIGINS`: tạm điền `http://localhost:5173`, **sau khi xong Bước 4 sẽ quay lại sửa thành URL Vercel/Cloudflare Pages thật** (ví dụ `https://holyy.vercel.app`)
 5. Bấm Deploy và chờ ~3–5 phút cho tới khi status chuyển sang **Live**. Ghi lại URL backend, ví dụ: `https://holyy-backend.onrender.com`.
 6. Kiểm tra nhanh bằng cách mở trình duyệt vào `https://holyy-backend.onrender.com/api/v1/health` — thấy JSON `"success": true` là Backend đã chạy ngon!
@@ -83,7 +82,7 @@ Kiểm tra `.gitignore` để **KHÔNG** đẩy nhầm file `.env`, key API th�
      `https://holyy-web.vercel.app`
      *(Nếu dùng cả preview domain của Vercel, có thể thêm `CORS_ALLOWED_ORIGIN_PATTERNS=https://*.vercel.app`)*.
    - Nếu tài khoản Admin đã seed thành công, bạn có thể đổi `ADMIN_SEED_ENABLED=false`.
-2. Nếu bạn dùng nút **Đăng nhập bằng Google**:
+2. Cấu hình **Đăng nhập bằng Google** (bắt buộc)
    - Vào **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID**.
    - Trong mục **Authorized JavaScript origins**, thêm `https://holyy-web.vercel.app`.
 

@@ -1,5 +1,7 @@
 package com.hanzimaster.admin;
 
+import com.hanzimaster.auth.GoogleLoginSupport;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hanzimaster.curriculum.LessonType;
@@ -30,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-class AdminCurriculumControllerTest {
+class AdminCurriculumControllerTest extends GoogleLoginSupport {
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,12 +41,7 @@ class AdminCurriculumControllerTest {
     private ObjectMapper objectMapper;
 
     private String loginAsAdmin() throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "admin@hanzimaster.local",
-                                "password", "Admin123!"
-                        ))))
+        MvcResult result = mockMvc.perform(googleLogin("admin@hanzimaster.local", "Admin"))
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString())
@@ -52,14 +49,8 @@ class AdminCurriculumControllerTest {
     }
 
     private String registerRegularUser() throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "regular@example.com",
-                                "password", "UserPass123",
-                                "displayName", "Regular User"
-                        ))))
-                .andExpect(status().isCreated())
+        MvcResult result = mockMvc.perform(googleLogin("regular@example.com", "Regular User"))
+                .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();

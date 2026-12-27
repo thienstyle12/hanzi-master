@@ -58,9 +58,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String tier = null;
         int limit = 0;
 
-        if (path.startsWith("/api/v1/auth/login")
-                || path.startsWith("/api/v1/auth/register")
-                || path.startsWith("/api/v1/auth/google")) {
+        if (path.startsWith("/api/v1/auth/google")) {
             tier = "AUTH";
             limit = authPerMin;
         } else if (path.startsWith("/api/v1/translate")

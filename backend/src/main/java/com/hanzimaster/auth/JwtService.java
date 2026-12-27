@@ -54,6 +54,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("uid", user.getId())
+                .claim("provider", user.getAuthProvider().name())
                 .claim("role", user.getRole().name())
                 .claim("type", TOKEN_TYPE_ACCESS)
                 .issuedAt(Date.from(now))
@@ -67,6 +68,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("uid", user.getId())
+                .claim("provider", user.getAuthProvider().name())
                 .claim("type", TOKEN_TYPE_REFRESH)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(refreshExpirationMs)))
@@ -81,7 +83,8 @@ public class JwtService {
                 .parseSignedClaims(token);
     }
 
-    public boolean isTokenType(Claims claims, String expectedType) {
-        return expectedType.equals(claims.get("type", String.class));
+    public boolean isGoogleToken(Claims claims, String expectedType) {
+        return AuthProvider.GOOGLE.name().equals(claims.get("provider", String.class))
+                && expectedType.equals(claims.get("type", String.class));
     }
 }
