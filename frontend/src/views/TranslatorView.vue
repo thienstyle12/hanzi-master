@@ -6,7 +6,6 @@ import {
   Check,
   Copy,
   FileAudio,
-  History,
   ImagePlus,
   Languages,
   Loader2,
@@ -15,7 +14,6 @@ import {
   PenTool,
   Sparkles,
   Square,
-  Trash2,
   Type,
   Volume2,
   X,
@@ -57,14 +55,6 @@ interface BrowserSpeechRecognition {
 
 type SpeechRecognitionCtor = new () => BrowserSpeechRecognition
 
-interface HistoryEntry {
-  id: string
-  createdAt: string
-  result: TranslationResult
-}
-
-const HISTORY_STORAGE_KEY = 'holyy_translate_history_v1'
-
 const mode = ref<'text' | 'image' | 'voice'>('text')
 const direction = ref<TranslationDirection>('AUTO')
 const translating = ref(false)
@@ -98,9 +88,6 @@ let activeStream: MediaStream | null = null
 let audioChunks: Blob[] = []
 let recordTimer: number | null = null
 
-// History state
-const history = ref<HistoryEntry[]>(loadHistory())
-
 const speechRecognitionSupported = computed(() => {
   if (typeof window === 'undefined') return false
   const win = window as unknown as {
@@ -119,41 +106,6 @@ const formattedTimer = computed(() => {
   const secs = recordSeconds.value % 60
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 })
-
-function loadHistory(): HistoryEntry[] {
-  try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : []
-  } catch {
-    return []
-  }
-}
-
-function pushHistory(entryResult: TranslationResult) {
-  if (!entryResult.sourceText && !entryResult.translatedText) return
-  const next: HistoryEntry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    createdAt: new Date().toISOString(),
-    result: entryResult,
-  }
-  history.value = [next, ...history.value.filter((h) => h.result.sourceText !== entryResult.sourceText)].slice(0, 15)
-  try {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.value))
-  } catch {
-    // ignore storage limits
-  }
-}
-
-function clearHistory() {
-  history.value = []
-  try {
-    localStorage.removeItem(HISTORY_STORAGE_KEY)
-  } catch {
-    // ignore
-  }
-}
 
 function swapDirection() {
   if (direction.value === 'ZH_TO_VI') {
@@ -237,7 +189,6 @@ async function submitTextTranslate() {
   try {
     const res = await translationApi.translateText(textInput.value.trim(), direction.value)
     result.value = res
-    pushHistory(res)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Không thể dịch nội dung lúc này.'
   } finally {
@@ -351,7 +302,6 @@ async function submitImageTranslate() {
   try {
     const res = await translationApi.translateImage(selectedImageFile.value, direction.value)
     result.value = res
-    pushHistory(res)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Không thể xử lý dịch ảnh lúc này.'
   } finally {
@@ -480,7 +430,6 @@ async function submitVoiceTranslate() {
       direction.value,
     )
     result.value = res
-    pushHistory(res)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Không thể dịch giọng nói lúc này.'
   } finally {
@@ -1054,44 +1003,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-
-    <!-- Recent Translation History -->
-    <section v-if="history.length > 0" class="holyy-card rounded-3xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="inline-flex items-center gap-1.5 text-sm font-bold text-stone-900">
-          <History class="h-4 w-4 text-rose-600" />
-          Lịch sử dịch gần đây ({{ history.length }})
-        </h2>
-        <button
-          type="button"
-          @click="clearHistory"
-          class="holyy-btn holyy-btn-ghost px-3 py-1.5 text-xs"
-        >
-          <Trash2 class="h-3.5 w-3.5" />
-          Xóa lịch sử
-        </button>
-      </div>
-
-      <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        <button
-          v-for="item in history"
-          :key="item.id"
-          type="button"
-          @click="result = item.result"
-          class="holyy-choice p-3 text-left"
-        >
-          <div class="flex items-center justify-between text-[10px] font-bold uppercase text-stone-400">
-            <span>{{ item.result.mode }} · {{ item.result.sourceLang }} → {{ item.result.targetLang }}</span>
-          </div>
-          <div class="mt-1 hanzi-font truncate text-xs font-bold text-stone-900">
-            {{ item.result.sourceText }}
-          </div>
-          <div class="mt-0.5 hanzi-font truncate text-xs text-rose-700">
-            {{ item.result.translatedText }}
-          </div>
-        </button>
-      </div>
-    </section>
 
     <HanziStrokeModal :character="modalChar" @close="modalChar = null" />
   </div>
