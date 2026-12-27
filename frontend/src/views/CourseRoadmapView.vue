@@ -597,11 +597,11 @@ watch(
                 <div class="flex items-center gap-3 font-semibold">
                   <span class="inline-flex items-center gap-1">
                     <Layers class="h-3.5 w-3.5 text-[#9A4B16] dark:text-[var(--night-accent)]" />
-                    {{ lesson.newHanziCount }} chữ mới
+                    {{ lesson.newHanziCount }} chữ Hán mới
                   </span>
                   <span class="inline-flex items-center gap-1">
                     <BookMarked class="h-3.5 w-3.5 text-[#9A4B16] dark:text-[var(--night-accent)]" />
-                    {{ lesson.newVocabCount }} từ
+                    {{ lesson.newVocabCount }} từ vựng
                   </span>
                 </div>
 

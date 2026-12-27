@@ -285,7 +285,7 @@ watch(activeTab, stopSpeech)
           :class="{ 'holyy-tab--active': activeTab === 'hanzi' }"
         >
           <Layers class="h-4 w-4" />
-          Chữ Hán mới ({{ writingCards.length }})
+          Luyện viết ({{ writingCards.length }})
         </button>
 
         <button
@@ -311,11 +311,15 @@ watch(activeTab, stopSpeech)
 
       <!-- Tab 1: Character Lab -->
       <section v-if="activeTab === 'hanzi'">
+        <p v-if="writingCards.length" class="mb-3 text-sm text-stone-600">
+          {{ lesson.newHanziCharacters.length }} chữ Hán mới · {{ lesson.vocabularies.length }} từ vựng.
+          Các mục trùng nhau chỉ hiện một lần. Luyện viết ở đây không tính vào FSRS.
+        </p>
         <div
           v-if="writingCards.length === 0"
           class="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500"
         >
-          Bài học này chưa có chữ Hán đơn mới nào được gán.
+          Bài học này chưa có thẻ luyện viết.
         </div>
 
         <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

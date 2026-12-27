@@ -37,17 +37,25 @@ public class CurriculumService {
             throw new ResourceNotFoundException("Không tìm thấy khóa học id=" + courseId);
         }
         return lessonRepository.findByCourseIdOrderByOrderIndexAsc(courseId).stream()
-                .map(lesson -> new LessonSummaryDto(
-                        lesson.getId(),
-                        lesson.getLessonNumber(),
-                        lesson.getOrderIndex(),
-                        lesson.getTitle(),
-                        lesson.getLessonType(),
-                        lesson.getSummary(),
-                        vocabularyRepository.countByLessonId(lesson.getId()),
-                        hanziCharacterRepository.countByFirstLessonId(lesson.getId())
-                ))
+                .map(lesson -> {
+                    long words = vocabularyRepository.countByLessonId(lesson.getId());
+                    return new LessonSummaryDto(
+                            lesson.getId(),
+                            lesson.getLessonNumber(),
+                            lesson.getOrderIndex(),
+                            lesson.getTitle(),
+                            lesson.getLessonType(),
+                            summaryWithWordCount(lesson, words),
+                            words,
+                            hanziCharacterRepository.countByFirstLessonId(lesson.getId())
+                    );
+                })
                 .toList();
+    }
+
+    private static String summaryWithWordCount(Lesson lesson, long words) {
+        String summary = lesson.getSummary();
+        return summary == null ? null : summary.replaceFirst("^[0-9]+(?= từ vựng)", Long.toString(words));
     }
 
     public LessonDetailDto getLessonDetail(Long lessonId) {
@@ -109,7 +117,7 @@ public class CurriculumService {
                 lesson.getOrderIndex(),
                 lesson.getTitle(),
                 lesson.getLessonType(),
-                lesson.getSummary(),
+                summaryWithWordCount(lesson, vocabs.size()),
                 newHanzi,
                 vocabs,
                 grammarPoints,

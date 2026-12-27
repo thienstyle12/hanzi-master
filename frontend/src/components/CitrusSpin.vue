@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Pause, Play } from 'lucide-vue-next'
 
-const defaultLabels = { pause: '暂停', resume: '继续', text: '正在榨取像素' }
+const defaultLabels = { pause: '暂停', resume: '继续', text: '马上就好嘻嘻' }
 const props = withDefaults(defineProps<{
   labels?: Partial<typeof defaultLabels>
   label?: string

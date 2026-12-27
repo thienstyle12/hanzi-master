@@ -43,7 +43,7 @@ function agitateWater(e: MouseEvent) {
   agitated.value = true
   const now = performance.now()
   for (const [idx, phys] of swimPhysicsMap) {
-    const { maxX, minY, maxY } = bounds(phys.bodyPx)
+    const { maxX, minY, maxY } = bounds(idx)
     const away = rect ? e.clientX - rect.left < phys.x + phys.bodyPx/2 : phys.dir > 0
     phys.targetX = away ? maxX : 0
     phys.targetY = phys.crawler ? maxY : minY + Math.random() * Math.max(1, maxY - minY)
@@ -161,15 +161,26 @@ function formatMeters(cm: number): string {
   return `${(cm / 100).toFixed(2)}m`
 }
 
-// Physics uses the animal's visible length. The source PNGs have ~5% padding
-// on each side and SwimmingSprite reserves a further margin for tail beats.
-const visibleFraction = .90 * .87
-function bodyLength(lengthCm: number) {
-  const ratio = lengthCm / props.aquarium.maxLengthCm
-  // Use one scale for all occupants. Leave room for the waterline, sand and tail beats.
-  const scale = Math.min(tankInnerW.value * .78, (tankInnerH.value - 50) / 1.08)
-  return Math.round(Math.max(16, scale * Math.min(1, ratio)))
-}
+const profiles = ref<Record<string, { width: number; height: number }>>({})
+const swimSizes = computed(() => creatureSlots.value.map(slot => {
+  const key = slot ? slot.fishCode + (slot.shiny ? ':shiny' : '') : ''
+  const profile = profiles.value[key] ?? { width: .783, height: .783 }
+  const shape = slot && getFishArtSpec(slot.fishCode).shape
+  const horizontal = shape && (shape.startsWith('fish_') ||
+    ['dragon','swordfish','dolphin','whale_shark','salamander','shrimp','turtle','manta'].includes(shape))
+  const length = Math.max(16, tankInnerW.value * Math.min(1, (slot?.lengthCm ?? 0) / props.aquarium.maxLengthCm))
+  const maxHeight = (tankInnerH.value - 50) / 1.08
+  // Preserve nose-to-tail length for fish. Upright creatures fit by their longest axis.
+  const size = horizontal ? length / profile.width :
+    Math.min(length / Math.max(profile.width, profile.height), maxHeight / profile.height)
+  const width = size * profile.width
+  const height = Math.min(size * profile.height, maxHeight)
+  return { width, height, size, scaleY: height / (size * profile.height),
+    measure(width: number, height: number) {
+      if (width !== profile.width || height !== profile.height) profiles.value[key] = { width, height }
+    },
+  }
+}))
 
 interface SwimPhysics {
   motion: SwimMotion
@@ -201,13 +212,14 @@ let swimRaf: number | null = null
 let resizeObserver: ResizeObserver | null = null
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
-function bounds(size: number) {
-  const minY = 5 + size*.04
-  return { minY, maxY: Math.max(minY, tankInnerH.value - 42 - size*1.04),
-    maxX: Math.max(0, tankInnerW.value - size) }
+function bounds(idx: number) {
+  const { width, height } = swimSizes.value[idx]
+  const minY = 5 + height*.04
+  return { minY, maxY: Math.max(minY, tankInnerH.value - 42 - height*1.04),
+    maxX: Math.max(0, tankInnerW.value - width) }
 }
 
-function rebuildSwimPhysics(preservePosition = false) {
+function rebuildSwimPhysics() {
   const slots = creatureSlots.value
   for (const idx of swimPhysicsMap.keys()) {
     if (!slots[idx]) {
@@ -217,10 +229,10 @@ function rebuildSwimPhysics(preservePosition = false) {
   }
   slots.forEach((slot, idx) => {
     if (!slot) return
-    const bodyPx = bodyLength(slot.lengthCm)
-    const { maxX, minY, maxY } = bounds(bodyPx)
+    const bodyPx = swimSizes.value[idx].width
+    const { maxX, minY, maxY } = bounds(idx)
     const prev = swimPhysicsMap.get(idx)
-    if (preservePosition && prev?.code === slot.fishCode) {
+    if (prev?.code === slot.fishCode) {
       prev.bodyPx = bodyPx
       prev.x = Math.min(maxX, prev.x)
       prev.targetX = Math.min(maxX, prev.targetX)
@@ -259,18 +271,21 @@ function startSwimLoop() {
     const next: Record<number, SwimRenderState> = {}
     for (const [idx, phys] of swimPhysicsMap) {
       const { motion, crawler } = phys
-      const { maxX, minY, maxY } = bounds(phys.bodyPx)
+      const { maxX, minY, maxY } = bounds(idx)
       const fleeing = now < phys.panicUntil
       if (reducedMotion.matches && !fleeing) {
         next[idx] = { x: phys.x, y: phys.y, facing: phys.dir, beat: motion.beat, tiltDeg: 0 }
         continue
       }
-      if (now >= phys.nextDecisionAt && Math.hypot(phys.targetX-phys.x, phys.targetY-phys.y) < 9) {
+      // A near-full-length fish may only have a few pixels to travel.
+      const arrival = Math.min(9, Math.max(1, maxX * .15))
+      if (now >= phys.nextDecisionAt && Math.hypot(phys.targetX-phys.x, phys.targetY-phys.y) < arrival) {
         // Aim into the opposite half of the tank to avoid jitter at the wall.
         const offset = Math.random() * maxX * .38
         phys.targetX = phys.x < maxX/2 ? maxX-offset : offset
         phys.targetY = crawler ? maxY : minY + Math.random() * (maxY-minY)
-        phys.nextDecisionAt = now + (fleeing ? 300 : 1250 + Math.random()*1600)
+        if (maxX <= 1 && !crawler) phys.dir = phys.dir === 1 ? -1 : 1
+        phys.nextDecisionAt = now + (fleeing ? 300 : (maxX < 30 ? 3500 : 1250) + Math.random()*1600)
       }
       const dx = phys.targetX - phys.x
       const dy = phys.targetY - phys.y
@@ -304,26 +319,17 @@ function getSwimRender(idx: number): SwimRenderState {
 onMounted(async () => {
   await nextTick()
   measureTankBox()
-  rebuildSwimPhysics(false)
+  rebuildSwimPhysics()
   startSwimLoop()
 
   if (typeof ResizeObserver !== 'undefined' && tankBoxRef.value) {
-    resizeObserver = new ResizeObserver(() => {
-      measureTankBox()
-      rebuildSwimPhysics(true)
-    })
+    resizeObserver = new ResizeObserver(measureTankBox)
     resizeObserver.observe(tankBoxRef.value)
   }
 })
 
-watch(
-  () => [props.aquarium.tier, props.aquarium.slots.map((s) => `${s.slotType}:${s.slotIndex}:${s.fishCode}:${s.lengthCm}`).join('|')],
-  async () => {
-    await nextTick()
-    measureTankBox()
-    rebuildSwimPhysics(true)
-  },
-)
+watch(swimSizes, rebuildSwimPhysics)
+watch(sizeCode, measureTankBox, { flush: 'post' })
 
 function openPicker(slotType: 'CREATURE' | 'ITEM', slotIndex: number) {
   if (!props.isSelf) return
@@ -645,14 +651,15 @@ function chooseOption(fishCode: string | null, shiny = false) {
             <div
               v-if="slot"
               class="tank-swimmer absolute top-0 left-0 z-20 group cursor-pointer will-change-transform"
-              :style="{ width: bodyLength(slot.lengthCm) + 'px', aspectRatio: 1, transform: `translate3d(${getSwimRender(idx).x}px, ${getSwimRender(idx).y}px, 0)` }"
+              :style="{ width: swimSizes[idx].width + 'px', height: swimSizes[idx].height + 'px', transform: `translate3d(${getSwimRender(idx).x}px, ${getSwimRender(idx).y}px, 0)` }"
               @click.stop="openPicker('CREATURE', idx)"
             >
-              <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="bodyLength(slot.lengthCm) / visibleFraction" class="absolute left-1/2 top-1/2 pointer-events-none"
+              <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="swimSizes[idx].size" :measure-profile="swimSizes[idx].measure" class="absolute left-1/2 top-1/2 pointer-events-none"
                 :beat="getSwimRender(idx).beat" :facing="getSwimRender(idx).facing"
-                :style="{ transform: `translate(-50%, -50%) rotate(${getSwimRender(idx).tiltDeg}deg)` }" />
+                :style="{ transform: `translate(-50%, -50%) rotate(${getSwimRender(idx).tiltDeg}deg) scaleY(${swimSizes[idx].scaleY})` }" />
               <div
-                class="pointer-events-none absolute bottom-[calc(100%-6px)] left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-[2px]"
+                class="pointer-events-none absolute left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-[2px]"
+                :style="{ top: Math.max(-20, 3 - getSwimRender(idx).y) + 'px' }"
               >
                 {{ slot.shiny ? '✨ ' : '' }}{{ slot.nameVi }} ({{ formatMeters(slot.lengthCm) }})
               </div>

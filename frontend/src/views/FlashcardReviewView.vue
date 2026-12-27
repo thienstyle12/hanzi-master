@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Lightbulb,
   Mic,
   Pencil,
   RotateCcw,
@@ -61,7 +60,7 @@ interface SessionItem {
 }
 
 type ReviewPhase = 'study' | 'challenge' | 'summary'
-type ChallengeType = 'write' | 'meaning' | 'speak'
+type ChallengeType = 'write' | 'meaning' | 'speak' | 'listen' | 'translate'
 type ChallengeOutcome = 'active' | 'passed' | 'skipped'
 
 interface ChallengeEntry {
@@ -112,7 +111,8 @@ const challengeIndex = ref(0)
 const activeCharIdx = ref(0)
 const completedCharsCount = ref(0)
 const itemMistakes = ref(0)
-const usedHint = ref(false)
+const writingRatings = new Map<string, 1 | 2 | 3>()
+const syncWarning = ref('')
 const showChallengePinyin = ref(false)
 const challengeOutcome = ref<ChallengeOutcome>('active')
 const writerStatus = ref('')
@@ -163,6 +163,8 @@ const examples = computed(() => currentStudyItem.value ? studyExamples(currentSt
 const currentEntry = computed(() => challengeEntries.value[challengeIndex.value] ?? null)
 const currentChallenge = computed(() => currentEntry.value?.item ?? null)
 const currentChallengeMode = computed<ChallengeType>(() => currentEntry.value?.mode ?? 'write')
+const choiceAnswer = computed(() => (currentChallengeMode.value === 'translate'
+  ? currentChallenge.value?.hanzi : currentChallenge.value?.meaningVi)?.trim() ?? '')
 const activeChallengeChar = computed(() => {
   if (!currentChallenge.value) return ''
   return currentChallenge.value.hanziChars[activeCharIdx.value] ?? ''
@@ -265,34 +267,29 @@ function buildMeaningOptions(target: SessionItem, sourceItems: SessionItem[]): s
 }
 
 function buildMixedChallenges(sourceItems: SessionItem[]): ChallengeEntry[] {
-  const shuffledWords = shuffleItems(sourceItems)
-  const n = shuffledWords.length
-  if (n === 0) return []
-
-  // Balanced distribution across 3 modes so every word gets 1 random mode
-  const allModes: ChallengeType[] = ['write', 'meaning', 'speak']
-  const modePool: ChallengeType[] = []
-  const fullCycles = Math.floor(n / 3)
-  for (let i = 0; i < fullCycles; i++) {
-    modePool.push('write', 'meaning', 'speak')
-  }
-  const remainder = n % 3
-  if (remainder > 0) {
-    modePool.push(...shuffleItems(allModes).slice(0, remainder))
-  }
-  const shuffledModes = shuffleItems(modePool)
-
-  return shuffledWords.map((item, idx) => {
-    let mode = shuffledModes[idx] ?? 'meaning'
-    if (mode === 'write' && item.hanziChars.length === 0) {
-      mode = 'meaning'
+  const first = shuffleItems(sourceItems)
+  const second = shuffleItems(sourceItems)
+  if (second.length > 1 && second[0] === first[first.length - 1]) second.push(second.shift()!)
+  const modes: ChallengeType[] = ['meaning', 'translate']
+  if ('speechSynthesis' in window) modes.push('listen')
+  if (mediaRecorderSupported.value || speechRecognitionSupported.value) modes.push('speak')
+  const entries: ChallengeEntry[] = first.map(item => ({ item, mode: 'write', meaningOptions: [] }))
+  let pool: ChallengeType[] = []
+  for (const item of second) {
+    if (!pool.length) pool = shuffleItems(modes)
+    const mode = pool.pop()!
+    let meaningOptions: string[] = []
+    if (mode === 'translate') {
+      const choices = sourceItems.filter(other => other.meaningVi !== item.meaningVi).map(other => other.hanzi)
+      const candidates = [...shuffleItems(choices), ...shuffleItems(['学校', '明天', '吃饭', '朋友', '天气', '老师', '苹果'])]
+      const others = [...new Set(candidates)].filter(word => word !== item.hanzi).slice(0, 3)
+      meaningOptions = shuffleItems([item.hanzi, ...others])
+    } else if (mode !== 'speak') {
+      meaningOptions = buildMeaningOptions(item, sourceItems)
     }
-    return {
-      item,
-      mode,
-      meaningOptions: mode === 'meaning' ? buildMeaningOptions(item, sourceItems) : [],
-    }
-  })
+    entries.push({ item, mode, meaningOptions })
+  }
+  return entries
 }
 
 function clearTimers() {
@@ -373,6 +370,7 @@ async function loadCards() {
   loading.value = true
   error.value = null
   phase.value = 'study'
+  syncWarning.value = ''
   studyIndex.value = 0
   flipped.value = false
   challengeEntries.value = []
@@ -588,6 +586,8 @@ async function startMemoryChallenge(sourceItems: SessionItem[]) {
     return
   }
 
+  writingRatings.clear()
+  syncWarning.value = ''
   challengeEntries.value = buildMixedChallenges(sourceItems)
   challengeIndex.value = 0
   rememberedItems.value = []
@@ -610,7 +610,6 @@ async function setupCurrentChallengeItem() {
   activeCharIdx.value = 0
   completedCharsCount.value = 0
   itemMistakes.value = 0
-  usedHint.value = false
   showChallengePinyin.value = false
   challengeOutcome.value = 'active'
   selectedMeaningOption.value = null
@@ -626,6 +625,10 @@ async function setupCurrentChallengeItem() {
         : 'Tự nhớ mặt chữ và viết mù bằng chuột hoặc ngón tay.'
     await nextTick()
     mountBlindWriterForChar()
+  } else if (entry.mode === 'listen') {
+    writerStatus.value = 'Bấm Nghe rồi chọn nghĩa tiếng Việt.'
+  } else if (entry.mode === 'translate') {
+    writerStatus.value = 'Chọn từ tiếng Trung tương ứng.'
   } else if (entry.mode === 'meaning') {
     writerStatus.value = 'Chọn đúng nghĩa tiếng Việt của từ đang hiển thị.'
   } else {
@@ -652,22 +655,24 @@ function mountBlindWriterForChar() {
     height: 240,
     padding: 14,
     showOutline: false,
+    showCharacter: false,
     strokeAnimationSpeed: 1,
     delayBetweenStrokes: 200,
-    showHintAfterMisses: 3,
+    showHintAfterMisses: false,
     highlightOnComplete: true,
   })
 
   blindWriter.quiz({
-    showHintAfterMisses: 3,
+    showHintAfterMisses: false,
     onMistake: () => {
       itemMistakes.value++
-      writerStatus.value = 'Chưa đúng nét hoặc hướng nét — thử lại nét đó hoặc bấm "Gợi ý 1 nét" nhé!'
+      writerStatus.value = 'Chưa đúng nét hoặc hướng nét. Hãy thử lại.'
     },
     onCorrectStroke: (data) => {
       writerStatus.value = `Đúng nét! Còn ${data.strokesRemaining} nét nữa.`
     },
     onComplete: async () => {
+      if (currentChallenge.value !== item || challengeOutcome.value !== 'active') return
       completedCharsCount.value = Math.max(completedCharsCount.value, activeCharIdx.value + 1)
       if (activeCharIdx.value + 1 < item.hanziChars.length) {
         writerStatus.value = `Chuẩn chữ "${ch}"! Chuẩn bị sang chữ tiếp theo...`
@@ -680,62 +685,57 @@ function mountBlindWriterForChar() {
         return
       }
 
-      const autoRating: 2 | 3 = itemMistakes.value <= 1 && !usedHint.value ? 3 : 2
+      const autoRating: 2 | 3 = itemMistakes.value <= 1 ? 3 : 2
       await markChallengePassed(item, `Xuất sắc! Bạn đã viết mù hoàn chỉnh "${item.hanzi}".`, autoRating, true)
     },
   })
 }
 
-async function markChallengePassed(item: SessionItem, statusMsg: string, rating: 2 | 3, autoAdvance: boolean) {
-  challengeOutcome.value = 'passed'
-  writerStatus.value = statusMsg
-  rememberedItems.value.push(item)
-
+// One FSRS update per card. A missed first round is final even if round two passes.
+async function recordResult(item: SessionItem, rating: 1 | 2 | 3) {
+  const first = writingRatings.get(item.hanzi)
+  if (currentChallengeMode.value === 'write') {
+    writingRatings.set(item.hanzi, rating)
+    if (rating !== 1) return
+  } else if (first === 1) {
+    return
+  }
+  const finalRating = Math.min(first ?? rating, rating) as 1 | 2 | 3
+  if (finalRating === 1) skippedItems.value.push(item)
+  else rememberedItems.value.push(item)
   submitting.value = true
   try {
-    await Promise.all(item.cardIds.map((cardId) => srsApi.submitReview(cardId, rating, false)))
+    await Promise.all(item.cardIds.map(id => srsApi.submitReview(id, finalRating, finalRating === 1)))
     await srsStore.loadSummary()
   } catch {
-    // Keep challenge flow responsive even if network hiccups
+    syncWarning.value = 'Chưa đồng bộ được một số kết quả FSRS. Hãy kiểm tra kết nối.'
   } finally {
     submitting.value = false
   }
+}
 
+async function markChallengePassed(item: SessionItem, statusMsg: string, rating: 2 | 3, autoAdvance: boolean) {
+  if (challengeOutcome.value !== 'active' || currentChallenge.value !== item) return
+  challengeOutcome.value = 'passed'
+  writerStatus.value = statusMsg
+  await recordResult(item, rating)
   if (autoAdvance) {
     autoAdvanceTimer = setTimeout(() => {
-      if (phase.value === 'challenge' && challengeOutcome.value === 'passed') {
-        goNextChallenge()
-      }
+      if (phase.value === 'challenge' && challengeOutcome.value === 'passed') goNextChallenge()
     }, 1150)
   }
 }
 
 async function chooseMeaningOption(option: string) {
   const item = currentChallenge.value
-  if (!item || selectedMeaningOption.value !== null || challengeOutcome.value !== 'active' || currentChallengeMode.value !== 'meaning') {
-    return
-  }
-
+  if (!item || selectedMeaningOption.value !== null || challengeOutcome.value !== 'active') return
   stopSpeech()
   selectedMeaningOption.value = option
-  const isCorrect = option.trim().toLowerCase() === item.meaningVi.trim().toLowerCase()
-
-  if (isCorrect) {
-    const rating: 2 | 3 = showChallengePinyin.value ? 2 : 3
-    await markChallengePassed(item, `Chính xác! "${item.hanzi}" nghĩa là "${item.meaningVi}".`, rating, true)
+  if (option === choiceAnswer.value) {
+    await markChallengePassed(item, item.hanzi + ' · ' + item.meaningVi, showChallengePinyin.value ? 2 : 3, true)
   } else {
-    challengeOutcome.value = 'skipped'
-    skippedItems.value.push(item)
-    writerStatus.value = `Bạn vừa chọn "${option}". Đáp án đúng của "${item.hanzi}" là "${item.meaningVi}" — đã đưa vào nhắc ôn lại.`
-    submitting.value = true
-    try {
-      await Promise.all(item.cardIds.map((cardId) => srsApi.submitReview(cardId, 1, true)))
-      await srsStore.loadSummary()
-    } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Không thể lưu trạng thái nhắc ôn lại'
-    } finally {
-      submitting.value = false
-    }
+    await skipChallengeToReview()
+    writerStatus.value = 'Bạn đã chọn “' + option + '”. Đáp án đúng là “' + choiceAnswer.value + '”.'
   }
 }
 
@@ -934,15 +934,6 @@ function retrySpeakWord() {
   startSpeakRecording()
 }
 
-function hintCurrentStroke() {
-  if (!blindWriter || challengeOutcome.value !== 'active') return
-  usedHint.value = true
-  const internal = blindWriter as unknown as { _quiz?: { _currentStrokeIndex?: number } }
-  const strokeIdx = internal._quiz?._currentStrokeIndex ?? 0
-  blindWriter.highlightStroke(strokeIdx)
-  writerStatus.value = 'Đã gợi ý 1 nét bằng mực vàng — viết theo nhé!'
-}
-
 function retryCurrentChar() {
   if (challengeOutcome.value !== 'active') return
   writerStatus.value = 'Đã xóa bảng — thử viết lại chữ này nhé!'
@@ -957,21 +948,11 @@ async function skipChallengeToReview() {
   destroyBlindWriter()
   cleanupSpeakResources()
   challengeOutcome.value = 'skipped'
-  skippedItems.value.push(item)
-  writerStatus.value = `Đã đánh dấu "${item.hanzi}" vào danh sách nhắc ôn lại.`
-
-  submitting.value = true
-  try {
-    await Promise.all(item.cardIds.map((cardId) => srsApi.submitReview(cardId, 1, true)))
-    await srsStore.loadSummary()
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Không thể lưu trạng thái nhắc ôn lại'
-  } finally {
-    submitting.value = false
-  }
+  await recordResult(item, 1)
 }
 
 async function goNextChallenge() {
+  if (submitting.value || challengeOutcome.value === 'active') return
   stopSpeech()
   clearTimers()
   cleanupSpeakResources()
@@ -1076,6 +1057,8 @@ watch(() => props.lessonId, loadCards)
         </span>
       </div>
     </div>
+
+    <p v-if="syncWarning" role="alert" class="text-sm text-rose-600">{{ syncWarning }}</p>
 
     <!-- Loading -->
     <CitrusSpin v-if="loading" page />
@@ -1298,13 +1281,13 @@ watch(() => props.lessonId, loadCards)
           class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#F7A583] via-[#E6E6FA] to-[#B2F7EF] px-6 py-2.5 text-xs font-extrabold text-[#3D3545] shadow-[0_10px_24px_rgba(247,165,131,0.4)] hover:brightness-105 hover:-translate-y-0.5 transition cursor-pointer"
         >
           <Sparkles class="h-4 w-4" />
-          Vào Kiểm tra trí nhớ ({{ sessionItems.length }} từ)
+          Kiểm tra trí nhớ · {{ sessionItems.length }} từ · {{ sessionItems.length * 2 }} câu
           <ArrowRight class="h-3.5 w-3.5" />
         </button>
       </div>
 
       <p class="text-center text-[11px] text-stone-500">
-        Bấm mũi tên <strong>&lt; &gt;</strong> hoặc kéo trực tiếp thẻ sang 2 bên để xoay vòng · Học xong Holyy sẽ kiểm tra <strong>Viết chữ · Chọn nghĩa · Đọc phát âm</strong>.
+        Mỗi từ có hai lượt. Lượt đầu viết mù, lượt sau nghe, nói hoặc chọn nghĩa Việt ↔ Trung.
       </p>
     </template>
 
@@ -1334,29 +1317,31 @@ watch(() => props.lessonId, loadCards)
               class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-200"
             >
               <EyeOff class="h-3.5 w-3.5" />
-              Kiểu 1/3 · Nhớ nghĩa → Viết mù chữ Hán
+              Lượt 1/2 · Viết mù từ nghĩa tiếng Việt
             </span>
             <span
-              v-else-if="currentChallengeMode === 'meaning'"
+              v-else-if="currentChallengeMode !== 'speak'"
               class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200"
             >
               <BookOpen class="h-3.5 w-3.5" />
-              Kiểu 2/3 · Nhìn chữ Hán → Chọn nghĩa đúng
+              Lượt 2/2 · {{ currentChallengeMode === 'listen' ? 'Nghe → Chọn nghĩa'
+                : currentChallengeMode === 'translate' ? 'Việt → Trung' : 'Trung → Việt' }}
             </span>
             <span
               v-else
               class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-200"
             >
               <Mic class="h-3.5 w-3.5" />
-              Kiểu 3/3 · Nhìn chữ &amp; nghĩa → Đọc phát âm chuẩn
+              Lượt 2/2 · Đọc thành tiếng
             </span>
 
             <!-- Mode-specific main prompt -->
-            <template v-if="currentChallengeMode === 'write'">
+            <template v-if="currentChallengeMode === 'write' || currentChallengeMode === 'translate'">
               <h1 class="text-2xl font-extrabold text-stone-900">
                 {{ currentChallenge.meaningVi }}
               </h1>
             </template>
+            <h1 v-else-if="currentChallengeMode === 'listen'" class="text-xl font-bold">Nghe và chọn nghĩa tiếng Việt</h1>
             <template v-else-if="currentChallengeMode === 'meaning'">
               <div class="hanzi-font text-5xl font-extrabold text-stone-900 sm:text-6xl pt-1">
                 {{ currentChallenge.hanzi }}
@@ -1378,7 +1363,7 @@ watch(() => props.lessonId, loadCards)
 
           <div class="flex flex-wrap items-center gap-2">
             <button
-              v-if="currentChallengeMode !== 'speak' || challengeOutcome !== 'active'"
+              v-if="currentChallengeMode === 'listen' || currentChallengeMode === 'meaning' || challengeOutcome !== 'active'"
               type="button"
               @click="toggleSpeak(`fc-challenge-${challengeIndex}`, currentChallenge.hanzi)"
               class="holyy-btn px-3 py-1.5 text-xs"
@@ -1391,6 +1376,7 @@ watch(() => props.lessonId, loadCards)
             </button>
             <button
               type="button"
+              v-if="challengeOutcome === 'active' && (currentChallengeMode === 'meaning' || currentChallengeMode === 'speak')"
               @click="showChallengePinyin = !showChallengePinyin"
               class="holyy-btn holyy-btn-secondary px-3 py-1.5 text-xs"
             >
@@ -1447,14 +1433,6 @@ watch(() => props.lessonId, loadCards)
               <div class="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  @click="hintCurrentStroke"
-                  class="holyy-btn holyy-btn-amber px-3.5 py-2 text-xs"
-                >
-                  <Lightbulb class="h-3.5 w-3.5" />
-                  Gợi ý 1 nét
-                </button>
-                <button
-                  type="button"
                   @click="retryCurrentChar"
                   class="holyy-btn holyy-btn-secondary px-3.5 py-2 text-xs"
                 >
@@ -1479,7 +1457,7 @@ watch(() => props.lessonId, loadCards)
         <!-- =============================================================== -->
         <!-- MODE B: MEANING SELECTION                                       -->
         <!-- =============================================================== -->
-        <template v-else-if="currentChallengeMode === 'meaning' && challengeOutcome === 'active'">
+        <template v-else-if="currentChallengeMode !== 'speak' && challengeOutcome === 'active'">
           <div class="grid gap-3 sm:grid-cols-2">
             <button
               v-for="opt in currentEntry?.meaningOptions || []"
@@ -1491,20 +1469,20 @@ watch(() => props.lessonId, loadCards)
               :class="[
                 selectedMeaningOption === null
                   ? ''
-                  : opt.trim().toLowerCase() === currentChallenge.meaningVi.trim().toLowerCase()
+                  : opt === choiceAnswer
                     ? 'holyy-choice--correct'
                     : opt === selectedMeaningOption
                       ? 'holyy-choice--wrong'
                       : 'holyy-choice--muted',
               ]"
             >
-              <span>{{ opt }}</span>
+              <span :class="{ 'hanzi-font text-2xl': currentChallengeMode === 'translate' }">{{ opt }}</span>
               <CheckCircle2
-                v-if="selectedMeaningOption !== null && opt.trim().toLowerCase() === currentChallenge.meaningVi.trim().toLowerCase()"
+                v-if="selectedMeaningOption !== null && opt === choiceAnswer"
                 class="h-4 w-4 shrink-0 text-emerald-600"
               />
               <XCircle
-                v-else-if="selectedMeaningOption === opt && opt.trim().toLowerCase() !== currentChallenge.meaningVi.trim().toLowerCase()"
+                v-else-if="selectedMeaningOption === opt && opt !== choiceAnswer"
                 class="h-4 w-4 shrink-0 text-rose-600"
               />
             </button>
@@ -1689,11 +1667,14 @@ watch(() => props.lessonId, loadCards)
           </div>
 
           <p class="text-xs text-emerald-700 dark:text-emerald-200">
-            Hệ thống đã tự động ghi nhận kết quả vào lịch ôn tập của bạn.
+            {{ currentChallengeMode === 'write' ? 'Đã viết đúng. Còn một lượt kiểm tra từ này.'
+              : writingRatings.get(currentChallenge.hanzi) === 1 ? 'Từ này vẫn cần ôn lại vì bạn đã bỏ qua lượt viết.'
+              : 'Bạn đã vượt qua cả hai lượt.' }}
           </p>
           <div class="pt-1">
             <button
               type="button"
+              :disabled="submitting"
               @click="goNextChallenge"
               class="holyy-btn holyy-btn-jade px-5 py-2 text-xs"
             >
@@ -1712,7 +1693,7 @@ watch(() => props.lessonId, loadCards)
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">
-              Đã đưa vào danh sách nhắc ôn lại (FSRS)
+              Cần ôn lại
             </span>
             <div class="flex items-center gap-2">
               <button
@@ -1738,7 +1719,7 @@ watch(() => props.lessonId, loadCards)
             </div>
           </div>
 
-          <p v-if="currentChallengeMode === 'meaning' && selectedMeaningOption" class="text-xs font-semibold text-rose-800 dark:text-rose-200">
+          <p v-if="selectedMeaningOption" class="text-xs font-semibold text-rose-800 dark:text-rose-200">
             {{ writerStatus }}
           </p>
 
@@ -1756,6 +1737,7 @@ watch(() => props.lessonId, loadCards)
           <div class="flex justify-end pt-1">
             <button
               type="button"
+              :disabled="submitting"
               @click="goNextChallenge"
               class="holyy-btn holyy-btn-primary px-5 py-2.5 text-xs"
             >

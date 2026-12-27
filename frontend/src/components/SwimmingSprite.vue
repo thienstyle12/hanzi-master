@@ -10,6 +10,7 @@ const props = defineProps<{
   beat: number
   facing: number
   reverse: number
+  measureProfile?: (width: number, height: number) => void
 }>()
 const emit = defineEmits<{ failed: [url: string] }>()
 const canvas = ref<HTMLCanvasElement>()
@@ -108,8 +109,33 @@ function draw() {
   }
 }
 
+// Measure the resting silhouette once, before the spine is bent or foreshortened.
+function measureProfile() {
+  const ctx = canvas.value?.getContext('2d')
+  if (!props.measureProfile || !ctx) return
+  const scale = resolution * .87 / Math.max(sprite.naturalWidth, sprite.naturalHeight)
+  const w = 2 * Math.round(sprite.naturalWidth * scale / 2)
+  const h = 2 * Math.round(sprite.naturalHeight * scale / 2)
+  ctx.drawImage(sprite, 0, 0, w, h)
+  const pixels = ctx.getImageData(0, 0, w, h).data
+  let left = w, right = -1, top = h, bottom = -1
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (pixels[(y * w + x) * 4 + 3] < 40) continue
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+  }
+  if (right >= left) props.measureProfile((right - left + 1) / resolution, (bottom - top + 1) / resolution)
+}
+
 onMounted(() => {
-  sprite.onload = draw
+  sprite.onload = () => {
+    measureProfile()
+    draw()
+  }
   sprite.onerror = () => emit('failed', props.src)
   sprite.src = props.src
 })

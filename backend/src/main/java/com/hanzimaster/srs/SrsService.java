@@ -156,6 +156,9 @@ public class SrsService {
 
     @Transactional
     public ReviewResultDto recordStrokePractice(String email, StrokeResultRequest request) {
+        if (!request.blindMode()) {
+            throw new IllegalArgumentException("Tập viết theo nét mẫu không được tính vào FSRS.");
+        }
         User user = findUser(email);
         String charValue = request.charValue().trim();
         HanziCharacter hanzi = hanziCharacterRepository.findById(charValue)
@@ -166,7 +169,7 @@ public class SrsService {
                 .orElseGet(() -> createNewCard(user, SrsTargetType.HANZI, charValue, SrsDirection.RECOGNIZE));
 
         SrsRating rating;
-        if (request.blindMode() && request.totalMistakes() == 0) {
+        if (request.totalMistakes() == 0) {
             rating = SrsRating.EASY;
         } else if (request.totalMistakes() <= 1) {
             rating = SrsRating.GOOD;

@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import type HanziWriter from 'hanzi-writer'
 import { useWritingTheme } from '../utils/writingTheme'
-import { CheckCircle2, EyeOff, Pencil, Play, RotateCcw, X } from 'lucide-vue-next'
+import { EyeOff, Pencil, Play, RotateCcw, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { HanziCharacter } from '../api/curriculum'
-import { srsApi } from '../api/srs'
-import { useAuthStore } from '../stores/auth'
-import { useSrsStore } from '../stores/srs'
 import { formatDecomposition } from '../utils/hanziFormat'
 
 const { createWriter, chalkboard } = useWritingTheme()
@@ -19,9 +16,6 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const auth = useAuthStore()
-const srsStore = useSrsStore()
-
 const glyphs = computed(() => props.character?.charValue.match(/\p{Script=Han}/gu) ?? [])
 const glyphIndex = ref(0)
 const currentGlyph = computed(() => glyphs.value[glyphIndex.value])
@@ -29,7 +23,6 @@ const currentGlyph = computed(() => glyphs.value[glyphIndex.value])
 const targetRef = ref<HTMLElement | null>(null)
 const mode = ref<'animate' | 'quiz' | 'blind'>('animate')
 const quizStatus = ref<string>('')
-const syncBadge = ref<string | null>(null)
 let writer: HanziWriter | null = null
 
 function destroyWriter() {
@@ -56,7 +49,6 @@ function initWriter(charValue: string, showOutline: boolean) {
 async function runAnimate() {
   if (!currentGlyph.value) return
   mode.value = 'animate'
-  syncBadge.value = null
   quizStatus.value = 'Đang chạy thứ tự nét...'
   await nextTick()
   initWriter(currentGlyph.value, true)
@@ -72,7 +64,6 @@ async function runAnimate() {
 async function runQuiz(blind: boolean) {
   if (!currentGlyph.value) return
   mode.value = blind ? 'blind' : 'quiz'
-  syncBadge.value = null
   quizStatus.value = blind
     ? 'Chế độ viết mù (không nét mờ): hãy tự viết bằng chuột hoặc ngón tay.'
     : 'Tô theo nét mờ từ nét đầu tiên đến nét cuối.'
@@ -87,22 +78,9 @@ async function runQuiz(blind: boolean) {
     onCorrectStroke: (data) => {
       quizStatus.value = `Đúng nét! Còn ${data.strokesRemaining} nét nữa.`
     },
-    onComplete: async (summary) => {
+    onComplete: (summary) => {
       if (writer !== practicing) return
       quizStatus.value = `Xuất sắc! Hoàn thành chữ ${charVal} (số lần nhầm: ${summary.totalMistakes}).`
-      if (auth.isAuthenticated && props.character?.charValue === charVal) {
-        try {
-          const res = await srsApi.recordStrokeResult({
-            charValue: charVal,
-            totalMistakes: summary.totalMistakes,
-            blindMode: blind,
-          })
-          syncBadge.value = `Đã lưu FSRS · Ôn lại sau ${res.intervalLabel}`
-          await srsStore.loadSummary()
-        } catch {
-          // Ignore sync errors so UI remains responsive
-        }
-      }
     },
   })
 }
@@ -178,13 +156,7 @@ onBeforeUnmount(() => {
           {{ quizStatus }}
         </p>
 
-        <div
-          v-if="syncBadge"
-          class="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700"
-        >
-          <CheckCircle2 class="h-3.5 w-3.5" />
-          {{ syncBadge }}
-        </div>
+        <p class="text-xs text-stone-500">Luyện viết tự do không thay đổi lịch ôn FSRS.</p>
       </div>
 
       <div class="grid grid-cols-3 gap-2">

@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<{
   beat?: number
   /** Signed projection of the heading. Zero means facing the viewer. */
   facing?: number
+  measureProfile?: (width: number, height: number) => void
 }>(), { size: 88, facing: 1 })
 
 const uid = useId()
@@ -59,7 +60,7 @@ const lobster = computed(() => /LOBSTER|CRAYFISH/.test(props.code))
     :class="{ locked, iridescent: shiny && !locked }">
     <SwimmingSprite v-if="sprite && spec.category === 'creature' && (live || beat !== undefined)"
       :key="sprite" :src="sprite" :code="code" :shape="spec.shape"
-      :beat="cycle" :facing="facing" :reverse="reverse" @failed="failed = $event" />
+      :beat="cycle" :facing="facing" :reverse="reverse" :measure-profile="measureProfile" @failed="failed = $event" />
     <img v-else-if="sprite" :src="sprite" :alt="code" draggable="false" @error="failed = sprite" />
     <svg v-if="!sprite || (shiny && !locked)" :width="size" :height="size" viewBox="0 0 120 120" fill="none"
     xmlns="http://www.w3.org/2000/svg" role="img" :aria-label="code"

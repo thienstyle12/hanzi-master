@@ -117,6 +117,20 @@ class SrsControllerTest {
     }
 
     @Test
+    void guidedPracticeDoesNotEnrollOrScheduleCards() throws Exception {
+        String bearer = "Bearer " + registerAndGetToken();
+        mockMvc.perform(post("/api/v1/srs/stroke-result")
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "charValue", "你", "totalMistakes", 0, "blindMode", false))))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/srs/summary").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalCards").value(0));
+    }
+
+    @Test
     void enrollDueReviewStrokeAndProgressFlow() throws Exception {
         String token = registerAndGetToken();
 
