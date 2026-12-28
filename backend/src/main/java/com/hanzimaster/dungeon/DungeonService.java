@@ -494,6 +494,10 @@ public class DungeonService {
                     economyService.adjustCoins(me, coinsEarned, "DUNGEON_MINIBOSS", "Hạ gục Miniboss Thám hiểm Holyy");
                     eventMsg = me.getDisplayName() + " đã hạ gục " + bossName + "! Nhận +" + coinsEarned + " Xu!";
                 } else {
+                    economyService.incrementQuestProgress(session.getHostUser(), EconomyService.QUEST_FINAL_BOSS, 1);
+                    if (session.getGuestUser() != null) {
+                        economyService.incrementQuestProgress(session.getGuestUser(), EconomyService.QUEST_FINAL_BOSS, 1);
+                    }
                     eventMsg = me.getDisplayName() + " đã đánh bại Boss Cuối! Ô Rương Kho Báu phía trước đã mở!";
                 }
             } else {

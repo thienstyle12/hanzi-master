@@ -34,6 +34,8 @@ public final class EconomyDtos {
             int requiredQuests,
             int rewardCoins,
             int rewardBait,
+            int rewardTickets,
+            int rewardSkinKeys,
             boolean unlocked,
             boolean claimed,
             boolean claimable

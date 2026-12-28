@@ -56,6 +56,37 @@ class EconomyAndMinigamesControllerTest extends GoogleLoginSupport {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private EconomyService economy;
+
+    @Test
+    void dailyChestsAndWheelProgress() throws Exception {
+        String email = "chests@example.com";
+        registerUserAndGetToken(email);
+        User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        user.setCoins(500);
+        var single = economy.spinLuckyWheel(email);
+        assertEquals(1, single.summary().dailyQuests().stream()
+                .filter(q -> q.questCode().equals(EconomyService.QUEST_WHEEL_10)).findFirst().orElseThrow().progress());
+        assertEquals(2, economy.spinLuckyWheelTen(email).summary().completedQuestCount());
+        economy.incrementQuestProgress(user, EconomyService.QUEST_FINAL_BOSS, 1);
+        int bait = user.getFishingBait();
+        assertEquals(bait + 2, economy.claimMilestone(email, "MILESTONE_3").fishingBait());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> economy.claimMilestone(email, "MILESTONE_5"));
+        economy.incrementQuestProgress(user, EconomyService.QUEST_ARCHERY_HIT_10, 10);
+        economy.incrementQuestProgress(user, EconomyService.QUEST_FISHING_CATCH_3, 3);
+        int tickets = user.getDungeonTickets();
+        economy.claimMilestone(email, "MILESTONE_5");
+        assertEquals(tickets + 1, user.getDungeonTickets());
+        economy.incrementQuestProgress(user, EconomyService.QUEST_STUDY_REVIEW_5, 5);
+        economy.incrementQuestProgress(user, EconomyService.QUEST_STUDY_VOCAB_5, 5);
+        int keys = user.getSkinKeys();
+        assertEquals(keys + 1, economy.claimMilestone(email, "MILESTONE_7").skinKeys());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> economy.claimMilestone(email, "MILESTONE_7"));
+    }
+
     private Lesson lesson1;
     private Lesson lesson6;
     private Lesson lesson7;
@@ -175,23 +206,23 @@ class EconomyAndMinigamesControllerTest extends GoogleLoginSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.coins").value(70))
                 .andExpect(jsonPath("$.data.completedQuestCount").value(1))
-                .andExpect(jsonPath("$.data.totalQuestCount").value(5));
+                .andExpect(jsonPath("$.data.totalQuestCount").value(7));
 
-        // Claim MILESTONE_1 (unlocked by DAILY_LOGIN) -> +5 Xu = 75 Xu, duplicate fails
+        // Claim MILESTONE_1 (unlocked by DAILY_LOGIN) -> +10 Xu = 80 Xu, duplicate fails
         mockMvc.perform(post("/api/v1/economy/milestones/MILESTONE_1/claim")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.coins").value(75));
+                .andExpect(jsonPath("$.data.coins").value(80));
 
         mockMvc.perform(post("/api/v1/economy/milestones/MILESTONE_1/claim")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest());
 
-        // Claim weekly check-in Day 1 -> +5 Xu = 80 Xu, duplicate fails
+        // Claim weekly check-in Day 1 -> +5 Xu = 85 Xu, duplicate fails
         mockMvc.perform(post("/api/v1/economy/weekly-checkin")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.coins").value(80))
+                .andExpect(jsonPath("$.data.coins").value(85))
                 .andExpect(jsonPath("$.data.weeklyCheckin.checkedInToday").value(true))
                 .andExpect(jsonPath("$.data.weeklyCheckin.currentDay").value(1));
 
@@ -214,7 +245,7 @@ class EconomyAndMinigamesControllerTest extends GoogleLoginSupport {
         int baitAfterSpin1 = wheelData.path("fishingBait").asInt();
         int potionsAfterSpin1 = wheelData.path("luckPotions").asInt();
         if ("COIN".equals(rewardType)) {
-            assertEquals(80 + rewardAmount, coinsAfterSpin1);
+            assertEquals(85 + rewardAmount, coinsAfterSpin1);
         } else if ("CHALKBOARD".equals(rewardType)) {
             assertEquals(true, wheelData.at("/summary/chalkboardOwned").asBoolean());
         } else if ("LUCK_POTION".equals(rewardType)) {

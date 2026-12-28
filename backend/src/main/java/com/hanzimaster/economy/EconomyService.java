@@ -34,6 +34,9 @@ public class EconomyService {
     public static final String QUEST_STUDY_REVIEW_5 = "STUDY_REVIEW_5";
     public static final String QUEST_STUDY_VOCAB_5 = "STUDY_VOCAB_5";
 
+    public static final String QUEST_FINAL_BOSS = "DUNGEON_FINAL_BOSS";
+    public static final String QUEST_WHEEL_10 = "LUCKY_WHEEL_10";
+
     private record QuestSpec(
             String code,
             String titleVi,
@@ -50,7 +53,9 @@ public class EconomyService {
             String titleVi,
             int requiredQuests,
             int rewardCoins,
-            int rewardBait
+            int rewardBait,
+            int rewardTickets,
+            int rewardSkinKeys
     ) {
     }
 
@@ -62,17 +67,19 @@ public class EconomyService {
             new QuestSpec(QUEST_FISHING_CATCH_3, "Thử thách Câu cá Holyy", "Câu thành công 3 sinh vật dưới hồ nước.", "Mini Game", 3, 20, 0),
             new QuestSpec(QUEST_ARCHERY_HIT_10, "Xạ thủ Số đếm", "Bắn trúng 10 bia số tiếng Trung trong trò Bắn Cung.", "Luyện nghe", 10, 20, 0),
             new QuestSpec(QUEST_STUDY_REVIEW_5, "Ôn tập Hán tự FSRS", "Hoàn thành 5 lượt ôn thẻ hoặc luyện viết nét chữ Hán.", "Học tập", 5, 25, 0),
-            new QuestSpec(QUEST_STUDY_VOCAB_5, "Học từ vựng mới", "Ghi nhớ 5 từ vựng HSK mới trong ngày.", "HSK 3.0", 5, 20, 0)
+            new QuestSpec(QUEST_STUDY_VOCAB_5, "Học từ vựng mới", "Ghi nhớ 5 từ vựng HSK mới trong ngày.", "HSK 3.0", 5, 20, 0),
+            new QuestSpec(QUEST_FINAL_BOSS, "Chinh phục mê cung", "Đánh bại boss cuối 1 lần trong Thám hiểm cùng Holyy.", "Thám hiểm", 1, 20, 0),
+            new QuestSpec(QUEST_WHEEL_10, "Thử vận may", "Quay Vòng quay May mắn 10 lần trong ngày.", "Mini Game", 10, 20, 0)
     );
 
     private static final Map<String, QuestSpec> SPEC_BY_CODE = QUEST_SPECS.stream()
             .collect(LinkedHashMap::new, (m, s) -> m.put(s.code(), s), Map::putAll);
 
     private static final List<MilestoneSpec> MILESTONE_SPECS = List.of(
-            new MilestoneSpec("MILESTONE_1", "Quà nhỏ", 1, 5, 0),
-            new MilestoneSpec("MILESTONE_3", "Rương Gỗ", 3, 10, 0),
-            new MilestoneSpec("MILESTONE_4", "Rương Bạc", 4, 15, 0),
-            new MilestoneSpec("MILESTONE_5", "Rương Vàng", 5, 25, 0)
+            new MilestoneSpec("MILESTONE_1", "Rương Gỗ", 1, 10, 0, 0, 0),
+            new MilestoneSpec("MILESTONE_3", "Rương Ngọc", 3, 0, 2, 0, 0),
+            new MilestoneSpec("MILESTONE_5", "Rương Pha Lê", 5, 0, 0, 1, 0),
+            new MilestoneSpec("MILESTONE_7", "Rương Vàng", 7, 0, 0, 0, 1)
     );
 
     private static final Map<String, MilestoneSpec> MILESTONE_BY_CODE = MILESTONE_SPECS.stream()
@@ -196,6 +203,8 @@ public class EconomyService {
                     ms.requiredQuests(),
                     ms.rewardCoins(),
                     ms.rewardBait(),
+                    ms.rewardTickets(),
+                    ms.rewardSkinKeys(),
                     unlocked,
                     claimed,
                     unlocked && !claimed
@@ -343,7 +352,7 @@ public class EconomyService {
         if (spec == null) {
             throw new ResourceNotFoundException("Không tìm thấy mốc rương thưởng: " + milestoneCode);
         }
-        User user = findUser(email);
+        User user = lockUser(email);
         LocalDate today = todayVn();
         List<UserDailyQuest> quests = ensureTodayQuests(user, today);
 
@@ -373,8 +382,12 @@ public class EconomyService {
         if (spec.rewardBait() > 0) {
             user.setFishingBait(user.getFishingBait() + spec.rewardBait());
         }
+        user.setDungeonTickets(user.getDungeonTickets() + spec.rewardTickets());
+        user.setSkinKeys(user.getSkinKeys() + spec.rewardSkinKeys());
         String note = "Mở " + spec.titleVi() + " (Mốc " + spec.requiredQuests() + " nhiệm vụ)"
                 + (spec.rewardBait() > 0 ? " (+" + spec.rewardBait() + " Mồi)" : "");
+        if (spec.rewardTickets() > 0) note += " (+" + spec.rewardTickets() + " vé thám hiểm)";
+        if (spec.rewardSkinKeys() > 0) note += " (+" + spec.rewardSkinKeys() + " chìa quay skin)";
         adjustCoins(user, spec.rewardCoins(), "DAILY_MILESTONE", note);
 
         return getSummary(email);
@@ -438,6 +451,7 @@ public class EconomyService {
             rewards.add(chosen);
             grantWheelPrize(user, chosen);
         }
+        incrementQuestProgress(user, QUEST_WHEEL_10, count);
         return new LuckyWheelBatchResponse(rewards, freeSpin, cost, getSummary(email));
     }
 

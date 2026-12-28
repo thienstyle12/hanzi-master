@@ -6,7 +6,8 @@ import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
 import fishingBg from '../assets/minigames/holyy-fishing-bg.webp'
 import skinCaseBg from '../assets/minigames/holyy-skin-thumb.jpg'
 import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
-import { BookOpen, CalendarCheck, ClipboardCheck, Fish, RefreshCw, RotateCcw, Target } from 'lucide-vue-next'
+import DailyChest from "../components/DailyChest.vue"
+import { Swords, FerrisWheel, BookOpen, CalendarCheck, ClipboardCheck, Fish, RefreshCw, RotateCcw, Target } from 'lucide-vue-next'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import FoxLogo from '../components/FoxLogo.vue'
 import { wheelRewards } from '../components/wheelRewards'
@@ -44,7 +45,7 @@ const completedQuestCount = computed(
 )
 
 const totalQuestCount = computed(
-  () => economyStore.summary?.totalQuestCount ?? (visibleQuests.value.length || 5),
+  () => economyStore.summary?.totalQuestCount ?? (visibleQuests.value.length || 7),
 )
 
 const dailyProgressPercent = computed(() => {
@@ -92,6 +93,8 @@ async function handleSkinEquipped() {
 }
 
 const questIcons: Record<string, typeof BookOpen> = {
+  DUNGEON_FINAL_BOSS: Swords,
+  LUCKY_WHEEL_10: FerrisWheel,
   DAILY_LOGIN: CalendarCheck,
   FISHING_CATCH_3: Fish,
   ARCHERY_HIT_10: Target,
@@ -101,6 +104,8 @@ const questIcons: Record<string, typeof BookOpen> = {
 
 function questShortcut(code: string): { to: string; label: string } | null {
   switch (code) {
+    case 'DUNGEON_FINAL_BOSS':
+      return { to: '/games/dungeon', label: 'Thám hiểm ngay' }
     case 'FISHING_CATCH_3':
       return { to: '/games/fishing', label: 'Đi câu cá' }
     case 'ARCHERY_HIT_10':
@@ -114,19 +119,11 @@ function questShortcut(code: string): { to: string; label: string } | null {
   }
 }
 
-function milestoneEmoji(code: string): string {
-  switch (code) {
-    case 'MILESTONE_1':
-      return '🎁'
-    case 'MILESTONE_3':
-      return '🧰'
-    case 'MILESTONE_4':
-      return '💰'
-    case 'MILESTONE_5':
-      return '👑'
-    default:
-      return '🎁'
-  }
+function chestReward(ms: DailyMilestoneItem): string {
+  if (ms.rewardSkinKeys) return `+${ms.rewardSkinKeys} chìa quay skin`
+  if (ms.rewardTickets) return `+${ms.rewardTickets} vé thám hiểm`
+  if (ms.rewardBait) return `+${ms.rewardBait} mồi câu`
+  return `+${ms.rewardCoins} Xu`
 }
 
 function progressPercent(quest: DailyQuestItem): number {
@@ -159,12 +156,11 @@ async function handleClaim(quest: DailyQuestItem) {
 }
 
 async function handleClaimMilestone(ms: DailyMilestoneItem) {
-  if (!ms.claimable || ms.claimed) return
+  if (claimingMilestone.value || !ms.claimable || ms.claimed) return
   claimingMilestone.value = ms.code
   try {
     await economyStore.claimMilestone(ms.code)
-    const baitTxt = ms.rewardBait > 0 ? ` và +${ms.rewardBait} Mồi` : ''
-    showToast(`Mở ${ms.titleVi} thành công! Nhận +${ms.rewardCoins} Xu${baitTxt}!`, 'success')
+    showToast(ms.titleVi + ' · ' + chestReward(ms), 'success')
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Chưa thể mở rương thưởng này.', 'error')
   } finally {
@@ -460,16 +456,16 @@ async function handleWeeklyCheckin() {
           </div>
           <div class="meter"><i :style="{ width: dailyProgressPercent + '%' }" /></div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 min-[520px]:grid-cols-4 gap-3">
           <button v-for="ms in milestones" :key="ms.code" type="button"
-            class="milestone cell" :class="{ done: ms.claimed, ready: ms.claimable }"
+            class="milestone" :title="ms.titleVi"
             :disabled="!ms.claimable || claimingMilestone !== null" @click="handleClaimMilestone(ms)">
             <span>{{ ms.requiredQuests }} nhiệm vụ</span>
-            <span class="text-2xl" aria-hidden="true">{{ milestoneEmoji(ms.code) }}</span>
-            <strong class="text-sm">{{ ms.titleVi }}</strong>
-            <span v-if="ms.claimed">✓ Đã mở</span>
-            <span v-else-if="ms.claimable">{{ claimingMilestone === ms.code ? 'Đang mở…' : 'Mở ngay →' }}</span>
-            <span v-else>+{{ ms.rewardCoins }} Xu<span v-if="ms.rewardBait"> · {{ ms.rewardBait }} mồi</span></span>
+            <DailyChest :tier="ms.requiredQuests" :opened="ms.claimed" :ready="ms.claimable" />
+            <strong>{{ chestReward(ms) }}</strong>
+            <span v-if="ms.claimed" class="received">✓ Đã mở</span>
+            <span v-else-if="ms.claimable" class="open-chest">{{ claimingMilestone === ms.code ? 'Đang mở…' : 'Mở rương' }}</span>
+            <span v-else class="opacity-75">Còn {{ ms.requiredQuests - completedQuestCount }} nhiệm vụ</span>
           </button>
         </div>
       </div>
@@ -515,6 +511,10 @@ async function handleWeeklyCheckin() {
             <button v-else-if="quest.claimable" type="button" class="holyy-btn holyy-btn-primary px-3 py-2 text-sm"
               :disabled="claimingCode !== null" @click="handleClaim(quest)">
               {{ claimingCode === quest.questCode ? 'Đang nhận…' : 'Nhận thưởng' }}
+            </button>
+            <button v-else-if="quest.questCode === 'LUCKY_WHEEL_10'" type="button"
+              class="holyy-btn holyy-btn-gold px-3 py-2 text-sm" @click="showWheel = true">
+              Mở vòng quay →
             </button>
             <RouterLink v-else-if="questShortcut(quest.questCode)" :to="questShortcut(quest.questCode)!.to"
               class="holyy-btn holyy-btn-gold px-3 py-2 text-sm">
@@ -567,7 +567,21 @@ async function handleWeeklyCheckin() {
   padding: 10px 4px;
 }
 .cell { display: grid; place-items: center; gap: 2px; font-size: .75rem; font-weight: 650; }
-.milestone, .task { border: 2px solid var(--edge); box-shadow: 3px 3px var(--edge); }
+.milestone {
+  display: grid;
+  grid-template-rows: auto auto 1fr 26px;
+  place-items: center;
+  font-size: .75rem;
+  font-weight: 700;
+  gap: 3px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  opacity: 1;
+}
+.milestone strong { font-weight: 900; text-wrap: balance; }
+.open-chest { border-radius: 20px; padding: 3px 12px; background: #ffaf4c; color: #301907; box-shadow: 0 2px #a34a0c; }
+.task { border: 2px solid var(--edge); box-shadow: 3px 3px var(--edge); }
 .task { padding: 1rem; flex: 1 1 300px; min-width: 0; }
 @media (min-width: 1280px) { .task { flex-basis: 30%; } }
 @media (max-width: 480px) {
@@ -579,7 +593,7 @@ async function handleWeeklyCheckin() {
 .checkin { padding-block: 1.2rem; border-block: 1px solid var(--line); }
 .received { font-size: .85rem; font-weight: 850; color: var(--success); }
 .done { background: color-mix(in srgb, #25ae75 15%, var(--night-panel, white)); border-color: #30976d; color: var(--success); }
-.ready, .today:not(.done) { background: #ffbd68; color: #402001; border-color: var(--edge); }
+.today:not(.done) { background: #ffbd68; color: #402001; border-color: var(--edge); }
 .daily-quest-board button:enabled { cursor: pointer; }
 .daily-quest-board button:focus-visible { outline: 3px solid #ff7a19; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {

@@ -20,6 +20,8 @@ export interface DailyMilestoneItem {
   requiredQuests: number
   rewardCoins: number
   rewardBait: number
+  rewardTickets: number
+  rewardSkinKeys: number
   unlocked: boolean
   claimed: boolean
   claimable: boolean
