@@ -10,7 +10,8 @@ const props = defineProps<{
   aquarium: AquariumState
   catchOptions: UnlockedCatchOption[]
   isSelf: boolean
-  coins: number
+  /** Only the inventory supplies a wallet for tank upgrades. */
+  coins?: number
   busy?: boolean
 }>()
 
@@ -506,9 +507,8 @@ function chooseOption(fishCode: string | null, shiny = false) {
         <span>Size {{ sizeCode }} · {{ aquarium.maxLengthCm / 100 }}m</span>
       </div>
 
-      <!-- Top-Right Upgrade Button (Only self when upgradeable) -->
       <button
-        v-if="isSelf && aquarium.upgradeCost"
+        v-if="isSelf && coins !== undefined && aquarium.upgradeCost"
         type="button"
         :disabled="busy || coins < aquarium.upgradeCost"
         @click="emit('upgrade')"

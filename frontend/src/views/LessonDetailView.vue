@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CitrusSpin from '../components/CitrusSpin.vue'
 import { BookOpen, BookOpenCheck, Camera, Coins, Gamepad2, Layers, ListOrdered, Lock, PenTool, Sparkles, Square, Unlock, Volume2, Zap } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { HanziCharacter } from '../api/curriculum'
 import { srsApi } from '../api/srs'
@@ -13,6 +13,8 @@ import { useEconomyStore } from '../stores/economy'
 import { useSrsStore } from '../stores/srs'
 import { formatDecomposition } from '../utils/hanziFormat'
 import { useHolyySpeech } from '../utils/speech'
+
+const Hsk4GrammarPractice = defineAsyncComponent(() => import('../components/Hsk4GrammarPractice.vue'))
 
 const props = defineProps<{
   lessonId: number
@@ -73,6 +75,8 @@ const writingCards = computed(() => {
 const lessonCourseIdentifier = computed(
   () => store.courses.find((c) => c.id === lesson.value?.courseId)?.code ?? lesson.value?.courseTitle ?? '',
 )
+const isHsk4 = computed(() => lessonCourseIdentifier.value === 'HSK4_V3' || lessonCourseIdentifier.value.startsWith('HSK 4'))
+const hasPractice = computed(() => isHsk4.value && lesson.value?.lessonNumber != null && lesson.value.lessonNumber % 2 === 0)
 const currentLessonCost = computed(() =>
   lesson.value
     ? economy.getLessonUnlockCost(lesson.value.lessonNumber, lessonCourseIdentifier.value)
@@ -130,6 +134,7 @@ watch(() => props.lessonId, () => {
   fetchLesson()
 })
 watch(activeTab, stopSpeech)
+watch(() => router.currentRoute.value.query.tab, stopSpeech)
 </script>
 
 <template>
@@ -193,6 +198,10 @@ watch(activeTab, stopSpeech)
       </div>
     </div>
 
+    <Hsk4GrammarPractice
+      v-else-if="lesson && hasPractice && $route.query.tab === 'practice'"
+      :key="lesson.id" :lesson-number="lesson.lessonNumber" :lesson-id="lesson.id"
+    />
     <template v-else-if="lesson">
       <section class="holyy-hero rounded-3xl p-5 sm:p-6 shadow-sm">
         <div
@@ -228,11 +237,16 @@ watch(activeTab, stopSpeech)
               <button
                 type="button"
                 :disabled="enrolling"
+                :aria-busy="enrolling"
+                :aria-label="enrolling ? 'Đang tạo thẻ' : undefined"
                 @click="startLessonFlashcards"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-gold text-xs"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-gold text-xs disabled:opacity-100 disabled:cursor-wait"
               >
-                <Sparkles class="h-4 w-4" />
-                {{ enrolling ? 'Đang tạo thẻ...' : 'Học Flashcard (FSRS)' }}
+                <span class="inline-flex items-center gap-[0.4rem]" :class="{ invisible: enrolling }">
+                  <Sparkles class="h-4 w-4" />
+                  Học Flashcard (FSRS)
+                </span>
+                <CitrusSpin v-if="enrolling" compact aria-hidden="true" />
               </button>
               <RouterLink
                 :to="`/lessons/${lesson.id}/drill`"
@@ -255,8 +269,13 @@ watch(activeTab, stopSpeech)
                 <ListOrdered class="h-4 w-4 text-amber-100" />
                 Luyện câu &amp; Hội thoại
               </RouterLink>
+              <RouterLink v-if="hasPractice" :to="{ query: { tab: 'practice' } }"
+                class="holyy-btn holyy-btn-feat holyy-btn-feat-indigo text-xs">
+                <BookOpenCheck class="h-4 w-4" />
+                Luyện ngữ pháp · Bài {{ lesson.lessonNumber - 1 }}–{{ lesson.lessonNumber }}
+              </RouterLink>
               <RouterLink
-                v-if="lesson.lessonNumber % 3 === 0"
+                v-if="!isHsk4 && lesson.lessonNumber % 3 === 0"
                 :to="`/lessons/${lesson.id}/sentences?tab=passage`"
                 class="holyy-btn holyy-btn-feat holyy-btn-feat-indigo text-xs"
               >

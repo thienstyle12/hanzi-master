@@ -8,7 +8,51 @@ const sides = ['translate(0 0)', 'translate(160 0) scale(-1 1)']
 <template>
   <svg viewBox="0 0 160 160" role="img" :aria-label="bosses[kind][0]" class="boss-art">
     <ellipse cx="81" cy="140" rx="62" ry="11" fill="#0a0419" opacity=".55" />
-    <g stroke="#241529" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <g v-if="kind === 'skeleton' || kind === 'reaper'" stroke="#241529" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <g v-if="kind === 'skeleton'">
+        <!-- Broken armour and a notched sword -->
+        <path fill="#d1e1ee" d="M27 101L5 42L11 24L29 43L32 60L27 65L34 66L42 96Z"/>
+        <path d="M12 38L33 96" stroke="#819ab4" stroke-width="5"/>
+        <path d="M16 106L50 92M35 101L42 122" stroke-width="9"/>
+        <path d="M16 106L50 92" stroke="#ffc444" stroke-width="5"/>
+        <path d="M80 74V122" stroke="#e3d4ac" stroke-width="10"/>
+        <g v-for="s in sides" :key="s" :transform="s">
+          <path fill="#fff2ca" d="M72 114L63 134L57 132L61 117Q47 113 59 106Z"/>
+          <path fill="#645275" d="M68 128L52 124L47 131Q30 131 33 144H66Z"/>
+          <path fill="#f9e6bd" d="M58 89L43 105Q27 98 29 113Q27 123 46 120L66 97Z"/>
+          <path fill="#776189" d="M38 96L38 81L55 75L68 87L57 100Z"/>
+          <path fill="#ffedc5" d="M77 81Q47 86 61 108L77 113L75 105L66 101L76 102L76 96L65 93L77 91Z" stroke-width="2.5"/>
+        </g>
+        <path fill="#c65a42" d="M55 109L106 109L105 119L96 117L93 126L80 120L64 126Z"/>
+        <rect x="73" y="110" width="14" height="10" rx="2" fill="#ffc651" stroke-width="3"/>
+      </g>
+      <g v-else>
+        <!-- Crescent blade, raised behind the hood -->
+        <path fill="#9e75e2" d="M9 65Q20 -13 133 10L135 30Q46 13 9 65Z"/>
+        <path fill="#aef6fd" stroke="none" d="M16 48Q40 12 130 22V28Q55 15 16 48Z"/>
+        <path d="M130 7L145 140" stroke-width="10"/>
+        <path d="M130 7L145 140" stroke="#95628a" stroke-width="4"/>
+        <path fill="#493567" d="M47 74Q27 100 13 129L41 117L26 146L62 135L77 151L95 135L121 146L111 115L138 126L135 94L110 80Z"/>
+        <path fill="#261735" d="M63 84L47 130L67 118L78 142L86 111L106 132L99 84Z"/>
+        <path fill="#674b9b" d="M24 91Q30 18 81 16Q122 21 131 90L99 103L65 101Z"/>
+        <path fill="#1c112e" stroke="#a87be8" d="M35 82Q45 34 78 30Q110 33 121 81L80 101Z"/>
+        <path fill="#95fff3" d="M67 100L79 94L90 100L79 117Z"/>
+        <path fill="#fcf0c8" d="M133 91Q126 82 139 81L149 80Q157 81 153 91Q155 102 140 101Q130 101 133 91Z"/>
+        <path d="M139 90L152 88M141 96L151 95" stroke-width="2"/>
+      </g>
+      <g :transform="kind === 'reaper' ? 'translate(15 28) scale(.79)' : 'rotate(-6 80 56)'">
+        <path fill="#debf99" d="M44 64L54 84L71 87L76 82L82 88L104 84L116 62Z"/>
+        <path fill="#fff3d2" d="M34 50C23 -6 133 -8 126 51L131 62L112 69L106 76H54L48 68L30 62Z"/>
+        <path d="M54 24Q63 17 78 16" stroke="white" stroke-width="6"/>
+        <path d="M98 10L85 22L92 27L84 35M66 73V82M93 73V82" fill="none" stroke-width="3"/>
+        <g v-for="s in sides" :key="s" :transform="s">
+          <path fill="#26162d" d="M44 38L74 49Q75 66 53 61Q40 58 44 38Z"/>
+          <path :fill="kind === 'reaper' ? '#55ffea' : '#ff902e'" stroke="none" d="M51 46L69 52Q60 64 51 46Z"/>
+        </g>
+        <path d="M80 55L75 64L80 62L85 64Z" fill="#241529" stroke-width="2"/>
+      </g>
+    </g>
+    <g v-else stroke="#241529" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
       <template v-if="kind === 'shark'">
         <path fill="#436397" d="M65 49Q80 5 105 4Q93 24 112 44L126 78L117 116Q137 108 149 86Q163 123 119 135L58 124Z" />
         <g v-for="s in sides" :key="s" :transform="s">

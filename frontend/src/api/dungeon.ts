@@ -3,7 +3,7 @@ import type { FishingChallenge } from './economy'
 import type { SkinRarity } from './social'
 
 export type DungeonMode = 'SOLO' | 'COOP'
-export type DungeonHskLevel = 'HSK1' | 'HSK2' | 'HSK3'
+export type DungeonHskLevel = 'HSK1' | 'HSK2' | 'HSK3' | 'HSK4'
 export type DungeonCellType =
   | 'HIDDEN'
   | 'EMPTY'
@@ -56,7 +56,7 @@ export interface DungeonSessionState {
   maxHearts: number
   host: DungeonPlayer
   guest?: DungeonPlayer | null
-  finalBoss?: 'lion' | 'tiger' | 'leopard' | 'spider' | 'shark' | null
+  finalBoss?: 'lion' | 'tiger' | 'leopard' | 'spider' | 'shark' | 'reaper' | null
   myRole: 'HOST' | 'GUEST'
   grid: DungeonCell[][]
   eventLog: string[]
@@ -75,7 +75,7 @@ export interface WaitingCoopRoom {
   createdAt: string
 }
 
-export interface TicketBalance { tickets: number; coins: number }
+export interface TicketBalance { tickets: number; coins: number; ticketPrice: number }
 
 export interface DungeonLobby {
   balance: TicketBalance

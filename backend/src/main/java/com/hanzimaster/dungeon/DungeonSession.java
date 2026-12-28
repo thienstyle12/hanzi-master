@@ -26,7 +26,7 @@ public class DungeonSession {
     private String mode; // SOLO | COOP
 
     @Column(name = "hsk_level", nullable = false, length = 16)
-    private String hskLevel; // HSK1 | HSK2 | HSK3
+    private String hskLevel; // HSK1 | HSK2 | HSK3 | HSK4
 
     @Column(nullable = false, length = 24)
     private String status; // WAITING | IN_PROGRESS | WON | LOST

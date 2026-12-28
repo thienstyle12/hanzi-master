@@ -58,10 +58,13 @@ public final class FishCatalog {
     public static final String ZONE_HSK1 = "HSK1";
     public static final String ZONE_HSK2 = "HSK2";
     public static final String ZONE_HSK3 = "HSK3";
+    public static final String ZONE_HSK4 = "HSK4";
 
     private static final String ZONE_NAME_HSK1 = "Ao Làng Hoàng Hôn";
     private static final String ZONE_NAME_HSK2 = "Suối Rừng Bích Ngọc";
     private static final String ZONE_NAME_HSK3 = "Đảo Biển San Hô";
+
+    private static final String ZONE_NAME_HSK4 = "Rừng Rậm Amazon";
 
     private static final Set<String> ITEM_CODES = Set.of(
             "SEAWEED", "EMPTY_SHELL", "OLD_SANDAL", "WHITE_CLAM", "JADE_ABALONE",
@@ -72,7 +75,10 @@ public final class FishCatalog {
             "H2_RAIN_BOOT", "H2_WOODEN_CUP", "H2_MOSS_AMMONITE",
             "H3_KELP_RIBBON", "H3_CORAL_SHARD", "H3_CONCH_EMPTY", "H3_ANCHOR_RUSTY",
             "H3_PEARL_OYSTER", "H3_TRIDENT_PEARL", "H3_HOLYY_OCEAN_CROWN",
-            "H3_SHIP_WHEEL", "H3_SUNKEN_BARREL", "H3_SNORKEL_MASK", "H3_DIVING_HELMET"
+            "H3_SHIP_WHEEL", "H3_SUNKEN_BARREL", "H3_SNORKEL_MASK", "H3_DIVING_HELMET",
+            "H4_VICTORIA", "H4_DRIFTWOOD", "H4_ACAI", "H4_MACAW_FEATHER", "H4_BRAZIL_NUT",
+            "H4_PADDLE", "H4_BASKET", "H4_JADE_FROG", "H4_COMPASS",
+            "H4_JAGUAR_MASK", "H4_EMERALD_HEART"
     );
 
     private static final List<FishSpec> ALL_FISH = List.of(
@@ -221,7 +227,49 @@ public final class FishCatalog {
             new FishSpec("H3_TRIDENT_PEARL", "Minh Châu Hải Thần", "💎", FishRarity.MYTHIC, 1200, "Viên hải châu xanh thẳm phản chiếu ánh sáng ngàn trùng.", ZONE_HSK3, ZONE_NAME_HSK3),
             new FishSpec("H3_ABYSSAL_LEVIATHAN", "Hải Long Đảo San Hô", "🐲", FishRarity.MYTHIC, 1400, "Thủy long rực rỡ ngự trị vùng biển khơi HSK 3.", ZONE_HSK3, ZONE_NAME_HSK3),
             new FishSpec("H3_HOLYY_OCEAN_CROWN", "Vương Miện Hồ Ly Đại Dương", "🦊", FishRarity.MYTHIC, 1600, "Thánh vật tối thượng của đảo san hô mang ấn triện Holyy!", ZONE_HSK3, ZONE_NAME_HSK3),
-            new FishSpec("H3_CELESTIAL_UNICORN_SEAHORSE", "Kỳ Lân Hải Mã Tinh Tú", "🦄", FishRarity.MYTHIC, 1550, "Hải mã hồng ngọc mang chiếc sừng kỳ lân tỏa ánh sao biển đêm.", ZONE_HSK3, ZONE_NAME_HSK3)
+            new FishSpec("H3_CELESTIAL_UNICORN_SEAHORSE", "Kỳ Lân Hải Mã Tinh Tú", "🦄", FishRarity.MYTHIC, 1550, "Hải mã hồng ngọc mang chiếc sừng kỳ lân tỏa ánh sao biển đêm.", ZONE_HSK3, ZONE_NAME_HSK3),
+
+            // HSK 4 — Rừng Rậm Amazon (25 creatures, 11 decorations)
+            new FishSpec("H4_RIVER_PRAWN", "Tôm sông hổ phách", "🦐", FishRarity.JUNK, 16, "Đôi râu dài khẽ rung bên rễ cây ngập nước.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_APPLE_SNAIL", "Ốc táo nâu", "🐌", FishRarity.JUNK, 16, "Chiếc vỏ xoắn màu mật ong nằm dưới một chiếc lá súng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_VICTORIA", "Lá súng khổng lồ", "🍃", FishRarity.JUNK, 16, "Mép lá đỏ dựng lên như vành chiếc thuyền thúng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_DRIFTWOOD", "Gỗ lũa dương xỉ", "🪵", FishRarity.JUNK, 16, "Mầm dương xỉ non bám theo khúc gỗ trôi từ thượng nguồn.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_ACAI", "Chùm quả açaí", "🫐", FishRarity.JUNK, 16, "Chùm quả tím sẫm rụng từ ngọn cọ sau cơn mưa.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_MACAW_FEATHER", "Lông vẹt đuôi dài", "🪶", FishRarity.JUNK, 16, "Một chiếc lông đỏ lam xoay tròn theo dòng nước.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_BRAZIL_NUT", "Quả hạch Brazil", "🌰", FishRarity.JUNK, 16, "Lớp vỏ cứng tách ra, để lộ những hạt màu nâu.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_PADDLE", "Mái chèo gỗ", "🛶", FishRarity.JUNK, 16, "Hai vòng sơn xanh vẫn còn in rõ trên mái chèo cũ.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_BASKET", "Giỏ mây đan", "🧺", FishRarity.JUNK, 16, "Chiếc giỏ thất lạc còn buộc một sợi dây xanh.", ZONE_HSK4, ZONE_NAME_HSK4),
+
+            new FishSpec("H4_PIRANHA", "Cá piranha bụng đỏ", "🐟", FishRarity.COMMON, 38, "Bụng đỏ lóe lên giữa đàn cá bạc khi mặt nước xao động.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_CARDINAL", "Cá neon vua", "🐟", FishRarity.COMMON, 36, "Dải xanh lam và đỏ thắm rực lên dưới bóng lá.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_HATCHETFISH", "Cá búa bạc", "🐟", FishRarity.COMMON, 36, "Chiếc bụng cong như lưỡi rìu lướt sát mặt sông.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_CORY", "Cá chuột đồng", "🐟", FishRarity.COMMON, 37, "Chú cá nhỏ dùng râu dò tìm thức ăn dưới lớp cát.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_ANGELFISH", "Cá thần tiên vằn", "🐠", FishRarity.COMMON, 42, "Cặp vây như hai sợi chỉ đung đưa giữa đám rễ cây.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_DISCUS", "Cá đĩa lam ngọc", "🐠", FishRarity.COMMON, 44, "Những vệt lam uốn lượn trên thân tròn màu cam.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_PUFFER", "Cá nóc Amazon", "🐡", FishRarity.COMMON, 40, "Đốm đen nổi bật trên chiếc bụng vàng tròn xoe.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_OSCAR", "Cá Oscar vân lửa", "🐟", FishRarity.COMMON, 42, "Đốm mắt gần đuôi khiến kẻ săn mồi bối rối.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_PACU", "Cá pacu vây đỏ", "🐟", FishRarity.COMMON, 43, "Một trái chín rơi xuống sông, chú cá liền bơi tới.", ZONE_HSK4, ZONE_NAME_HSK4),
+
+            new FishSpec("H4_PEACOCK_BASS", "Cá hoàng đế đốm đen", "🐠", FishRarity.RARE, 92, "Ba vệt đen trên nền vảy vàng thoắt ẩn giữa những gốc cây.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_KNIFEFISH", "Cá ma đen", "🐟", FishRarity.RARE, 94, "Dải vây bụng dập dờn như một tấm lụa đen.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_REDTAIL", "Cá trê đuôi đỏ", "🐟", FishRarity.RARE, 98, "Đuôi đỏ như than hồng, bộ râu trắng quét nhẹ đáy sông.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_ZEBRA_PLECO", "Cá tỳ bà ngựa vằn", "🐟", FishRarity.RARE, 104, "Những sọc trắng đen nổi bật giữa kẽ đá.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_STINGRAY", "Cá đuối hoa sông", "🐟", FishRarity.RARE, 110, "Đôi cánh tròn điểm hoa nâu lướt êm trên cát.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_RIVER_TURTLE", "Rùa sông đốm vàng", "🐢", FishRarity.RARE, 106, "Đốm vàng bên má lộ ra khi chú rùa ngoi lên đón nắng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_JADE_FROG", "Tượng ếch ngọc", "🐸", FishRarity.RARE, 112, "Đôi mắt vàng của bức tượng nhỏ vẫn sáng dưới lớp bùn.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_COMPASS", "La bàn rừng sâu", "🧭", FishRarity.RARE, 108, "Chiếc kim đỏ vẫn xoay dù đã nằm dưới sông từ lâu.", ZONE_HSK4, ZONE_NAME_HSK4),
+
+            new FishSpec("H4_ARAPAIMA", "Cá hải tượng đỏ", "🐟", FishRarity.SUPER_RARE, 275, "Thân hình khổng lồ với từng lớp vảy viền đỏ như mái ngói.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_ELECTRIC_EEL", "Lươn điện sấm vàng", "⚡", FishRarity.SUPER_RARE, 265, "Tia vàng chạy dọc thân mỗi khi nó uốn mình.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_PINK_DOLPHIN", "Cá heo hồng Amazon", "🐬", FishRarity.SUPER_RARE, 300, "Chiếc mõm dài hồng phấn nhô lên giữa mặt sông phẳng lặng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_BLACK_CAIMAN", "Cá sấu caiman đen", "🐊", FishRarity.SUPER_RARE, 295, "Cặp mắt vàng nhô trên mặt nước trông như hai đốm lửa.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_ANACONDA", "Trăn anaconda xanh", "🐍", FishRarity.SUPER_RARE, 290, "Lớp da đốm tròn hòa lẫn vào những tán lá ven sông.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_MANATEE", "Lợn biển Amazon", "🐾", FishRarity.SUPER_RARE, 280, "Hiền lành gặm cỏ nước dưới những tán cây ngập lũ.", ZONE_HSK4, ZONE_NAME_HSK4),
+
+            new FishSpec("H4_RIVER_KING", "Hải Tượng Vương", "👑", FishRarity.MYTHIC, 1700, "Vương miện lá vàng chỉ hiện lên khi cả khu rừng im tiếng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_MOON_BOTO", "Cá Heo Trăng Tím", "🐬", FishRarity.MYTHIC, 1800, "Tương truyền chiếc sừng vàng dẫn lối cho thuyền lạc dưới trăng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_JAGUAR_MASK", "Mặt Nạ Báo Đốm", "🐆", FishRarity.MYTHIC, 1650, "Mặt nạ vàng nạm ngọc mang ánh mắt của thần rừng.", ZONE_HSK4, ZONE_NAME_HSK4),
+            new FishSpec("H4_EMERALD_HEART", "Trái Tim Amazon", "💚", FishRarity.MYTHIC, 1900, "Viên ngọc lục bảo được dây leo vàng ôm trọn, khẽ đập theo nhịp sông.", ZONE_HSK4, ZONE_NAME_HSK4)
     );
 
     private static final Map<String, FishSpec> BY_CODE;
@@ -230,7 +278,7 @@ public final class FishCatalog {
     static {
         Map<String, FishSpec> byCode = new LinkedHashMap<>();
         Map<String, Map<FishRarity, List<FishSpec>>> byZone = new LinkedHashMap<>();
-        for (String zone : List.of(ZONE_HSK1, ZONE_HSK2, ZONE_HSK3)) {
+        for (String zone : List.of(ZONE_HSK1, ZONE_HSK2, ZONE_HSK3, ZONE_HSK4)) {
             Map<FishRarity, List<FishSpec>> byRarity = new EnumMap<>(FishRarity.class);
             for (FishRarity r : FishRarity.values()) {
                 byRarity.put(r, new ArrayList<>());
@@ -259,7 +307,8 @@ public final class FishCatalog {
         if ("HSK2".equals(upper)) {
             return ZONE_HSK2;
         }
-        if ("HSK3".equals(upper) || "HSK4".equals(upper)) {
+        if (ZONE_HSK4.equals(upper)) return ZONE_HSK4;
+        if ("HSK3".equals(upper)) {
             return ZONE_HSK3;
         }
         return ZONE_HSK1;

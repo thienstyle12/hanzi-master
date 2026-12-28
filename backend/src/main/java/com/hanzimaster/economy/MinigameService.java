@@ -191,6 +191,7 @@ public class MinigameService {
     private FishingChallengeDto buildScopedChallenge(String hskLevelRaw, boolean shortMiniboss, boolean hardFinalBoss) {
         String normalizedLevel = FishCatalog.normalizeZone(hskLevelRaw);
         List<String> courseCodes = switch (normalizedLevel) {
+            case FishCatalog.ZONE_HSK4 -> List.of("HSK4_V3");
             case FishCatalog.ZONE_HSK3 -> List.of("HSK3_V3");
             case FishCatalog.ZONE_HSK2 -> List.of("HSK2_V3");
             default -> List.of("HANYU_1A");

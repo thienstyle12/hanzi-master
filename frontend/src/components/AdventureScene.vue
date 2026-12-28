@@ -65,6 +65,17 @@ const id = useId()
       <use :href="'#'+id+'-gem'" transform="translate(35 312) rotate(-10)"/>
       <use :href="'#'+id+'-gem'" transform="translate(56 308) rotate(19) scale(.7)"/>
     </g>
+    <g v-else-if="level==='HSK4'">
+      <rect width="420" height="300" fill="#ff9865" stroke="none"/>
+      <circle cx="262" cy="96" r="67" fill="#ffe587" stroke="#ffbb5c"/>
+      <path fill="#d76a55" stroke="none" d="M0 85L77 56L191 164L320 92L390 125L420 113V300H0Z"/>
+      <path fill="#bd6350" d="M-5 125H46V47H30L74 16L122 47H105V155H278V70H262L327 24L392 70H374V155H428V230H-5Z"/>
+      <path fill="#633144" d="M25 48L74 12L125 48ZM251 71L326 19L402 71ZM300 207V143A26 26 0 0 1 352 143V207Z"/>
+      <path stroke="#ffe6a1" stroke-width="13" d="M68 74V99M309 86V97M343 86V97"/>
+      <path fill="#ffbf67" d="M-5 189Q71 163 213 202T425 184V305H-5Z"/>
+      <path fill="#e38748" stroke="none" d="M0 279L420 240V300H0Z"/>
+      <path stroke="#fff3bd" d="M149 51L162 56L175 49M177 34L191 40L204 34"/>
+    </g>
     <g v-else>
       <rect width="420" height="300" fill="#41cddd" stroke="none"/>
       <path d="M79 0L15 225H86L115 0ZM222 0L148 223H166L237 0ZM337 0L273 219H373L365 0Z" fill="#95fff2" stroke="none" opacity=".48"/>
@@ -88,7 +99,7 @@ const id = useId()
     </g>
     <g v-if="!backgroundOnly" :transform="banner ? 'translate(79 56) scale(.64)' : undefined">
     <ellipse cx="143" cy="252" rx="80" ry="13" fill="#4c201d" stroke="none" opacity=".28"/>
-    <image v-if="level==='HSK1'" href="/skins/nha-tham-hiem.svg" x="39" y="39" width="214" height="225"/>
+    <image v-if="level==='HSK1' || level==='HSK4'" href="/skins/nha-tham-hiem.svg" x="39" y="39" width="214" height="225"/>
     <g v-else :transform="level==='HSK3' ? 'rotate(-12 136 160) translate(0 -16)' : ''">
       <path d="M155 210Q187 202 185 170Q195 126 236 146Q222 162 230 184Q239 234 160 234Z" fill="#ff8642"/>
       <path d="M186 167Q200 128 235 146Q220 156 228 182L215 173L207 186L201 165Z" fill="#ffebcb" stroke-width="3"/>

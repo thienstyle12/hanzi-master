@@ -70,7 +70,52 @@ export interface FishArtSpec {
   moss?: boolean
 }
 
+// Amazon PNGs carry the detailed markings. The palette also powers fallback art.
+function amazonArt(category: FishCategory, shape: FishShape, primary: string, glow = false): FishArtSpec {
+  return { category, shape, primary, secondary: '#325954', belly: '#ffe6b5', fin: primary, accent: '#ffc653', glow }
+}
+
+export const amazonArtwork = {
+  H4_RIVER_PRAWN: amazonArt('creature', 'shrimp', '#EAA054'),
+  H4_APPLE_SNAIL: amazonArt('creature', 'snail', '#BB7139'),
+  H4_PIRANHA: amazonArt('creature', 'fish_round', '#DB5334'),
+  H4_CARDINAL: amazonArt('creature', 'fish_slender', '#219EE4'),
+  H4_HATCHETFISH: amazonArt('creature', 'fish_slender', '#A7BACA'),
+  H4_CORY: amazonArt('creature', 'fish_slender', '#D89A55'),
+  H4_ANGELFISH: amazonArt('creature', 'fish_round', '#9AA6B2'),
+  H4_DISCUS: amazonArt('creature', 'fish_round', '#EB8338'),
+  H4_PUFFER: amazonArt('creature', 'fish_puffer', '#ECB938'),
+  H4_OSCAR: amazonArt('creature', 'fish_round', '#C9652C'),
+  H4_PACU: amazonArt('creature', 'fish_round', '#B9B7B4'),
+  H4_PEACOCK_BASS: amazonArt('creature', 'fish_slender', '#D7A326'),
+  H4_KNIFEFISH: amazonArt('creature', 'fish_slender', '#363556'),
+  H4_REDTAIL: amazonArt('creature', 'fish_slender', '#CE4832'),
+  H4_ZEBRA_PLECO: amazonArt('creature', 'fish_slender', '#57526D'),
+  H4_STINGRAY: amazonArt('creature', 'manta', '#DDA85A'),
+  H4_RIVER_TURTLE: amazonArt('creature', 'turtle', '#847D32'),
+  H4_ARAPAIMA: amazonArt('creature', 'fish_sturgeon', '#A23938'),
+  H4_ELECTRIC_EEL: amazonArt('creature', 'fish_slender', '#BA7B25'),
+  H4_PINK_DOLPHIN: amazonArt('creature', 'dolphin', '#ED94AF'),
+  H4_BLACK_CAIMAN: amazonArt('creature', 'salamander', '#454051'),
+  H4_ANACONDA: amazonArt('creature', 'fish_slender', '#747734'),
+  H4_RIVER_KING: amazonArt('creature', 'fish_dragon_koi', '#225EC1', true),
+  H4_MOON_BOTO: amazonArt('creature', 'dolphin', '#BB95EB', true),
+  H4_MANATEE: amazonArt('creature', 'whale_shark', '#906756'),
+  H4_VICTORIA: amazonArt('item', 'seaweed', '#77AE28'),
+  H4_DRIFTWOOD: amazonArt('item', 'moss_branch', '#815528'),
+  H4_ACAI: amazonArt('item', 'orb', '#65316E'),
+  H4_MACAW_FEATHER: amazonArt('item', 'cattail', '#EA403B'),
+  H4_BRAZIL_NUT: amazonArt('item', 'shell', '#A15E32'),
+  H4_PADDLE: amazonArt('item', 'bamboo', '#B97541'),
+  H4_BASKET: amazonArt('item', 'barrel', '#B87633'),
+  H4_JADE_FROG: amazonArt('item', 'jade_seal', '#29AB76'),
+  H4_COMPASS: amazonArt('item', 'orb', '#DD9929'),
+  H4_JAGUAR_MASK: amazonArt('item', 'crown', '#E79A22', true),
+  H4_EMERALD_HEART: amazonArt('item', 'orb', '#12C98E', true),
+}
+
 export const FISH_ARTWORK_MAP: Record<string, FishArtSpec> = {
+  ...amazonArtwork,
   // =========================================================================
   // HSK 1 ZONE: Ao Làng Hoàng Hôn (24 species)
   // =========================================================================

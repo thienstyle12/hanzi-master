@@ -32,7 +32,8 @@ import FishingSchool from '../components/FishingSchool.vue'
 
 type Phase = 'IDLE' | 'CASTING' | 'WAITING' | 'TIMING' | 'LOADING_CHALLENGE' | 'CHALLENGE' | 'RESULT'
 type FishingPanel = 'shop' | 'codex'
-type HskFishingZone = 'HSK1' | 'HSK2' | 'HSK3'
+const fishingLevels = ['HSK1', 'HSK2', 'HSK3', 'HSK4'] as const
+type HskFishingZone = typeof fishingLevels[number]
 
 interface AmbientFish {
   code: string
@@ -145,6 +146,33 @@ const FISHING_ZONES: Record<
     waterSpot: { x: 244, y: 302 },
     castCtrl: { x: 224, y: 200 },
   },
+  HSK4: {
+    code: 'HSK4',
+    shortLabel: 'HSK 4',
+    buttonLabel: 'HSK 4',
+    titleVi: 'Rừng Rậm Amazon',
+    emoji: '🌴',
+    depthLabel: '45m',
+    skyTop: '#80CBB5',
+    skyBottom: '#FFE7A2',
+    waterTop: '#84B58A',
+    waterMid: '#367966',
+    waterDeep: '#103D42',
+    waveColor: '#D5E79D',
+    rayColor: '#FFF4AD',
+    ambientFish: [
+      { code: 'H4_CARDINAL', topPct: 35, size: 36, durationSec: 18, delaySec: -5, direction: 'ltr', opacity: 0.84, tiltDeg: 3 },
+      { code: 'H4_PIRANHA', topPct: 44, size: 45, durationSec: 22, delaySec: -20, direction: 'rtl', opacity: 0.86, tiltDeg: -3 },
+      { code: 'H4_PINK_DOLPHIN', topPct: 55, size: 85, durationSec: 32, delaySec: -14, direction: 'ltr', opacity: 0.85, tiltDeg: 3 },
+      { code: 'H4_ARAPAIMA', topPct: 67, size: 95, durationSec: 34, delaySec: -7, direction: 'rtl', opacity: 0.78, tiltDeg: -2 },
+      { code: 'H4_ANGELFISH', topPct: 39, size: 38, durationSec: 24, delaySec: -2, direction: 'rtl', opacity: 0.68, tiltDeg: -5 },
+      { code: 'H4_STINGRAY', topPct: 80, size: 62, durationSec: 31, delaySec: -13, direction: 'ltr', opacity: 0.74, tiltDeg: 1 },
+    ],
+    rodTip: { x: 186, y: 106 },
+    idleBobber: { x: 196, y: 242 },
+    waterSpot: { x: 238, y: 308 },
+    castCtrl: { x: 220, y: 196 },
+  },
   HSK3: {
     code: 'HSK3',
     shortLabel: 'HSK 3',
@@ -201,12 +229,7 @@ const economyStore = useEconomyStore()
 const placementStore = usePlacementStore()
 
 const fishingState = ref<FishingState | null>(null)
-const initialZone: HskFishingZone =
-  placementStore.selectedLevel === 'HSK3' || placementStore.selectedLevel === 'HSK4'
-    ? 'HSK3'
-    : placementStore.selectedLevel === 'HSK2'
-      ? 'HSK2'
-      : 'HSK1'
+const initialZone: HskFishingZone = placementStore.selectedLevel
 const selectedHsk = ref<HskFishingZone>(initialZone)
 const codexZoneFilter = ref<'ALL' | HskFishingZone>(initialZone)
 const codexCategoryFilter = ref<'all' | 'creature' | 'item'>('all')
@@ -1014,7 +1037,7 @@ async function sellCaughtImmediately() {
         <!-- Flat Monochromatic HSK Zone Switcher -->
         <div class="inline-flex flex-wrap rounded-full bg-[#E6E3DA] dark:bg-white/8 p-1 gap-1">
           <button
-            v-for="zoneKey in (['HSK1', 'HSK2', 'HSK3'] as HskFishingZone[])"
+            v-for="zoneKey in fishingLevels"
             :key="zoneKey"
             class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer"
             :class="
@@ -1170,7 +1193,7 @@ async function sellCaughtImmediately() {
               <!-- Subtle soft reflection ripple under the dock/boat -->
               <ellipse cx="58" cy="158" rx="56" ry="3.5" fill="#FFFFFF" opacity="0.22" />
 
-              <!-- Village sampan, bamboo raft and a coastal sailboat share the same rod anchor. -->
+              <!-- The four boats share the same rod anchor. -->
               <g v-if="selectedHsk === 'HSK1'">
                 <!-- Support pilings submerged slightly at waterline -->
                 <rect x="20" y="148" width="6" height="16" rx="2" fill="#6A5342" />
@@ -1200,6 +1223,15 @@ async function sellCaughtImmediately() {
                 <path stroke="#805533" stroke-width="2" d="M21 130h18m-16-6h15"/>
                 <path d="M98 132l-49 41" stroke="#70452b" stroke-width="3" stroke-linecap="round"/>
                 <path d="M67 155l4 6-23 19-6-8Z" fill="#97633f"/>
+              </g>
+              <g v-else-if="selectedHsk === 'HSK4'">
+                <path d="M-6 133Q56 151 126 132Q111 159 86 159H24Q5 156-6 133" fill="#603929"/>
+                <path d="M0 138Q67 153 120 138L109 148Q67 159 10 149Z" fill="#da7435"/>
+                <path d="M-4 134Q64 153 126 132" fill="none" stroke="#f6c368" stroke-width="3"/>
+                <path d="M74 145l6 6 5-7 6 6 5-8 5 6 4-7M6 140l5 7 5-5 6 7 6-5 6 7" fill="none" stroke="#266256" stroke-width="3"/>
+                <path d="M48 127L19 168" stroke="#8e532e" stroke-width="3" stroke-linecap="round"/>
+                <path d="M30 151L21 156L9 174L19 178L30 160Z" fill="#bb733c"/>
+                <path d="M30 151L9 174L19 178Z" fill="#f1b35e"/>
               </g>
               <g v-else>
                 <path d="M28 139V59" stroke="#4c3941" stroke-width="3"/>
@@ -1831,7 +1863,7 @@ async function sellCaughtImmediately() {
           <div class="space-y-4">
             <!-- Zone Tabs -->
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="grid w-full grid-cols-2 md:grid-cols-4 gap-1 rounded-xl bg-[#F4ECE0] dark:bg-[#2B211B] p-1 border border-[#E5D7C4] dark:border-[#4A3A30]">
+              <div class="grid w-full grid-cols-2 sm:grid-cols-3 gap-1 rounded-xl bg-[#F4ECE0] dark:bg-[#2B211B] p-1 border border-[#E5D7C4] dark:border-[#4A3A30]">
                 <button
                   type="button"
                   @click="codexZoneFilter = 'ALL'"
@@ -1842,10 +1874,10 @@ async function sellCaughtImmediately() {
                       : 'text-[#5C6660] dark:text-[#DFD2C3] hover:text-[#2E3532]'
                   "
                 >
-                  🗺️ Tất cả ({{ discoveredCount }}/{{ catalog.length || 108 }})
+                  🗺️ Tất cả ({{ discoveredCount }}/{{ catalog.length }})
                 </button>
                 <button
-                  v-for="zoneKey in (['HSK1', 'HSK2', 'HSK3'] as HskFishingZone[])"
+                  v-for="zoneKey in fishingLevels"
                   :key="`codex-${zoneKey}`"
                   type="button"
                   @click="codexZoneFilter = zoneKey"

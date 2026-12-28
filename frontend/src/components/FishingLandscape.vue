@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ zone: 'HSK1' | 'HSK2' | 'HSK3' }>()
+defineProps<{ zone: 'HSK1' | 'HSK2' | 'HSK3' | 'HSK4' }>()
 </script>
 
 <template>
@@ -61,6 +61,69 @@ defineProps<{ zone: 'HSK1' | 'HSK2' | 'HSK3' }>()
     <path fill="#a1c5ac" opacity=".4" d="M0 390l51 31-30-5Zm51 79 65 8-32 8Zm299-7 31-59 25 7Zm-68 24 68-24-38 30Z"/>
   </g>
 
+  <g v-else-if="zone === 'HSK4'">
+    <defs>
+      <path id="amazon-canopy" d="M-56 0Q-64-15-41-17Q-37-32-16-27C-8-44 24-39 29-25Q51-28 51-13Q68-9 56 0Z"/>
+      <g id="amazon-palm">
+        <path d="M-8 62Q-1 21 0 0" fill="none" stroke="currentColor" stroke-width="4"/>
+        <path fill="currentColor" d="M0 1Q-22-18-46 7L-30 1L-34 7L-16 0L-21 4L-2 2Q-33 5-32 31L-21 19L-21 24L-12 14L-14 21L1 4Q-9 21 2 38L2 26L5 30L5 17L9 23L4 3Q25 11 34 28L33 17L41 24Q35 4 5 1L31 5L25 0L47 6Q29-14 4-2L18-15L13-14L29-26Q8-24 1-7Q-3-27-26-27L-15-19L-21-21Z"/>
+      </g>
+      <g id="amazon-lily">
+        <ellipse rx="32" ry="6" cy="3" fill="#144d40" opacity=".5"/>
+        <path d="M-30-1a30 6 0 1 0 60 0v3a30 6 0 1 1-60 0Z" fill="#a95a43"/>
+        <path d="M-30 0a30 6 0 1 1 60 0Q28 4 17 4L0 0L8 6Q-29 6-30 0" fill="#93bc51" stroke="#c9dc69" stroke-width="1"/>
+        <path d="M0 1Q-9 0-12-7L-4-5L0-13L5-5L12-8Q9 0 0 1" fill="#ffc0aa"/>
+        <path d="M0 1L-8-4L-2-3L0-8L3-3L8-4Z" fill="#fff9dc"/>
+      </g>
+    </defs>
+    <!-- Dawn in the gap between the two banks -->
+    <circle cx="241" cy="80" r="64" fill="#fff8c0" opacity=".24"/>
+    <circle cx="241" cy="80" r="42" fill="#ffffd0" opacity=".38"/>
+    <circle cx="241" cy="80" r="28" fill="#fffbd6"/>
+    <path d="M86 76h94l-19-3q-12-14-30-6q-19-4-23 6Zm153 20h90l-8-5q-9-14-27-6q-15-2-25 7Z" fill="#fff7cc" opacity=".64"/>
+    <path fill="#90b695" d="M0 83Q56 54 132 98T236 114Q319 72 420 69V152H0Z"/>
+    <g v-for="x in [0,64,124,172,211,245,280,340,400]" :key="x" :transform="`translate(${x} 146) scale(${0.55 + Math.abs(x-225)/270})`">
+      <use href="#amazon-canopy" y="-9" fill="#659c7c"/>
+      <use href="#amazon-canopy" fill="#498971" x="-10"/>
+    </g>
+    <path d="M0 150V91L98 107L171 139L221 143L153 148L198 152H0ZM420 93L304 126L267 142L237 145L300 152H420Z" fill="#296d57"/>
+    <use href="#amazon-palm" x="124" y="92" color="#387859"/>
+    <use href="#amazon-palm" transform="translate(301 107) scale(-.62 .62)" color="#307258"/>
+    <g v-for="x in [8,55,98,329,373,410]" :key="x" :transform="`translate(${x} ${x===98 || x===329 ? 126 : 103})`">
+      <path d="M-8 24L-3 11L-29-8L0 6L20-14L4 11L7 24Z" fill="#315a48"/>
+      <use href="#amazon-canopy" y="-16" fill="#68a34f"/>
+      <use href="#amazon-canopy" fill="#31774e"/>
+    </g>
+    <path d="M0 146Q25 118 61 137Q120 120 151 151H0M420 150V113Q348 115 341 133Q310 130 285 150Z" fill="#185341"/>
+    <use href="#amazon-palm" transform="translate(30 76) scale(1.38)" color="#175743"/>
+    <use href="#amazon-palm" transform="translate(365 87) scale(-1.12 1.12)" color="#1f6146"/>
+    <g stroke="#ffefaa" stroke-linecap="round" fill="none">
+      <path d="M154 148H269M210 152H260M203 161H268M223 169H251M225 178H236" opacity=".8" stroke-width="2.4"/>
+      <path d="M234 185H248M245 173H262M184 158H196M269 160H280M213 173H218"/>
+    </g>
+    <!-- Buttress roots above and below the waterline -->
+    <path d="M420 0H396Q404 78 381 113Q364 135 322 142L369 139L348 149L387 142L372 155L406 143L420 152Z" fill="#503f30"/>
+    <path d="M415 16Q420 133 354 139Q411 122 415 16M420 108Q408 141 379 149L420 134Z" fill="#805736"/>
+    <path d="M420 150Q390 161 391 178T360 213Q389 198 394 192Q398 220 411 229Q399 209 405 180L420 165M0 151Q9 199 56 213Q28 201 22 178L60 193L9 151" fill="#204b3d" opacity=".6"/>
+    <path d="M403 56Q334 68 300 9M385 58L348 29M0 43Q58 34 110 7" fill="none" stroke="#324635" stroke-width="7"/>
+    <path d="M325 0Q301 67 340 43T392 0M78 0Q65 84 126 9M144 0Q144 43 127 52M285 0Q270 24 277 49M388 31Q352 91 378 115" fill="none" stroke="#23624b" stroke-width="2"/>
+    <path fill="#65a44c" d="M276 42q-20-5-12-18q12 4 12 18m-2-13q-1-16 13-14q-1 10-13 14M134 44q1-16-13-15q2 12 13 15M372 105q-14-1-15-15q12 0 15 15"/>
+    <g v-for="x in [0,49,96,136,305,356,403]" :key="x">
+      <use href="#amazon-canopy" :transform="`translate(${x} 0) scale(1 ${x===136 || x===305 ? -.43 : -1})`" fill="#10493b"/>
+    </g>
+    <!-- Toucan -->
+    <g transform="translate(349 47)">
+      <path d="M0 0L15 19L6 18L-5 2Q-16-8-9-19Q3-25 6-8L6 4Z" fill="#142f32"/>
+      <path d="M-11-15Q-10 0-1-5L-5-16Z" fill="#fff3b3"/>
+      <path d="M-8-18Q-32-26-32-9L-25-12L-8-12Z" fill="#ffad34"/>
+      <path d="M-32-8Q-34-16-26-18L-26-12Z" fill="#e45530"/>
+      <circle cx="-5" cy="-17" r="1.4" fill="#fff7b1"/>
+    </g>
+    <path d="M173 43q6-3 10 2q3-7 10-6M199 34q4-3 8 1q3-5 8-5" stroke="#426f57" fill="none" stroke-width="1.8"/>
+    <use href="#amazon-lily" x="365" y="163"/>
+    <use href="#amazon-lily" transform="translate(321 173) scale(.65)"/>
+    <path d="M0 525V374Q21 407 16 459Q16 421 55 392Q23 438 25 485Q35 458 66 452Q30 482 39 525ZM420 525V330Q382 386 402 425Q378 371 353 375Q388 419 394 451Q360 412 339 432Q377 441 380 525Z" fill="#0b3836" opacity=".74"/>
+  </g>
   <g v-else>
     <!-- Moonlit reef, headland and working lighthouse -->
     <g class="moon">

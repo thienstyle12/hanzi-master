@@ -65,7 +65,7 @@ const destinations = [
 ] as const
 
 function chapterStop(index: number) {
-  return destinations[Math.floor(index / 3) % destinations.length]!
+  return destinations[Math.floor(index / interval.value) % destinations.length]!
 }
 
 const LESSON_CARD_THEMES = [
@@ -127,15 +127,16 @@ const selectedCourseCode = computed(() => {
       return 'HANYU_1A'
     case 'HSK2':
       return 'HSK2_V3'
-    case 'HSK3':
     case 'HSK4':
+      return 'HSK4_V3'
+    case 'HSK3':
       return 'HSK3_V3'
   }
 })
 
 const visibleCourses = computed(() => {
   const matched = store.courses.filter((c) => c.code === selectedCourseCode.value)
-  if (matched.length > 0) return matched
+  if (matched.length > 0 || placement.selectedLevel === 'HSK4') return matched
   if (placement.selectedLevel !== 'HSK1') {
     const hsk2Fallback = store.courses.filter((c) => c.code === 'HSK2_V3')
     if (hsk2Fallback.length > 0) return hsk2Fallback
@@ -145,9 +146,9 @@ const visibleCourses = computed(() => {
   return store.courses
 })
 
-const hsk2PendingMigration = computed(
+const pendingMigration = computed(
   () =>
-    (placement.selectedLevel === 'HSK2' || placement.selectedLevel === 'HSK3') &&
+    placement.selectedLevel !== 'HSK1' &&
     !store.loading &&
     !store.error &&
     store.courses.length > 0 &&
@@ -155,8 +156,10 @@ const hsk2PendingMigration = computed(
 )
 
 const track = computed(() => visibleCourses.value[0]?.code ?? selectedCourseCode.value)
-const expectedLessons = computed(() => track.value === 'HSK3_V3' ? 30 : 27)
-const expectedWords = computed(() => track.value === 'HSK3_V3' ? 507 : track.value === 'HSK2_V3' ? 277 : 300)
+const isHsk4 = computed(() => track.value === 'HSK4_V3')
+const interval = computed(() => isHsk4.value ? 2 : 3)
+const expectedLessons = computed(() => isHsk4.value ? 50 : track.value === 'HSK3_V3' ? 30 : 27)
+const expectedWords = computed(() => isHsk4.value ? 1000 : track.value === 'HSK3_V3' ? 507 : track.value === 'HSK2_V3' ? 277 : 300)
 
 const totalLessonsCount = computed(() =>
   visibleCourses.value.reduce(
@@ -177,8 +180,7 @@ const totalVocabCount = computed(() =>
 const isRecommendedCourseActive = computed(
   () =>
     !placement.assessedLevel ||
-    placement.assessedLevel === placement.selectedLevel ||
-    (placement.assessedLevel === 'HSK4' && placement.selectedLevel === 'HSK3'),
+    placement.assessedLevel === placement.selectedLevel,
 )
 
 const recommendedLessonTarget = computed(() => {
@@ -192,7 +194,7 @@ const recommendedLessonTarget = computed(() => {
 })
 
 function switchTrackLevel(code: HskLevelCode) {
-  placement.selectLevel(code, code === 'HSK1' || code === 'HSK2' || code === 'HSK3' ? 1 : undefined)
+  placement.selectLevel(code, 1)
 }
 
 onMounted(loadAll)
@@ -238,6 +240,9 @@ watch(
                 <template v-if="track === 'HANYU_1A'">
                   Học trọn bộ từ vựng chuẩn <strong>HSK 1 ver 3.0</strong>, tách rõ bộ thủ &amp; chiết tự từng chữ đơn, viết lại cả câu bằng tay và ôn tập ngắt quãng FSRS-4.5.
                 </template>
+                <template v-else-if="isHsk4">
+                  Học <strong>HSK 4</strong> với 1.000 mục từ và 106 điểm ngữ pháp. Cứ hai bài, luyện 25 câu ngữ pháp với 5 câu mỗi dạng.
+                </template>
                 <template v-else-if="track === 'HSK3_V3'">
                   Khám phá <strong>HSK 3 Chuẩn 3.0</strong> qua 30 bài, 507 mục từ và 10 chặng đọc hiểu tổng hợp.
                 </template>
@@ -254,7 +259,7 @@ watch(
                   {{ totalVocabCount || expectedWords }} mục từ vựng
                 </span>
                 <span class="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-amber-100 ring-1 ring-white/15">
-                  Đọc dịch đoạn tổng hợp mỗi 3 bài
+                  {{ isHsk4 ? 'Luyện ngữ pháp mỗi 2 bài' : 'Đọc dịch đoạn tổng hợp mỗi 3 bài' }}
                 </span>
               </div>
             </div>
@@ -390,51 +395,9 @@ watch(
       </div>
     </section>
 
-    <!-- HSK Migration / Coming Soon Notice (only shown when needed) -->
-    <section
-      v-if="hsk2PendingMigration || placement.selectedLevel === 'HSK4'"
-      class="space-y-3"
-    >
-      <div
-        v-if="hsk2PendingMigration"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950"
-      >
-        <span>
-          <strong>Backend chưa nạp dữ liệu {{ placement.selectedLevel === 'HSK3' ? 'HSK 3' : 'HSK 2' }}:</strong> Hãy khởi động lại Spring Boot (<code>mvn spring-boot:run</code>) để Flyway tự động chạy migration nạp dữ liệu mới vào cơ sở dữ liệu. Trong lúc đó bạn vẫn có thể xem cấp thấp hơn bên dưới.
-        </span>
-        <button
-          type="button"
-          @click="switchTrackLevel('HSK1')"
-          class="holyy-btn holyy-btn-amber shrink-0 px-3.5 py-1.5 text-xs"
-        >
-          Chuyển về HSK 1
-        </button>
-      </div>
-
-      <div
-        v-else
-        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950"
-      >
-        <span>
-          Lộ trình chi tiết cho <strong>{{ HSK_LEVEL_CATALOG[placement.selectedLevel].label }}</strong> đang được phát triển. Trong lúc chờ đợi, bạn có thể học trọn bộ <strong>HSK 3 (30 bài · 507 từ vựng 3.0)</strong> ngay bên dưới hoặc ôn lại <strong>HSK 2 / HSK 1</strong>!
-        </span>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            @click="switchTrackLevel('HSK3')"
-            class="holyy-btn holyy-btn-amber px-3.5 py-1.5 text-xs"
-          >
-            Học HSK 3 ngay
-          </button>
-          <button
-            type="button"
-            @click="switchTrackLevel('HSK2')"
-            class="holyy-btn holyy-btn-secondary px-3.5 py-1.5 text-xs"
-          >
-            Về HSK 2
-          </button>
-        </div>
-      </div>
+    <section v-if="pendingMigration" class="holyy-card flex flex-wrap items-center justify-between gap-3 p-4">
+      <span>Chưa có dữ liệu {{ placement.selectedLevelLabel }}. Vui lòng thử lại sau.</span>
+      <button type="button" class="holyy-btn holyy-btn-amber" @click="switchTrackLevel('HSK1')">Chuyển về HSK 1</button>
     </section>
 
     <CitrusSpin v-if="store.loading" page />
@@ -468,7 +431,7 @@ watch(
         <div class="border-b border-stone-200/80 pb-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <span class="holyy-seal h-7 w-7 text-sm">{{ course.code === 'HSK3_V3' ? '三' : course.code === 'HSK2_V3' ? '二' : '学' }}</span>
+              <span class="holyy-seal h-7 w-7 text-sm">{{ course.code === 'HSK4_V3' ? '四' : course.code === 'HSK3_V3' ? '三' : course.code === 'HSK2_V3' ? '二' : '学' }}</span>
               <h2 class="text-lg font-extrabold text-stone-900 sm:text-xl">{{ course.title }}</h2>
             </div>
             <span class="rounded-xl bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
@@ -480,10 +443,10 @@ watch(
           </p>
         </div>
 
-        <HolyyJourney :lessons="store.lessonsByCourse[course.id] ?? []">
+        <HolyyJourney :interval="interval" :lessons="store.lessonsByCourse[course.id] ?? []">
           <template #chapter="{ index }">
             <component :is="chapterStop(index)[1]" :size="18" />
-            Chặng {{ Math.floor(index / 3) + 1 }} · {{ chapterStop(index)[0] }}
+            Chặng {{ Math.floor(index / interval) + 1 }} · {{ chapterStop(index)[0] }}
           </template>
           <template #lesson="{ lesson }">
             <button
@@ -616,7 +579,7 @@ watch(
               type="button"
               @click="
                 isUnlocked(lesson)
-                  ? router.push(`/lessons/${lesson.id}/sentences?tab=passage`)
+                  ? router.push(isHsk4 ? `/lessons/${lesson.id}?tab=practice` : `/lessons/${lesson.id}/sentences?tab=passage`)
                   : handleLessonCardClick(lesson, course.code)
               "
               class="holyy-milestone-banner flex flex-col gap-3 p-4 text-left transition cursor-pointer"
@@ -628,14 +591,15 @@ watch(
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="border border-white bg-[#14110F] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#FDBA74]">
-                      Chặng {{ lesson.lessonNumber / 3 }} · Bài {{ lesson.lessonNumber - 2 }}–{{ lesson.lessonNumber }}
+                      Chặng {{ lesson.lessonNumber / interval }} · Bài {{ lesson.lessonNumber - interval + 1 }}–{{ lesson.lessonNumber }}
                     </span>
                     <span class="text-sm font-black uppercase tracking-tight text-white">
-                      Đọc hiểu &amp; dịch Trung → Việt
+                      {{ isHsk4 ? 'Luyện ngữ pháp HSK 4' : 'Đọc hiểu & dịch Trung → Việt' }}
                     </span>
                   </div>
                   <p class="mt-0.5 text-xs text-[#FFEDD5]">
-                    Đọc và dịch 2 đoạn văn với từ vựng từ bài 1 đến bài {{ lesson.lessonNumber }}.
+                    <template v-if="isHsk4">25 câu · Chọn đáp án, điền từ, xếp câu, sửa lỗi và chọn câu đúng.</template>
+                    <template v-else>Đọc và dịch 2 đoạn văn với từ vựng từ bài 1 đến bài {{ lesson.lessonNumber }}.</template>
                   </p>
                 </div>
               </div>

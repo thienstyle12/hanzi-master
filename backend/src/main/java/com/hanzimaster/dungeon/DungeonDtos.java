@@ -79,7 +79,7 @@ public final class DungeonDtos {
     }
 
     public record TicketRequest(@jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(99) int quantity) {}
-    public record TicketBalance(int tickets, int coins) {}
+    public record TicketBalance(int tickets, int coins, int ticketPrice) {}
 
     public record DungeonLobbyDto(
             TicketBalance balance,
@@ -92,7 +92,7 @@ public final class DungeonDtos {
 
     public record StartDungeonRequest(
             @NotBlank String mode, // SOLO | COOP
-            @NotBlank String hskLevel, // HSK1 | HSK2 | HSK3
+            @NotBlank String hskLevel, // HSK1 | HSK2 | HSK3 | HSK4
             Long invitedFriendId
     ) {
     }

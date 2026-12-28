@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import AquariumTank from './AquariumTank.vue'
+import CitrusSpin from './CitrusSpin.vue'
 import SkinRouletteModal from './SkinRouletteModal.vue'
 import SnowfallOverlay from './SnowfallOverlay.vue'
 import UserAvatar from './UserAvatar.vue'
@@ -175,20 +176,6 @@ async function handleEquippedFromModal() {
   showToast('Đã trang bị Skin mới làm Avatar!', 'success')
 }
 
-async function handleUpgradeAquarium() {
-  if (busy.value) return
-  busy.value = true
-  try {
-    profile.value = await socialApi.upgradeAquarium()
-    await Promise.all([economyStore.loadSummary(), auth.refreshProfile()])
-    showToast(`Nâng cấp bể cá thành công (${profile.value.aquarium.tierLabel})!`, 'success')
-  } catch (err: unknown) {
-    showToast(err instanceof Error ? err.message : 'Không thể nâng cấp bể cá.', 'error')
-  } finally {
-    busy.value = false
-  }
-}
-
 async function handlePlaceInAquarium(payload: {
   slotType: 'CREATURE' | 'ITEM'
   slotIndex: number
@@ -271,9 +258,7 @@ async function handleMoveAquariumItem(payload: {
             </div>
           </Transition>
 
-          <div v-if="loading" class="border-2 border-black dark:border-white bg-white dark:bg-[#141920] p-12 text-center text-sm font-black uppercase tracking-wide text-black dark:text-white">
-            Holyy đang mở hồ sơ...
-          </div>
+          <CitrusSpin v-if="loading" page />
 
           <template v-else-if="profile">
             <!-- Friend Banner -->
@@ -414,9 +399,7 @@ async function handleMoveAquariumItem(payload: {
                 :aquarium="profile.aquarium"
                 :catch-options="profile.catchOptions"
                 :is-self="profile.isSelf"
-                :coins="profile.user.coins"
                 :busy="busy"
-                @upgrade="handleUpgradeAquarium"
                 @place="handlePlaceInAquarium"
                 @move-item="handleMoveAquariumItem"
               />

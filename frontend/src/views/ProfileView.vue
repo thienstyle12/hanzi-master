@@ -165,20 +165,6 @@ async function handleEquippedFromModal() {
   showToast('Đã trang bị Skin mới làm Avatar!', 'success')
 }
 
-async function handleUpgradeAquarium() {
-  if (busy.value) return
-  busy.value = true
-  try {
-    profile.value = await socialApi.upgradeAquarium()
-    await Promise.all([economyStore.loadSummary(), auth.refreshProfile()])
-    showToast(`Nâng cấp bể cá thành công (${profile.value.aquarium.tierLabel})!`, 'success')
-  } catch (err: unknown) {
-    showToast(err instanceof Error ? err.message : 'Không thể nâng cấp bể cá.', 'error')
-  } finally {
-    busy.value = false
-  }
-}
-
 async function handlePlaceInAquarium(payload: {
   slotType: 'CREATURE' | 'ITEM'
   slotIndex: number
@@ -382,9 +368,7 @@ function backToOwnProfile() {
           :aquarium="profile.aquarium"
           :catch-options="profile.catchOptions"
           :is-self="profile.isSelf"
-          :coins="profile.user.coins"
           :busy="busy"
-          @upgrade="handleUpgradeAquarium"
           @place="handlePlaceInAquarium"
           @move-item="handleMoveAquariumItem"
         />

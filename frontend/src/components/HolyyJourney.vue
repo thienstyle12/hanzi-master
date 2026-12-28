@@ -5,10 +5,10 @@ import type { LessonSummary } from '../api/curriculum'
 import FoxLogo from './FoxLogo.vue'
 import JourneyScenery from './JourneyScenery.vue'
 
-const props = defineProps<{ lessons: LessonSummary[] }>()
+const props = defineProps<{ lessons: LessonSummary[]; interval: number }>()
 const stops = computed(() => props.lessons.flatMap((lesson, index) => {
   const stop = { lesson, index, milestone: false }
-  return lesson.lessonNumber % 3 === 0 ? [stop, { ...stop, milestone: true }] : [stop]
+  return lesson.lessonNumber % props.interval === 0 ? [stop, { ...stop, milestone: true }] : [stop]
 }))
 
 const map = ref<HTMLElement>()
@@ -153,12 +153,12 @@ onBeforeUnmount(() => {
         <Trophy v-if="stop.milestone" :size="16" />
         <template v-else>{{ stop.lesson.lessonNumber }}</template>
       </div>
-      <div v-if="!stop.milestone && stop.index % 3 === 0" class="destination">
-        <JourneyScenery :chapter="Math.floor(stop.index / 3)" />
+      <div v-if="!stop.milestone && stop.index % interval === 0" class="destination">
+        <JourneyScenery :chapter="Math.floor(stop.index / interval)" />
         <h3><slot name="chapter" :index="stop.index" /></h3>
       </div>
       <div v-else class="landmark" aria-hidden="true">
-        <JourneyScenery :chapter="Math.floor(stop.index / 3)" :detail="stop.milestone ? 3 : stop.index % 3" />
+        <JourneyScenery :chapter="Math.floor(stop.index / interval)" :detail="stop.milestone ? 3 : stop.index % interval" />
       </div>
       <div class="ticket">
         <slot v-if="stop.milestone" name="milestone" :lesson="stop.lesson" />

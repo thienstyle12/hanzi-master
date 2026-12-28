@@ -1,7 +1,12 @@
-// Registry of extracted high-resolution transparent PNG sprites in /sprites/fish/<code>.png
-// Covers all 108 / 108 entries: HSK 1 (36) + HSK 2 (36) + HSK 3 (36).
+import { amazonArtwork } from './fishArtworkCatalog'
+
+const amazonCodes = Object.keys(amazonArtwork)
+const amazonFacingLeft = Object.entries(amazonArtwork)
+  .filter(([code, spec]) => spec.category === 'creature' && code !== 'H4_ANACONDA')
+  .map(([code]) => code)
 
 export const FISH_SPRITE_CODES = new Set<string>([
+  ...amazonCodes,
   // HSK 1 Creatures (25)
   'MUD_SNAIL',
   'GOBY_FISH',
@@ -126,6 +131,7 @@ export const FISH_SPRITE_CODES = new Set<string>([
 // Swimming creatures whose original PNG naturally faces LEFT (head on left).
 // Used by AquariumTank & FishingGameView swim loops so creatures always swim head-first.
 export const SPRITE_FACES_LEFT = new Set<string>([
+  ...amazonFacingLeft,
   // HSK 1
   'GRASS_SHRIMP',
   'TINY_TADPOLE',

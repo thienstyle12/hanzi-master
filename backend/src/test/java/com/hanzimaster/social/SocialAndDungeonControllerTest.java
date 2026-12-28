@@ -383,6 +383,20 @@ class SocialAndDungeonControllerTest extends GoogleLoginSupport {
     }
 
     @Test
+    void fourthMapHasReaperAsFinalBoss() throws Exception {
+        String email = "reaper_explorer@example.com";
+        String token = registerUser(email, "Explorer");
+        User player = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        player.setDungeonTickets(1);
+        userRepository.save(player);
+        mockMvc.perform(post("/api/v1/dungeon/start").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("mode", "SOLO", "hskLevel", "HSK4"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.finalBoss").value("reaper"));
+    }
+
+    @Test
     void friendsAndDungeonSoloAndCoopGameplay() throws Exception {
         String hostToken = registerUser("host_explorer@example.com", "Alice Holyy");
         String friendToken = registerUser("friend_explorer@example.com", "Bob Co-op");
@@ -420,11 +434,12 @@ class SocialAndDungeonControllerTest extends GoogleLoginSupport {
                 .andExpect(status().isBadRequest());
         User hostPlayer = userRepository.findByEmailIgnoreCase("host_explorer@example.com").orElseThrow();
         hostPlayer.setEquippedSkinCode("HOLYY_CHOI_TET");
-        hostPlayer.setCoins(200);
+        hostPlayer.setCoins(300);
         userRepository.save(hostPlayer);
         mockMvc.perform(post("/api/v1/dungeon/tickets").header("Authorization", "Bearer " + hostToken)
                 .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of("quantity", 2))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.coins").value(0))
+                .andExpect(jsonPath("$.data.ticketPrice").value(150))
                 .andExpect(jsonPath("$.data.tickets").value(2));
         mockMvc.perform(post("/api/v1/dungeon/tickets").header("Authorization", "Bearer " + hostToken)
                 .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of("quantity", 1))))

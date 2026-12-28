@@ -67,7 +67,11 @@ const computedAssessment = computed(() => {
   let adviceVi =
     'Holyy khuyên bạn đi trọn lộ trình từ Bài 1 để nắm vững bộ thủ, quy tắc nét viết và nền tảng 300 từ HSK 1 chuẩn 3.0.'
 
-  if (total >= 16) {
+  if (total >= 19 && breakdown.hsk3 >= 4) {
+    level = 'HSK4'
+    titleVi = 'Sẵn sàng học HSK 4'
+    adviceVi = 'Bạn đã nắm vững phần lớn kiến thức HSK 1–3. Hãy thử hai bài đầu HSK 4 và chặng luyện bổ ngữ khả năng.'
+  } else if (total >= 16) {
     level = 'HSK3'
     startLesson = 1
     titleVi = 'Nền tảng vững (tương đương HSK 2–3)'
@@ -420,7 +424,7 @@ async function skipForNow() {
               {{
                 cameFromQuiz
                   ? computedAssessment.adviceVi
-                  : 'Bạn có thể chọn cấp HSK bên dưới bất cứ lúc nào. Hiện tại Holyy đã mở đầy đủ trọn bộ HSK 1 (27 bài · 300 mục 3.0) và HSK 2 (27 bài · 277 mục 3.0).'
+                  : 'Chọn từ HSK 1 đến HSK 4. Bạn có thể đổi cấp độ bất cứ lúc nào trong menu.'
               }}
             </p>
           </div>

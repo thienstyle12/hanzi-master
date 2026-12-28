@@ -3,6 +3,8 @@ import type { DungeonSessionState } from '../api/dungeon'
 export type BattlePhase = 'intro' | 'question' | 'resolving' | 'counter' | 'hit' | 'defeat'
 
 export const bosses = {
+  skeleton: ['Bộ Xương Khô', 'Nghe tiếng xương va vào nhau chứ? Ta ở ngay sau ngươi!'],
+  reaper: ['Thần Chết', 'Một nhát lưỡi hái, linh hồn ngươi sẽ thuộc về ta!'],
   wolf: ['Sói Ác', 'Nghe tiếng tru chưa? Ngươi đã bị bao vây!'],
   lion: ['Sư Tử Bạo Chúa', 'Quỳ xuống trước vua thảo nguyên!'],
   tiger: ['Hổ Nanh Kiếm', 'Một cú vồ là đủ hạ ngươi!'],
@@ -14,6 +16,7 @@ export const bosses = {
 }
 
 export function bossKind(level: string, final: boolean, guardian?: DungeonSessionState['finalBoss']) {
+  if (level === 'HSK4') return final ? 'reaper' : 'skeleton'
   if (final) return guardian ?? (level === 'HSK2' ? 'spider' : level === 'HSK3' ? 'shark' : 'tiger')
   return level === 'HSK2' ? 'bat' : level === 'HSK3' ? 'crab' : 'wolf'
 }

@@ -108,12 +108,12 @@ export const HSK_LEVEL_CATALOG: Record<
   },
   HSK4: {
     code: 'HSK4',
-    label: 'HSK 4+ Nâng cao',
-    badge: 'Đang phát triển',
-    vocabTarget: '2.000+ từ',
-    status: 'coming_soon',
+    label: 'HSK 4',
+    badge: 'Đang mở đầy đủ',
+    vocabTarget: '1.000 mục từ · 50 bài',
+    status: 'available',
     description:
-      'Ngữ pháp trung cấp, thành ngữ thông dụng và luyện viết đoạn văn chuyên sâu.',
+      '106 điểm ngữ pháp và 25 bài luyện chuyên sâu, mỗi bài gồm năm dạng câu hỏi.',
   },
 }
 
@@ -141,7 +141,7 @@ export const usePlacementStore = defineStore('placement', () => {
       case 'HSK3':
         return 'HSK 3'
       case 'HSK4':
-        return 'HSK 4+'
+        return 'HSK 4'
     }
   })
 

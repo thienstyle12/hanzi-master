@@ -119,7 +119,7 @@ export interface FishItem {
   rateLabel: string
   sellPrice: number
   loreVi: string
-  zoneCode?: 'HSK1' | 'HSK2' | 'HSK3' | string
+  zoneCode?: 'HSK1' | 'HSK2' | 'HSK3' | 'HSK4' | string
   zoneNameVi?: string
   quantity: number
   totalCaught: number

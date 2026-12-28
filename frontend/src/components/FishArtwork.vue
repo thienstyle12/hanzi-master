@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { getFishArtSpec, getShinyArtSpec } from '../data/fishArtworkCatalog'
-import { getFishSpriteUrl } from '../data/fishSpriteCatalog'
+import { getFishSpriteUrl, hasDedicatedShinySprite } from '../data/fishSpriteCatalog'
 import SwimmingSprite from './SwimmingSprite.vue'
 import Finfish from './Finfish.vue'
 import { startStroke } from '../utils/swimMotion'
@@ -57,7 +57,7 @@ const lobster = computed(() => /LOBSTER|CRAYFISH/.test(props.code))
 
 <template>
   <span class="original-art select-none shrink-0" :style="{ '--art-size': size + 'px' }"
-    :class="{ locked, iridescent: shiny && !locked }">
+    :class="{ locked, iridescent: shiny && !locked, prismatic: shiny && !locked && !hasDedicatedShinySprite(code) }">
     <SwimmingSprite v-if="sprite && spec.category === 'creature' && (live || beat !== undefined)"
       :key="sprite" :src="sprite" :code="code" :shape="spec.shape"
       :beat="cycle" :facing="facing" :reverse="reverse" :measure-profile="measureProfile" @failed="failed = $event" />
@@ -457,5 +457,6 @@ const lobster = computed(() => /LOBSTER|CRAYFISH/.test(props.code))
 .original-art > * { grid-area: 1/1; width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
 .aquatic-art { display: block; filter: saturate(.68) contrast(.95); }
 .iridescent { filter: drop-shadow(0 0 3px #fff4a38c); }
+.prismatic :deep(:is(img, canvas)) { filter: hue-rotate(105deg) saturate(1.45) brightness(1.12); }
 .locked { filter: brightness(0); opacity: .2; }
 </style>

@@ -13,7 +13,8 @@ const busy = ref(false)
 const quantity = ref(1)
 const error = ref('')
 const coins = computed(() => props.balance?.coins ?? wallet.coins)
-const limit = computed(() => Math.min(99, Math.floor(coins.value / 100)))
+const price = computed(() => props.balance?.ticketPrice ?? 150)
+const limit = computed(() => Math.min(99, Math.floor(coins.value / price.value)))
 function show() {
   quantity.value = 1
   error.value = ''
@@ -42,7 +43,7 @@ async function buy() {
     <section class="counter">
       <header><strong>Vé thám hiểm</strong><button aria-label="Đóng" :disabled="busy" @click="open=false"><X/></button></header>
       <img class="pass" src="/adventure-ticket.png" alt=""/>
-      <b>1 vé · 🪙 100</b>
+      <b>1 vé · 🪙 {{ price }}</b>
       <p>Mỗi người dùng 1 vé khi bắt đầu trận.</p>
       <div class="amount">
         <button aria-label="Giảm" :disabled="quantity <= 1 || busy" @click="quantity--"><Minus/></button>
@@ -50,7 +51,7 @@ async function buy() {
         <button aria-label="Tăng" :disabled="quantity >= limit || busy" @click="quantity++"><Plus/></button>
       </div>
       <p v-if="error || !limit" role="alert">{{ error || 'Số dư chưa đủ mua 1 vé.' }}</p>
-      <footer><b>Ví · 🪙 {{ coins }}</b><button class="buy" :disabled="!limit || busy" @click="buy">Mua {{ quantity }} vé · 🪙 {{ quantity*100 }}</button></footer>
+      <footer><b>Ví · 🪙 {{ coins }}</b><button class="buy" :disabled="!limit || busy" @click="buy">Mua {{ quantity }} vé · 🪙 {{ quantity * price }}</button></footer>
     </section>
   </FishingDialog>
 </template>

@@ -95,6 +95,7 @@ const HSK_CARDS: { level: DungeonHskLevel; title: string; ctaLabel: string }[] =
   { level: 'HSK1', title: 'HSK 1 · Thảo Nguyên Cỏ Xanh', ctaLabel: 'Bắt đầu →' },
   { level: 'HSK2', title: 'HSK 2 · Hang Đá Pha Lê', ctaLabel: 'Khám phá ngay →' },
   { level: 'HSK3', title: 'HSK 3 · Lặn Bãi Biển San Hô', ctaLabel: 'Khám phá ngay →' },
+  { level: 'HSK4', title: 'HSK 4 · Thành Cổ Hoàng Hôn', ctaLabel: 'Khám phá ngay →' },
 ]
 
 const currentTheme = computed(() => {
@@ -582,7 +583,7 @@ watch(
           <AdventureTickets ref="tickets" :balance="lobby?.balance" @bought="onBought" />
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
           <button
             v-for="card in HSK_CARDS"
             :key="card.level"
@@ -1112,6 +1113,7 @@ watch(
 }
 .HSK1 { --land:#248765; --gloss:#72e3a1; --floor:#b6e87a; --ledge:#70b453; --mark:#43813f; }
 .HSK2 { --land:#7044bd; --gloss:#d2a0ff; --floor:#d2b3ff; --ledge:#9370d6; --mark:#7f51b4; }
+.HSK4 { --land:#a63b29; --gloss:#ffbf68; --floor:#ffc583; --ledge:#d57b40; --mark:#a34a22; }
 .HSK3 { --land:#097caf; --gloss:#67edfa; --floor:#83e2f1; --ledge:#359acc; --mark:#1478ad; }
 .expedition, .mode-panel, .dungeon-board {
   --ink:#311b20; background:#fff0cc; color:var(--ink); border:4px solid var(--ink);

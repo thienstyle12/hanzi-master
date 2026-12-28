@@ -51,6 +51,7 @@ onMounted(() => arena.value?.showModal())
   color:inherit;padding:0;overscroll-behavior:contain;
 }
 .HSK2 {--spark:#d693ff;--haze:#9c579c;--dark:#1c1733}
+.HSK4 {--spark:#ffdd74;--haze:#ac493b;--dark:#3b1424}
 .HSK3 {--spark:#77e9fc;--haze:#3197a3;--dark:#102139}
 .stage {width:min(94%,600px);margin:auto;min-height:100%;padding:1rem 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 h2 {-webkit-text-stroke:5px #301723;paint-order:stroke; color:#fff0b8;letter-spacing:.02em;font-size:clamp(18px,3.5vh,32px);line-height:1.08;font-weight:950;text-shadow:0 3px #301723}

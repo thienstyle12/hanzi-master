@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   paused?: boolean
   controls?: boolean
   page?: boolean
+  compact?: boolean
 }>(), { controls: false })
 const emit = defineEmits<{ 'update:paused': [value: boolean] }>()
 const copy = computed(() => ({ ...defaultLabels, ...props.labels }))
@@ -21,7 +22,7 @@ function toggle() {
 </script>
 
 <template>
-  <div class="fg-citrusspin" :class="{ 'page-loader': page }" lang="zh-Hans">
+  <div class="fg-citrusspin" :class="{ 'page-loader': page, compact }" lang="zh-Hans">
     <div class="art" :data-still="still">
       <div class="loader" role="status">
         <div class="visual" aria-hidden="true">
@@ -36,9 +37,9 @@ function toggle() {
           </svg>
           <i /><i /><i />
         </div>
-        <span>{{ label ?? copy.text }}</span>
+        <span v-if="!compact">{{ label ?? copy.text }}</span>
       </div>
-      <button v-if="controls" type="button" :aria-label="still ? copy.resume : copy.pause" @click="toggle">
+      <button v-if="controls && !compact" type="button" :aria-label="still ? copy.resume : copy.pause" @click="toggle">
         <Play v-if="still" aria-hidden="true" />
         <Pause v-else aria-hidden="true" />
       </button>
@@ -69,6 +70,9 @@ function toggle() {
 }
 .loader { display: grid; justify-items: center; gap: 1.75em; width: 90%; min-width: 0; }
 .visual { position: relative; display: grid; place-items: center; width: 12.5em; aspect-ratio: 1; }
+.compact { position: absolute; inset: 0; pointer-events: none; }
+.compact .art { font-size: 6cqh; }
+.compact .visual { width: min(78cqh, 78cqw); }
 .visual svg {
   display: block;
   width: 100%;

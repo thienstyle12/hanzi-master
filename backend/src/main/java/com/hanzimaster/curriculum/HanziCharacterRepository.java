@@ -10,7 +10,7 @@ import java.util.List;
 public interface HanziCharacterRepository extends JpaRepository<HanziCharacter, String> {
     // firstLesson also records components used to explain a word's strokes.
     // For PREP they are study targets only when the lesson lists the character as a word.
-    String PREP_CODES = "('HANYU_1A', 'HSK2_V3', 'HSK3_V3')";
+    String PREP_CODES = "('HANYU_1A', 'HSK2_V3', 'HSK3_V3', 'HSK4_V3')";
     String STUDY_TARGET = " and (h.firstLesson.course.code not in " + PREP_CODES + """
              or exists (select v.id from Vocabulary v where v.lesson = h.firstLesson
                          and v.inCurriculum = true and v.simplified = h.charValue))

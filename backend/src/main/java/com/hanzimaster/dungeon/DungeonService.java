@@ -25,6 +25,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 @RequiredArgsConstructor
 public class DungeonService {
+    public static final int TICKET_PRICE = 150;
 
     public static final int INITIAL_ENERGY = 300;
     public static final int MOVE_UNLIT_COST = 5;
@@ -82,11 +83,11 @@ public class DungeonService {
     public TicketBalance buyTickets(String email, int quantity) {
         if (quantity < 1 || quantity > 99) throw new IllegalArgumentException("Chọn từ 1 đến 99 vé.");
         User user = economyService.lockUser(email);
-        int cost = quantity * 100;
+        int cost = quantity * TICKET_PRICE;
         if (user.getCoins() < cost) throw new IllegalArgumentException("Không đủ tiền mua vé.");
         user.setDungeonTickets(Math.addExact(user.getDungeonTickets(), quantity));
         economyService.adjustCoins(user, -cost, "DUNGEON_TICKET", "Mua " + quantity + " vé thám hiểm");
-        return new TicketBalance(user.getDungeonTickets(), user.getCoins());
+        return new TicketBalance(user.getDungeonTickets(), user.getCoins(), TICKET_PRICE);
     }
 
     @Transactional(readOnly = true)
@@ -126,7 +127,7 @@ public class DungeonService {
                 })
                 .toList();
 
-        return new DungeonLobbyDto(new TicketBalance(me.getDungeonTickets(), me.getCoins()), me.getSkinKeys(), me.getPremiumBait(), recentDtos, waitingRooms);
+        return new DungeonLobbyDto(new TicketBalance(me.getDungeonTickets(), me.getCoins(), TICKET_PRICE), me.getSkinKeys(), me.getPremiumBait(), recentDtos, waitingRooms);
     }
 
     @Transactional
@@ -169,6 +170,7 @@ public class DungeonService {
         mapState.setFinalBoss(switch (hskLevel) {
             case "HSK2" -> "spider";
             case "HSK3" -> "shark";
+            case "HSK4" -> "reaper";
             default -> List.of("tiger", "leopard", "lion").get(ThreadLocalRandom.current().nextInt(3));
         });
         String startMsg = host.getDisplayName() + " bắt đầu " + (isCoop ? "chế độ Co-op 8x16" : "thám hiểm 6x12")
@@ -840,7 +842,7 @@ public class DungeonService {
                 session.getMaxHearts(),
                 hostDto,
                 guestDto,
-                state.getFinalBoss(),
+                "HSK4".equals(session.getHskLevel()) ? "reaper" : state.getFinalBoss(),
                 myRole,
                 maskedGrid,
                 state.getEventLog(),

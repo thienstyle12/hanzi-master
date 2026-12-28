@@ -510,11 +510,11 @@ class EconomyAndMinigamesControllerTest extends GoogleLoginSupport {
                 .andExpect(jsonPath("$.data.coins").value(20))
                 .andExpect(jsonPath("$.data.fishingBait").value(5));
 
-        // Verify 108 aquatic species (36 per zone)
+        // Verify 144 catches (36 per zone)
         MvcResult stateRes = mockMvc.perform(get("/api/v1/games/fishing/state")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.catalog.length()").value(108))
+                .andExpect(jsonPath("$.data.catalog.length()").value(144))
                 .andReturn();
         JsonNode catalogNode = objectMapper.readTree(stateRes.getResponse().getContentAsString()).path("data").path("catalog");
         long hsk1Count = java.util.stream.StreamSupport.stream(catalogNode.spliterator(), false)

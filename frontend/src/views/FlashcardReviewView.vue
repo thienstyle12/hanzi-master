@@ -27,10 +27,8 @@ import { exercisesApi, type DialogueEvaluateResponse } from '../api/exercises'
 import { srsApi, type SrsCard } from '../api/srs'
 import FoxLogo from '../components/FoxLogo.vue'
 import HanziStrokeModal from '../components/HanziStrokeModal.vue'
-import { useCurriculumStore } from '../stores/curriculum'
 import { useSrsStore } from '../stores/srs'
-import { studyExamples } from '../utils/studyExamples'
-import { formatDecomposition } from '../utils/hanziFormat'
+import { studyExamples, meaningLines, usageNote } from '../utils/studyExamples'
 import { useHolyySpeech } from '../utils/speech'
 
 const { createWriter, chalkboard } = useWritingTheme()
@@ -92,7 +90,6 @@ const FALLBACK_MEANINGS = [
   'bạn bè',
 ]
 
-const curriculumStore = useCurriculumStore()
 const srsStore = useSrsStore()
 
 const phase = ref<ReviewPhase>('study')
@@ -1212,42 +1209,25 @@ watch(() => props.lessonId, loadCards)
                   </div>
                 </div>
 
-                <!-- Main Character Body (fluffy soft typography) -->
-                <div class="relative z-10 my-4 text-center flex-1 flex flex-col items-center justify-center">
+                <div class="relative z-10 my-3 text-center flex-1 flex flex-col items-center justify-center">
                   <div :class="entry.item.hanzi.length > 3 ? 'text-3xl' : 'text-6xl sm:text-7xl'" class="hanzi-font font-bold text-[#3D3545] drop-shadow-[0_2px_0_rgba(255,255,255,0.9)]">
                     {{ entry.item.hanzi }}
                   </div>
-
                   <template v-if="entry.delta === 0">
-                    <p
-                      v-if="curriculumStore.showPinyin"
-                      class="mt-3 text-base font-extrabold text-[#6E5C7A]"
-                    >
-                      {{ entry.item.pinyin }}
-                    </p>
-                    <p v-else class="mt-3 text-xs font-semibold text-[#6F6575]/80">
-                      Bấm để lật thẻ · Vuốt để đổi thẻ
-                    </p>
+                    <p class="mt-3 text-lg font-extrabold text-[#854066]">{{ entry.item.pinyin }}</p>
+                    <div class="study-meanings mt-2 font-bold" :class="{ compact: entry.item.meaningVi.length > 85 }">
+                      <p v-for="(line, i) in meaningLines(entry.item.meaningVi)" :key="i">{{ line }}</p>
+                    </div>
                   </template>
-
                 </div>
                 <button v-if="entry.delta === 0" type="button" class="flip-label"
                   @click.stop="selectCarouselCard(entry.idx)">
-                  <Eye class="h-4 w-4" /> Xem nghĩa &amp; ví dụ (Space)
+                  <Eye class="h-4 w-4" /> Cách dùng &amp; ví dụ
                 </button>
               </div>
 
               <div v-if="entry.delta === 0" class="study-face study-back" :inert="!flipped">
-                <div class="text-center">
-                  <div class="hanzi-font text-3xl font-bold">{{ entry.item.hanzi }}</div>
-                  <div class="text-sm font-bold text-[#854066]">{{ entry.item.pinyin }}</div>
-                  <div class="font-extrabold">{{ entry.item.meaningVi }}</div>
-                  <div class="text-xs">
-                    <span v-if="entry.item.radical">Bộ {{ entry.item.radical }} · </span>
-                    <span v-if="entry.item.strokeCount">{{ entry.item.strokeCount }} nét </span>
-                    {{ formatDecomposition(entry.item.decomposition) }}
-                  </div>
-                </div>
+                <p v-if="usageNote(entry.item)" class="usage-note"><strong>Khi nào dùng?</strong> {{ usageNote(entry.item) }}</p>
                 <div v-for="(ex, i) in examples" :key="ex.zh" class="example">
                   <button type="button" class="float-right ml-1 rounded-full p-1.5 cursor-pointer"
                     :aria-label="'Nghe ví dụ ' + (i + 1)"
@@ -1255,17 +1235,14 @@ watch(() => props.lessonId, loadCards)
                     <Square v-if="isPlaying('example-' + entry.idx + '-' + i)" class="h-4 w-4 fill-current" />
                     <Volume2 v-else class="h-4 w-4" />
                   </button>
-                  <p class="hanzi-font text-base leading-relaxed">
+                  <p class="hanzi-font text-xl leading-relaxed">
                     <template v-for="(part, k) in ex.parts" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template>
                   </p>
                   <p v-if="ex.pinyin" class="text-[#775075]">{{ ex.pinyin }}</p>
                   <p>{{ ex.vi }}</p>
                 </div>
-                <p v-if="entry.item.mnemonicVi" class="text-xs leading-relaxed">
-                  <strong>Mẹo nhớ:</strong> {{ entry.item.mnemonicVi }}
-                </p>
                 <button type="button" class="flip-label" @click.stop="selectCarouselCard(entry.idx)">
-                  <RotateCcw class="h-4 w-4" /> Lật lại (Space)
+                  <RotateCcw class="h-4 w-4" /> Lật lại
                 </button>
               </div>
             </div>
@@ -1858,18 +1835,35 @@ watch(() => props.lessonId, loadCards)
   border-radius: 34px;
   min-width: 0;
 }
+.study-meanings {
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.study-meanings.compact { font-size: 15px; }
+.study-meanings p + p { margin-top: 4px; }
+.usage-note {
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.usage-note strong { color: #854066; white-space: nowrap; }
 .study-back {
   transform: rotateY(180deg);
-  padding: 16px 20px;
-  background: rgb(255 255 255 / 38%);
+  padding: 16px;
+  overflow-wrap: anywhere;
+  background: rgb(255 255 255 / 48%);
 }
 .example {
   background: rgb(255 255 255 / 82%);
   border-radius: 15px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
   padding: 9px 12px;
 }
+.example p { text-wrap: pretty; }
+.example .hanzi-font { text-wrap: balance; }
 .example strong { color: #a83509; font-weight: 900; background: #ffe5bd; border-radius: 4px; }
 .flip-label {
   position: relative;
@@ -1885,6 +1879,8 @@ watch(() => props.lessonId, loadCards)
   cursor: pointer;
 }
 @media (max-width: 480px) {
+  .sp-card { min-height: 460px; }
+  .study-back { padding: 14px 12px; }
   .sp-arrow-btn { top: auto; bottom: 0; transform: none; translate: none; }
   .sp-carousel-stage { padding-bottom: 46px; }
 }

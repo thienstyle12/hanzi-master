@@ -1,45 +1,90 @@
-import bank from '../data/studyExamples.json'
+import bank from '../data/studyExamples.json' with { type: 'json' }
+import usage from '../data/studyUsage.json' with { type: 'json' }
 
-interface StudyTerm {
+interface Term {
   hanzi: string
   pinyin: string
   meaningVi: string
-  exampleSentenceZh: string | null
-  exampleSentencePinyin: string | null
-  exampleSentenceVi: string | null
 }
 
-// Keep separate senses apart when the same character has multiple readings.
-const senseExamples: Record<string, string[]> = {
-  '过:guò': ['过马路时要小心。', '我们过了桥就到了。'],
-  '过:guo': ['你去过北京吗？', '你吃过正宗的北京烤鸭吗？'],
-  '得:děi': ['我得回家了。', '你得多休息。'],
-  '得:dé': ['他得了第一名。', '他得了一百分。'],
-  '得:de': ['她跑得很快。', '他写得很好。'],
-  '花:verb': ['我花了十块钱。', '买这件衣服花了多少钱？'],
-  '花:noun': ['这朵花真漂亮！', '阳台上开着红花和黄花，真好看！'],
+interface StudyTerm extends Term {
+  exampleSentenceZh?: string | null
+  exampleSentencePinyin?: string | null
+  exampleSentenceVi?: string | null
+}
+
+interface Example {
+  zh: string
+  vi: string
+  pinyin: string
+}
+
+// A shared character alone doesn't tell us whether 花 means a flower or spending money.
+const readings = new Set('过得空重种干为着地只还长啊')
+export function studyKey({ hanzi, pinyin, meaningVi }: Term) {
+  const senses: Record<string, string> = {
+    '回': /lần|lượt/i.test(meaningVi) ? 'times' : 'go',
+    '头': /gia súc/i.test(meaningVi) ? 'unit' : 'body',
+    '花': /tiêu|tốn/i.test(meaningVi) ? 'verb' : 'noun',
+    '等': /chờ|đợi/i.test(meaningVi) ? 'wait' : 'list',
+    '生': /chưa chín/i.test(meaningVi) ? 'raw' : 'verb',
+    '家': /hậu tố|lượng từ/i.test(meaningVi) ? 'unit' : 'home',
+    '分': /chia/i.test(meaningVi) ? 'divide' : 'time',
+    '会': /cuộc họp/i.test(meaningVi) ? 'meeting' : 'can',
+    '站': /trạm/i.test(meaningVi) ? 'stop' : 'stand',
+    '两': /lạng/i.test(meaningVi) ? 'weight' : 'two',
+  }
+  if (senses[hanzi]) return hanzi + ':' + senses[hanzi]
+  return readings.has(hanzi) ? hanzi + ':' + pinyin.trim().toLowerCase() : hanzi
+}
+
+const notes = new Map<string, string>()
+const examplesByTerm = new Map<string, Example[]>()
+for (const { terms, note } of usage) {
+  for (const term of terms) notes.set(term, note)
+}
+for (const example of bank) {
+  for (const term of example.terms ?? []) {
+    const group = examplesByTerm.get(term) ?? []
+    group.push(example)
+    examplesByTerm.set(term, group)
+  }
+}
+
+export function usageNote(item: Term) {
+  return notes.get(studyKey(item)) ?? ''
+}
+
+// Semicolons separate senses. Keep synonyms, units (1/10) and parenthetical notes intact.
+export function meaningLines(meaning: string) {
+  const lines = meaning.replace(/\([^()]{1,16}\)/g, note => note.replace(/\s+/g, '\u00a0'))
+    .split(/\s*[;；|]\s*|\s+\/\s+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+  return lines.map((line, index) => index < lines.length - 1 ? line + '\u00a0|' : line)
+}
+
+// Keep older cards outside the curriculum usable without overriding curated pairs.
+function legacyExamples(item: StudyTerm, words: string[]) {
+  const matches = (zh: string) => words.every(word => zh.includes(word))
+  const examples: Example[] = []
+  if (item.exampleSentenceZh && matches(item.exampleSentenceZh)) {
+    examples.push({ zh: item.exampleSentenceZh, vi: item.exampleSentenceVi ?? '', pinyin: item.exampleSentencePinyin ?? '' })
+  }
+  for (const entry of bank) {
+    if (matches(entry.zh) && !examples.some(e => e.zh === entry.zh)) examples.push(entry)
+    if (examples.length === 2) break
+  }
+  return examples
 }
 
 export function studyExamples(item: StudyTerm) {
   const words = item.hanzi.split('……').filter(Boolean)
   if (!words.length) return []
-  const sense = item.hanzi === '花' ? (/tiêu|tốn/.test(item.meaningVi) ? 'verb' : 'noun') : item.pinyin
-  const preferred = senseExamples[item.hanzi + ':' + sense]
-  const candidates = bank.filter(({ zh }) => words.every(w => zh.includes(w)))
-  if (preferred) candidates.sort((a, b) => Number(preferred.includes(b.zh)) - Number(preferred.includes(a.zh)))
-  else candidates.sort((a, b) => Math.abs(a.zh.length - 9) - Math.abs(b.zh.length - 9))
-  if (item.exampleSentenceZh && words.every(w => item.exampleSentenceZh!.includes(w))) {
-    candidates.unshift({ zh: item.exampleSentenceZh, pinyin: item.exampleSentencePinyin ?? '', vi: item.exampleSentenceVi ?? '' })
-  }
-  const seen = new Set<string>()
-  return candidates.filter(({ zh }) => {
-    const key = zh.replace(/[^\p{Script=Han}0-9]/gu, '')
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  }).slice(0, 2).map(example => ({
+  const examples = examplesByTerm.get(studyKey(item)) ?? legacyExamples(item, words)
+  return examples.map(example => ({
     ...example,
-    // Split into plain text nodes so lesson content never becomes HTML.
+    // Keep all highlighted segments as text, including both parts of 因为……所以…….
     parts: words.reduce((parts, word) => parts.flatMap(part =>
       part === word ? [part] : part.split(word).flatMap((text, i) => i ? [word, text] : [text])
     ), [example.zh]).filter(Boolean).map(text => ({ text, bold: words.includes(text) })),
