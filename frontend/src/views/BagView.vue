@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import { showCoinChange } from '../utils/showCoinChange'
 import boardIcon from '../assets/minigames/wheel-chalkboard.svg'
 import { economyApi, baitDescriptions, luckEffect } from '../api/economy'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Coins, Compass, Fish, FlaskConical, KeyRound, Package, Sparkles, X } from 'lucide-vue-next'
+import { Compass, Fish, FlaskConical, KeyRound, Package, Sparkles, X } from 'lucide-vue-next'
 import AquariumTank from '../components/AquariumTank.vue'
 import FishArtwork from '../components/FishArtwork.vue'
 import FishSalePicker from '../components/FishSalePicker.vue'
@@ -192,7 +194,7 @@ const decorItems = computed<UnifiedBagItem[]>(() =>
       kind: 'fish',
       name: `${entry.isShiny ? 'Shiny ' : ''}${entry.item.nameVi}`,
       subtitle: `Trang Trí · ${entry.item.rarityLabel}${entry.isShiny ? ' · Shiny ×3' : ''}`,
-      description: entry.item.loreVi || 'Vật phẩm câu được, có thể đặt trang trí trong bể cá hoặc bán lấy Xu.',
+      description: entry.item.loreVi || 'Vật phẩm câu được, có thể đặt trang trí trong bể cá hoặc bán tại cửa hàng.',
       sourceLabel: entry.item.zoneNameVi || 'Câu cá',
       qty: entry.qty,
       rarity: toRarityTier(entry.item.rarity),
@@ -301,7 +303,7 @@ async function handleBuyOneBait(premium: boolean) {
     const res = await minigameApi.buyBait(1, premium)
     showCoinChange(-res.totalCost)
     await loadBagData()
-    showToast(`Đã mua +1 Mồi câu (-${res.totalCost} Xu)!`, 'success')
+    showToast(`Đã mua +1 Mồi câu ${premium ? 'xịn' : 'thường'} (-${res.totalCost} Xu)!`, 'success')
   } catch (err: unknown) {
     showToast(err instanceof Error ? err.message : 'Không đủ Xu để mua mồi.', 'error')
   } finally {
@@ -473,7 +475,7 @@ const sidebarTabs = computed(() => [
         class="no-snow-cap holyy-toast rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl"
         :class="toastType === 'success' ? 'bg-emerald-700' : 'bg-rose-700'"
       >
-        {{ toastMessage }}
+        <RewardText :text="toastMessage" />
       </div>
     </Transition>
 
@@ -483,8 +485,8 @@ const sidebarTabs = computed(() => [
       <header class="relative flex items-center justify-between border-b-2 border-[#C7AF86] bg-gradient-to-b from-[#9B7A4B] via-[#896A3F] to-[#745732] px-4 py-3 sm:px-6 text-[#FFF6E5]">
         <div class="flex items-center gap-2 text-xs font-bold">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 border border-[#E5CE9E]/35">
-            <Coins class="h-3.5 w-3.5 text-[#F5D073]" />
-            <span>{{ coins.toLocaleString('vi-VN') }} Xu</span>
+            <RewardIcon />
+            <span>{{ coins.toLocaleString('vi-VN') }}</span>
           </span>
           <span
             v-if="luckBuffRemainingSec > 0"
@@ -739,7 +741,9 @@ const sidebarTabs = computed(() => [
 
             <div class="min-w-0 pr-6">
               <h3 class="text-lg font-black leading-snug tracking-tight">
-                {{ selectedItem.name }}
+                <template v-if="selectedItem.kind === 'bait'">Thường</template>
+                <template v-else-if="selectedItem.kind === 'premium_bait'">Xịn</template>
+                <template v-else>{{ selectedItem.name }}</template>
               </h3>
               <p class="mt-0.5 text-xs font-semibold text-[#F1DFBA]">
                 {{ selectedItem.subtitle }}
@@ -774,13 +778,13 @@ const sidebarTabs = computed(() => [
                 v-if="selectedItem.kind === 'fish' && selectedItem.unitPrice"
                 class="rounded-lg bg-[#F1E2BD] dark:bg-amber-900/35 px-2.5 py-1 text-[#7D5717] dark:text-amber-200"
               >
-                Giá bán: {{ selectedItem.unitPrice.toLocaleString('vi-VN') }} Xu
+                Giá bán: {{ selectedItem.unitPrice.toLocaleString('vi-VN') }} <RewardIcon />
               </span>
               <span
                 v-if="selectedItem.kind === 'bait' || selectedItem.kind === 'premium_bait'"
                 class="rounded-lg bg-[#F1E2BD] dark:bg-amber-900/35 px-2.5 py-1 text-[#7D5717] dark:text-amber-200"
               >
-                Giá mua: {{ selectedItem.unitPrice }} Xu/mồi
+                Giá mua: {{ selectedItem.unitPrice }} <RewardIcon /> / <RewardIcon :kind="selectedItem.kind === 'premium_bait' ? 'premium' : 'bait'" />
               </span>
             </div>
 
@@ -793,7 +797,7 @@ const sidebarTabs = computed(() => [
                   @click="handleBuyOneBait(selectedItem.kind === 'premium_bait')"
                   class="rounded-xl bg-[#B48A3B] px-4 py-2 text-xs font-black text-[#FFF9EC] hover:brightness-110 transition cursor-pointer disabled:opacity-50"
                 >
-                  + Mua 1 ({{ selectedItem.unitPrice }} Xu)
+                  + Mua 1 ({{ selectedItem.unitPrice }} <RewardIcon />)
                 </button>
                 <RouterLink
                   to="/games/fishing"

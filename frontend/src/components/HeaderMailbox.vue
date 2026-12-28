@@ -99,7 +99,7 @@ async function claim(mail: GiftMail) {
           <p>{{ mail.body }}</p>
           <div class="gift">
             <img :src="coin" alt="" width="42" height="42" />
-            <strong>{{ mail.rewardCoins.toLocaleString('vi-VN') }} xu</strong>
+            <strong>{{ mail.rewardCoins.toLocaleString('vi-VN') }}</strong>
             <span v-if="mail.claimedAt" class="claimed" role="status"><Check :size="17" /> Đã nhận</span>
             <button v-else type="button" class="holyy-btn holyy-btn-primary receive"
               :disabled="claiming !== null" :aria-busy="claiming === mail.id"

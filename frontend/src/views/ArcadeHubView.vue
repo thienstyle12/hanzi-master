@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import archeryBg from '../assets/minigames/holyy-archery-bg.webp'
@@ -6,7 +8,7 @@ import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
 import fishingBg from '../assets/minigames/holyy-fishing-bg.webp'
 import skinCaseBg from '../assets/minigames/holyy-skin-thumb.jpg'
 import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
-import DailyChest from "../components/DailyChest.vue"
+import DailyChest from '../components/DailyChest.vue'
 import { Swords, FerrisWheel, BookOpen, CalendarCheck, ClipboardCheck, Fish, RefreshCw, RotateCcw, Target } from 'lucide-vue-next'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import FoxLogo from '../components/FoxLogo.vue'
@@ -200,7 +202,7 @@ async function handleWeeklyCheckin() {
             : 'bg-[#4A211D] border-[#E7846E] text-white'
         "
       >
-        {{ toastMessage }}
+        <RewardText :text="toastMessage" />
       </div>
     </Teleport>
 
@@ -213,7 +215,7 @@ async function handleWeeklyCheckin() {
           </div>
           <div>
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#FFE5A3] text-xs font-extrabold tracking-wide uppercase mb-2">
-              <span>🦊 Holyy Arcade<span class="hidden sm:inline"> · Sân chơi kiếm Xu</span></span>
+              <span>🦊 Holyy Arcade<span class="hidden sm:inline"> · Sân chơi kiếm <RewardIcon /></span></span>
             </div>
             <h1 class="text-xl sm:text-3xl font-black tracking-tight text-white text-balance">
               Nhiệm vụ hằng ngày &amp; Mini Game
@@ -222,7 +224,7 @@ async function handleWeeklyCheckin() {
         </div>
 
         <div class="self-start lg:self-center shrink-0 flex items-center gap-3 border-2 border-[#371905] bg-[#6e260a]/75 px-4 py-3 text-white shadow-[3px_3px_0_#371905]">
-          <span class="text-xs font-bold uppercase">Ví Xu Holyy</span>
+          <span class="text-xs font-bold uppercase">Ví Holyy</span>
           <strong class="text-xl"><img :src="wheelRewards.COIN.icon" class="inline-block h-6" alt="Xu" /> {{ economyStore.coins }}</strong>
         </div>
       </div>
@@ -232,8 +234,8 @@ async function handleWeeklyCheckin() {
     <section>
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h2 class="text-xl font-black text-[#1E1612]">Chọn Mini Game để kiếm Xu</h2>
-          <p class="text-sm text-[#7B695E]">Rèn phản xạ tiếng Trung mỗi ngày, tích lũy Xu mở khóa toàn bộ lộ trình HSK.</p>
+          <h2 class="text-xl font-black text-[#1E1612]">Chọn Mini Game để kiếm <RewardIcon /></h2>
+          <p class="text-sm text-[#7B695E]">Rèn phản xạ tiếng Trung mỗi ngày, tích lũy <RewardIcon /> mở khóa toàn bộ lộ trình HSK.</p>
         </div>
       </div>
 
@@ -264,7 +266,7 @@ async function handleWeeklyCheckin() {
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="text-xs font-bold text-[#5C4B41]">
-              Mồi hiện có: <span class="text-[#C8431D] text-sm font-black">{{ economyStore.fishingBait }} mồi</span>
+              <RewardIcon kind="bait" /> <span class="text-sm font-black">{{ economyStore.fishingBait }}</span>
             </div>
             <RouterLink to="/games/fishing" class="holyy-btn holyy-btn-primary">
               🎣 Vào hồ câu cá →
@@ -298,7 +300,7 @@ async function handleWeeklyCheckin() {
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="text-xs font-bold text-[#5C4B41]">
-              Tối đa 100 Xu/ngày · Bắn không giới hạn
+              Tối đa 100 <RewardIcon />/ngày · Bắn không giới hạn
             </div>
             <RouterLink to="/games/archery" class="holyy-btn holyy-btn-gold">
               🏹 Vào trường bắn →
@@ -335,7 +337,7 @@ async function handleWeeklyCheckin() {
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="inline-flex items-center gap-1 rounded-full bg-[#FFFDF8]/88 px-2.5 py-1 text-xs font-extrabold text-[#4A2E14] shadow-2xs">
-              🔑 Săn Chìa &amp; 🌟 Mồi câu xịn
+              🔑 Săn Chìa &amp; <RewardIcon kind="premium" />
             </div>
             <RouterLink to="/games/dungeon" class="holyy-btn holyy-btn-primary shrink-0">
               🧭 Thám hiểm →
@@ -462,7 +464,7 @@ async function handleWeeklyCheckin() {
             :disabled="!ms.claimable || claimingMilestone !== null" @click="handleClaimMilestone(ms)">
             <span>{{ ms.requiredQuests }} nhiệm vụ</span>
             <DailyChest :tier="ms.requiredQuests" :opened="ms.claimed" :ready="ms.claimable" />
-            <strong>{{ chestReward(ms) }}</strong>
+            <strong><RewardText :text="chestReward(ms)" /></strong>
             <span v-if="ms.claimed" class="received">✓ Đã mở</span>
             <span v-else-if="ms.claimable" class="open-chest">{{ claimingMilestone === ms.code ? 'Đang mở…' : 'Mở rương' }}</span>
             <span v-else class="opacity-75">Còn {{ ms.requiredQuests - completedQuestCount }} nhiệm vụ</span>
@@ -479,8 +481,8 @@ async function handleWeeklyCheckin() {
           <div v-for="d in weeklyCheckin.days" :key="d.day" class="cell"
             :class="{ done: d.claimed, today: d.isToday }">
             <span>{{ d.isToday ? 'Hôm nay' : 'Ngày ' + d.day }}</span>
-            <strong><span v-if="d.claimed">✓ </span>+{{ d.rewardCoins }} Xu</strong>
-            <span v-if="d.rewardBait">+{{ d.rewardBait }} mồi</span>
+            <strong><span v-if="d.claimed">✓ </span>+{{ d.rewardCoins }} <RewardIcon /></strong>
+            <span v-if="d.rewardBait">+{{ d.rewardBait }} <RewardIcon kind="bait" /></span>
           </div>
         </div>
         <span v-if="weeklyCheckin.checkedInToday" class="received">✓ Đã điểm danh</span>
@@ -499,7 +501,7 @@ async function handleWeeklyCheckin() {
               <h3 class="font-black leading-snug">{{ quest.titleVi }}</h3>
               <span class="text-xs font-bold">{{ quest.categoryTag }}</span>
             </div>
-            <strong class="reward">+{{ quest.rewardCoins }} Xu<span v-if="quest.rewardBait"> · {{ quest.rewardBait }} mồi</span></strong>
+            <strong class="reward">+{{ quest.rewardCoins }} <RewardIcon /><span v-if="quest.rewardBait"> · {{ quest.rewardBait }} <RewardIcon kind="bait" /></span></strong>
           </div>
           <p class="text-sm">{{ quest.descriptionVi }}</p>
           <div class="mt-auto flex flex-wrap gap-3 items-center">

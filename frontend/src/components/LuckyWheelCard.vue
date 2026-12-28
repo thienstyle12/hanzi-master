@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RewardText from './RewardText.vue'
 import { useWheelAudio } from '../utils/wheelAudio'
 import { ArrowLeft, Volume2, VolumeX } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -128,7 +129,7 @@ async function handleSpin(ten = false) {
           <span>Quay ×10</span>
           <span class="cost"><img :src="coin" alt="" />{{ batchCost }}</span>
         </button>
-        <p v-if="error" role="alert">{{ error }}</p>
+        <p v-if="error" role="alert"><RewardText :text="error" /></p>
       </footer>
       <WheelReveal v-if="prizes.length" :rewards="prizes" @next="sound.prize" @recap="sound.finish" @done="sound.accept(); back()" />
     </dialog>

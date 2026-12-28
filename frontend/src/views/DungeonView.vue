@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -560,7 +562,7 @@ watch(
         class="no-snow-cap holyy-toast rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl max-w-xs"
         :class="toastType === 'success' ? 'bg-emerald-600' : 'bg-rose-600'"
       >
-        {{ toastMessage }}
+        <RewardText :text="toastMessage" />
       </div>
     </Transition>
 
@@ -916,13 +918,13 @@ watch(
               🔑 +{{ session.myFinalReward?.keysEarned ?? 1 }} Chìa
             </span>
             <span class="rounded-full bg-amber-500 px-3 py-1 text-white">
-              🪙 +{{ session.myFinalReward?.coinsEarned ?? 0 }} Xu
+              +{{ session.myFinalReward?.coinsEarned ?? 0 }} <RewardIcon />
             </span>
             <span
               v-if="(session.myFinalReward?.premiumBaitEarned ?? 0) > 0"
               class="rounded-full bg-rose-600 px-3 py-1 text-white animate-pulse"
             >
-              🌟 +1 Mồi Câu Xịn!
+              +1 <RewardIcon kind="premium" />
             </span>
           </div>
           <div class="flex flex-wrap gap-2 pt-1">

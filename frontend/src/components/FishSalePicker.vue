@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from './RewardText.vue'
+import RewardIcon from './RewardIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { minigameApi, type FishingCatchItem, type SellFishResult } from '../api/economy'
 import FishArtwork from './FishArtwork.vue'
@@ -66,7 +68,7 @@ function toggleCatch(id: number) {
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold">Chọn {{ isItem ? 'vật phẩm' : 'con' }} muốn bán</h2>
-            <p class="text-sm text-stone-300">{{ shiny ? '✨ Shiny ' : '' }}{{ name }} · {{ price }} Xu/{{ isItem ? 'cái' : 'con' }}</p>
+            <p class="text-sm text-stone-300">{{ shiny ? '✨ Shiny ' : '' }}{{ name }} · {{ price }} <RewardIcon />/{{ isItem ? 'cái' : 'con' }}</p>
           </div>
           <button type="button" class="rounded-lg px-3 py-1 text-xl" :disabled="selling" aria-label="Đóng" @click="emit('close')">×</button>
         </div>
@@ -88,10 +90,11 @@ function toggleCatch(id: number) {
             <span v-if="selected.has(fish.id)" class="text-[10px] font-bold text-amber-300">Đã chọn</span>
           </button>
         </div>
-        <p v-if="error" class="mb-3 text-sm text-red-300">{{ error }}</p>
+        <p v-if="error" class="mb-3 text-sm text-red-300"><RewardText :text="error" /></p>
         <button type="button" class="no-snow-cap w-full rounded-xl bg-amber-600 px-4 py-2.5 font-bold text-white disabled:opacity-45"
           :disabled="selected.size === 0 || selling" @click="sellSelected">
-          {{ selling ? 'Đang bán...' : `Bán ${selected.size} ${getFishArtSpec(code).category === 'item' ? 'vật phẩm' : 'con'} (+${selected.size * price} Xu)` }}
+          <template v-if="selling">Đang bán...</template>
+          <template v-else>Bán {{ selected.size }} {{ isItem ? 'vật phẩm' : 'con' }} (+{{ selected.size * price }} <RewardIcon />)</template>
         </button>
       </section>
     </div>

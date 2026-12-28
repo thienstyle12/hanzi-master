@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import { fallbackSkin, skinImage } from '../data/skinImages'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -6,7 +8,6 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   Camera,
   Check,
-  Coins,
   Fish,
   Flame,
   Pencil,
@@ -222,7 +223,7 @@ function backToOwnProfile() {
         class="no-snow-cap holyy-toast rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-xl"
         :class="toastType === 'success' ? 'bg-emerald-600' : 'bg-rose-600'"
       >
-        {{ toastMessage }}
+        <RewardText :text="toastMessage" />
       </div>
     </Transition>
 
@@ -332,7 +333,7 @@ function backToOwnProfile() {
                 v-if="profile.isSelf"
                 class="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/50 px-2.5 py-1 text-xs font-extrabold text-amber-900 dark:text-amber-200"
               >
-                <Coins class="h-3.5 w-3.5 text-amber-600" /> {{ profile.user.coins.toLocaleString('vi-VN') }} Xu
+                <RewardIcon /> {{ profile.user.coins.toLocaleString('vi-VN') }}
               </span>
             </div>
           </div>

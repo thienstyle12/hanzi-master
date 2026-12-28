@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RewardIcon from './RewardIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import type { LuckyWheelSlice, LuckyWheelSpinResult } from '../api/economy'
 import { wheelRewards } from './wheelRewards'
@@ -23,7 +24,10 @@ function accept() {
 <template>
   <section class="reveal" aria-label="Phần thưởng vòng quay">
     <div v-if="prize" class="counter">{{ batch ? 'Còn ' + (rewards.length - index) + ' món' : 'Bạn đã trúng' }}</div>
-    <h3 class="ribbon">{{ prize ? wheelRewards[prize.rewardType].name : 'Quà đã nhận' }}</h3>
+    <h3 class="ribbon">
+      <RewardIcon v-if="prize?.rewardType === 'BAIT'" kind="bait" />
+      <template v-else>{{ prize ? wheelRewards[prize.rewardType].name : 'Quà đã nhận' }}</template>
+    </h3>
     <div v-if="prize" :key="index" class="stage" aria-live="polite">
       <div class="burst">
         <div class="rays"></div>

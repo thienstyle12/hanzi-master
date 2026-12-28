@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import RewardText from './RewardText.vue'
+import RewardIcon from './RewardIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
-import { Zap, ArrowLeft, ArrowRight, ChevronsLeft, ChevronsRight, Minus, Plus, Coins, Fish, ShoppingBasket, ShoppingCart, TriangleAlert, X } from 'lucide-vue-next'
+import { Zap, ArrowLeft, ArrowRight, ChevronsLeft, ChevronsRight, Minus, Plus, Fish, ShoppingBasket, ShoppingCart, TriangleAlert, X } from 'lucide-vue-next'
 import { baitDescriptions, type FishItem, type FishRarity } from '../api/economy'
 import BaitMerchant from './BaitMerchant.vue'
 import FishArtwork from './FishArtwork.vue'
@@ -73,9 +75,9 @@ watch(() => props.busy, (busy, previous) => {
   <section class="stall">
     <header>
       <div class="balances">
-        <span :aria-label="bait + ' mồi'" role="img"><i class="worm" aria-hidden="true">🪱</i>{{ bait }}</span>
-        <span :aria-label="premiumBait + ' mồi xịn'" role="img"><i class="worm gold" aria-hidden="true">🪱</i>{{ premiumBait }}</span>
-        <span :aria-label="coins + ' Xu'" role="img"><i class="coin" />{{ coins }}</span>
+        <span :aria-label="bait + ' mồi'" role="img"><RewardIcon kind="bait" />{{ bait }}</span>
+        <span :aria-label="premiumBait + ' mồi xịn'" role="img"><RewardIcon kind="premium" />{{ premiumBait }}</span>
+        <span :aria-label="coins + ' Xu'" role="img"><RewardIcon />{{ coins }}</span>
       </div>
       <button type="button" class="close" aria-label="Đóng" @click="emit('close')"><X /></button>
     </header>
@@ -83,14 +85,14 @@ watch(() => props.busy, (busy, previous) => {
       <BaitMerchant />
       <div v-if="notice && kind === 'warn'" class="notice" role="alert">
         <TriangleAlert aria-hidden="true" />
-        <span>{{ notice }}</span>
+        <span><RewardText :text="notice" /></span>
       </div>
     </div>
     <section v-if="selected" class="stock detail" aria-label="Chi tiết vật phẩm">
       <div class="product">
         <button type="button" class="step" aria-label="Quay lại quầy mồi" @click="choose(null)"><ArrowLeft /></button>
-        <h3>{{ selected.name }}</h3>
-        <span class="unit"><i class="coin" />{{ selected.cost }} Xu/mồi</span>
+        <h3><RewardIcon :kind="selected.id === 'premium' ? 'premium' : 'bait'" /> {{ selected.id === 'premium' ? 'Xịn' : 'Thường' }}</h3>
+        <span class="unit"><RewardIcon />{{ selected.cost }} / <RewardIcon :kind="selected.id === 'premium' ? 'premium' : 'bait'" /></span>
       </div>
       <p>{{ baitDescriptions[selected.id] }}</p>
       <label for="bait-count">Số lượng <strong>{{ quantity }} / 99</strong></label>
@@ -102,10 +104,12 @@ watch(() => props.busy, (busy, previous) => {
         <button type="button" class="step" aria-label="Chọn 99 mồi" :disabled="quantity === 99" @click="quantity = 99"><ChevronsRight /></button>
       </div>
       <div class="checkout">
-        <output for="bait-count">Tổng <i class="coin" />{{ total.toLocaleString('vi-VN') }} Xu</output>
+        <output for="bait-count">Tổng <RewardIcon />{{ total.toLocaleString('vi-VN') }}</output>
         <button type="button" class="purchase" :disabled="busy || !selected.cost || total > coins"
           @click="emit('buy', quantity, selected.id === 'premium')">
-          {{ busy ? 'Đang mua…' : total > coins ? 'Thiếu ' + (total - coins).toLocaleString('vi-VN') + ' Xu' : 'Mua ' + quantity + ' mồi' }}
+          <template v-if="busy">Đang mua…</template>
+          <template v-else-if="total > coins">Thiếu {{ (total - coins).toLocaleString('vi-VN') }} <RewardIcon /></template>
+          <template v-else>Mua {{ quantity }} <RewardIcon :kind="selected.id === 'premium' ? 'premium' : 'bait'" /></template>
         </button>
       </div>
     </section>
@@ -113,9 +117,9 @@ watch(() => props.busy, (busy, previous) => {
       <button v-for="item in stock" :key="item.id" type="button" class="item bait-pack"
         :data-item="item.id" :disabled="busy || !item.cost" :aria-label="item.name" @click="choose(item.id)">
         <span class="goods">
-          <span class="bait-art" :class="{ gold: item.id === 'premium' }" aria-hidden="true">🪱</span>
+          <RewardIcon class="bait-art" :kind="item.id === 'premium' ? 'premium' : 'bait'" />
         </span>
-        <span class="price"><i class="coin" />{{ item.cost ?? '—' }}</span>
+        <span class="price"><RewardIcon />{{ item.cost ?? '—' }}</span>
       </button>
     </div>
     <section v-else-if="quick" class="stock bulk" aria-label="Bán nhanh theo độ hiếm">
@@ -132,11 +136,13 @@ watch(() => props.busy, (busy, previous) => {
         <span class="gem"></span>
         {{ labels[g.rarity] }}
         <span class="amount">×{{ g.count }}</span>
-        <strong><i class="coin" />{{ g.value.toLocaleString('vi-VN') }}</strong>
+        <strong><RewardIcon />{{ g.value.toLocaleString('vi-VN') }}</strong>
       </label>
       <button class="purchase" type="button" :disabled="busy || !saleCount"
         @click="emit('quickSell', selectedGroups.map(g => g.rarity), includeShiny)">
-        {{ busy ? 'Đang bán…' : saleCount ? `Bán ×${saleCount}  ·  +${saleValue.toLocaleString('vi-VN')} Xu` : 'Chọn độ hiếm để bán' }}
+        <template v-if="busy">Đang bán…</template>
+        <template v-else-if="saleCount">Bán ×{{ saleCount }} · +{{ saleValue.toLocaleString('vi-VN') }} <RewardIcon /></template>
+        <template v-else>Chọn độ hiếm để bán</template>
       </button>
     </section>
     <div v-else class="stock sell">
@@ -154,16 +160,16 @@ watch(() => props.busy, (busy, previous) => {
             <FishArtwork :code="entry.item.code" :shiny="entry.isShiny" :size="80" />
             <b>×{{ entry.qty }}</b>
           </span>
-          <span class="price"><i class="coin" />{{ entry.unitPrice }}</span>
+          <span class="price"><RewardIcon />{{ entry.unitPrice }}</span>
         </button>
       </div>
     </div>
     <footer>
       <button type="button" aria-label="Mua mồi" title="Mua mồi" :aria-pressed="!selling" @click="switchTab(false)" :disabled="busy">
-        <ShoppingCart /><ArrowRight :size="16" /><i class="worm" aria-hidden="true">🪱</i>
+        <ShoppingCart /><ArrowRight :size="16" /><RewardIcon kind="bait" />
       </button>
       <button type="button" aria-label="Bán cá" title="Bán cá" :aria-pressed="selling" @click="switchTab(true)" :disabled="busy">
-        <Fish /><ArrowRight :size="16" /><Coins />
+        <Fish /><ArrowRight :size="16" /><RewardIcon />
       </button>
     </footer>
   </section>
@@ -204,20 +210,6 @@ header { justify-content: space-between; border-bottom: 2px solid #e7ad5b; }
   box-shadow: inset 0 2px 3px #1b0e05;
   font-size: clamp(13px, 3.4cqw, 17px);
 }
-.coin {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.18em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: linear-gradient(140deg, #ffed82, #f59b14);
-  border: 2px solid #ffdf69;
-  box-shadow: inset 0 0 0 1px #d07513, 0 2px #90430d;
-}
-.coin::after { content: ""; width: 32%; height: 32%; background: #ae5916; }
-.worm, .bait-art { font-style: normal; line-height: 1; }
-.worm { font-size: 22px; }
 button { cursor: pointer; color: inherit; }
 button:focus-visible { outline: 3px solid #00bcda; outline-offset: 2px; }
 .close, footer button, .quick-action {
@@ -289,7 +281,7 @@ button:focus-visible { outline: 3px solid #00bcda; outline-offset: 2px; }
   color: #fffab9;
   text-shadow: 0 1px 3px #8c3d00, 0 0 7px #ffbd18;
 }
-.bait-art { font-size: clamp(32px, 13cqw, 84px); filter: drop-shadow(0 3px 2px #52231844); }
+.bait-art { font-size: clamp(28px, 11cqw, 68px); }
 .goods :deep(img), .goods :deep(svg) { max-width: 100%; max-height: 100%; object-fit: contain; }
 .sell .goods > :deep(:first-child) { position: absolute; width: 80% !important; height: 80% !important; }
 .goods b {
@@ -320,7 +312,6 @@ footer button { width: 36%; max-width: 150px; min-height: 46px; gap: 5px; }
 footer [aria-pressed="true"] { color: #502409; background: linear-gradient(#fff0ac, #ffb24e); }
 .products { grid-template-columns: repeat(2, minmax(0, 27cqw)); justify-content: center; gap: 8cqw; }
 .products .item { width: 100%; }
-.gold { filter: hue-rotate(63deg) saturate(2) brightness(1.38) drop-shadow(0 2px 2px #60340a80); }
 .stall:has(.detail) .merchant { height: min(25dvh, 35cqw); }
 .detail {
   display: flex;

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import CitrusSpin from '../components/CitrusSpin.vue'
-import { BookOpen, BookOpenCheck, Camera, Coins, Gamepad2, Layers, ListOrdered, Lock, PenTool, Sparkles, Square, Unlock, Volume2, Zap } from 'lucide-vue-next'
+import { BookOpen, BookOpenCheck, Camera, Gamepad2, Layers, ListOrdered, Lock, PenTool, Sparkles, Square, Unlock, Volume2, Zap } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { HanziCharacter } from '../api/curriculum'
@@ -151,23 +153,22 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
       </div>
       <div class="space-y-1">
         <div class="text-xs font-bold uppercase tracking-wider text-amber-700">
-          Bài {{ lesson.lessonNumber }} cần mở khóa bằng Xu
+          Bài {{ lesson.lessonNumber }} cần mở khóa bằng <RewardIcon />
         </div>
         <h2 class="text-xl font-extrabold text-stone-900 hanzi-font">{{ lesson.title }}</h2>
         <p class="text-xs leading-relaxed text-stone-600">
-          Mỗi cấp độ HSK có {{ economy.freeLessonLimit }} bài học miễn phí đầu tiên. Để học Bài {{ lesson.lessonNumber }}, bạn cần dùng <strong>{{ currentLessonCost }} Xu</strong> (tăng dần theo cấp &amp; thứ tự bài).
+          Mỗi cấp độ HSK có {{ economy.freeLessonLimit }} bài học miễn phí đầu tiên. Để học Bài {{ lesson.lessonNumber }}, bạn cần dùng <strong>{{ currentLessonCost }} <RewardIcon /></strong> (tăng dần theo cấp &amp; thứ tự bài).
         </p>
       </div>
       <div class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
         <FoxLogo :size="20" />
-        <Coins class="h-4 w-4 text-amber-600" />
-        Số dư của bạn: {{ auth.isAuthenticated ? `${economy.coins} Xu` : 'Chưa đăng nhập' }}
+        Số dư của bạn: <template v-if="auth.isAuthenticated">{{ economy.coins }} <RewardIcon /></template><template v-else>Chưa đăng nhập</template>
       </div>
       <div
         v-if="unlockError"
         class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
       >
-        {{ unlockError }}
+        <RewardText :text="unlockError" />
       </div>
       <div class="flex flex-wrap justify-center gap-2.5 pt-2">
         <RouterLink
@@ -185,7 +186,8 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
           class="holyy-btn holyy-btn-primary px-5 py-2.5 text-sm"
         >
           <Unlock class="h-4 w-4" />
-          {{ unlocking ? 'Đang mở...' : `Mở khóa bài này (-${currentLessonCost} Xu)` }}
+          <template v-if="unlocking">Đang mở...</template>
+          <template v-else>Mở khóa bài này (-{{ currentLessonCost }} <RewardIcon />)</template>
         </button>
         <RouterLink
           v-else
@@ -193,7 +195,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
           class="holyy-btn holyy-btn-gold px-5 py-2.5 text-sm"
         >
           <Gamepad2 class="h-4 w-4" />
-          Làm nhiệm vụ &amp; Chơi game kiếm Xu
+          Làm nhiệm vụ &amp; Chơi game kiếm <RewardIcon />
         </RouterLink>
       </div>
     </div>

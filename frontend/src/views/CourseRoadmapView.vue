@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import CitrusSpin from '../components/CitrusSpin.vue'
 import {
   ArrowRight,
@@ -6,7 +8,6 @@ import {
   BookMarked,
   Camera,
   ClipboardCheck,
-  Coins,
   Compass,
   Flame,
   Gamepad2,
@@ -564,8 +565,8 @@ watch(
                     Mở khóa bài học
                   </span>
                   <span class="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-black text-[#FFE89E] ring-1 ring-amber-400/40">
-                    <Coins class="h-3 w-3 text-[#FBBF24]" />
-                    {{ economy.getLessonUnlockCost(lesson.lessonNumber, course.code) }} Xu
+                    <RewardIcon />
+                    {{ economy.getLessonUnlockCost(lesson.lessonNumber, course.code) }}
                   </span>
                 </div>
               </div>
@@ -584,7 +585,7 @@ watch(
                 </span>
                 <span v-else class="holyy-lesson-unlock-cta">
                   <Unlock class="h-3.5 w-3.5" />
-                  Mở {{ economy.getLessonUnlockCost(lesson.lessonNumber, course.code) }} Xu
+                  Mở {{ economy.getLessonUnlockCost(lesson.lessonNumber, course.code) }} <RewardIcon />
                 </span>
               </div>
             </button>
@@ -623,7 +624,8 @@ watch(
                 :class="isUnlocked(lesson) ? 'bg-white text-[#14110F] hover:bg-[#FFEDD5]' : 'holyy-btn-gold'"
               >
                 <Lock v-if="!isUnlocked(lesson)" class="h-3.5 w-3.5" />
-                {{ isUnlocked(lesson) ? 'Làm ngay' : `Mở Bài ${lesson.lessonNumber} (${economy.getLessonUnlockCost(lesson.lessonNumber, course.code)} Xu)` }}
+                <template v-if="isUnlocked(lesson)">Làm ngay</template>
+                <template v-else>Mở Bài {{ lesson.lessonNumber }} ({{ economy.getLessonUnlockCost(lesson.lessonNumber, course.code) }} <RewardIcon />)</template>
                 <ArrowRight v-if="isUnlocked(lesson)" class="h-3.5 w-3.5" />
               </span>
             </button>
@@ -700,8 +702,8 @@ watch(
           <div class="flex items-center justify-between">
             <span class="text-stone-600">Chi phí mở khóa:</span>
             <span class="inline-flex items-center gap-1 font-extrabold text-amber-900">
-              <Coins class="h-4 w-4 text-amber-600" />
-              {{ unlockTargetCost }} Xu
+              <RewardIcon />
+              {{ unlockTargetCost }}
             </span>
           </div>
           <div v-if="auth.isAuthenticated" class="flex items-center justify-between">
@@ -710,7 +712,7 @@ watch(
               class="font-extrabold"
               :class="economy.coins >= unlockTargetCost ? 'text-emerald-700' : 'text-rose-700'"
             >
-              {{ economy.coins }} Xu
+              {{ economy.coins }} <RewardIcon />
             </span>
           </div>
         </div>
@@ -719,7 +721,7 @@ watch(
           v-if="unlockError"
           class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
         >
-          {{ unlockError }}
+          <RewardText :text="unlockError" />
         </div>
 
         <div class="mt-5 space-y-2.5">
@@ -728,7 +730,7 @@ watch(
               to="/login"
               class="holyy-btn holyy-btn-primary w-full py-2.5 text-sm"
             >
-              Đăng nhập để dùng Xu mở khóa
+              Đăng nhập để mở khóa
             </RouterLink>
           </template>
 
@@ -740,13 +742,14 @@ watch(
               class="holyy-btn holyy-btn-primary w-full py-2.5 text-sm"
             >
               <Unlock class="h-4 w-4" />
-              {{ unlocking ? 'Đang mở khóa...' : `Mở khóa ngay (-${unlockTargetCost} Xu)` }}
+              <template v-if="unlocking">Đang mở khóa...</template>
+              <template v-else>Mở khóa ngay (-{{ unlockTargetCost }} <RewardIcon />)</template>
             </button>
           </template>
 
           <template v-else>
             <p class="text-xs leading-relaxed text-stone-600">
-              Bạn còn thiếu <strong>{{ unlockTargetCost - economy.coins }} Xu</strong>. Làm nhiệm vụ ngày hoặc chơi mini game cùng Holyy để kiếm thêm Xu nhé!
+              Bạn còn thiếu <strong>{{ unlockTargetCost - economy.coins }} <RewardIcon /></strong>. Làm nhiệm vụ ngày hoặc chơi mini game cùng Holyy để kiếm thêm <RewardIcon /> nhé!
             </p>
             <div class="grid gap-2 sm:grid-cols-2">
               <RouterLink
@@ -755,14 +758,14 @@ watch(
                 class="holyy-btn holyy-btn-gold py-2 text-xs"
               >
                 <Gamepad2 class="h-3.5 w-3.5" />
-                Nhiệm vụ &amp; Xu
+                Nhiệm vụ &amp; <RewardIcon />
               </RouterLink>
               <RouterLink
                 to="/games/fishing"
                 @click="unlockTarget = null"
                 class="holyy-btn holyy-btn-amber py-2 text-xs"
               >
-                Câu cá kiếm Xu
+                Câu cá kiếm <RewardIcon />
               </RouterLink>
             </div>
           </template>

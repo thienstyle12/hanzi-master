@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from './RewardText.vue'
+import RewardIcon from './RewardIcon.vue'
 import FishingDialog from './FishingDialog.vue'
 import CitrusSpin from './CitrusSpin.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -96,21 +98,22 @@ onMounted(async () => {
               :disabled="locked"
               @click="sellOne(c.id)"
             >
-              {{ sellingId === c.id ? 'Đang bán...' : `Bán +${price} Xu` }}
+              <template v-if="sellingId === c.id">Đang bán...</template>
+              <template v-else>Bán +{{ price }} <RewardIcon /></template>
             </button>
           </li>
         </ul>
       </div>
 
       <div class="border-t-2 border-[#14110F] dark:border-[#FED7AA]/40 p-4 bg-[#FFFBF7] dark:bg-[#14100D]">
-        <p v-if="error" role="alert" class="mb-2 text-sm text-red-600 dark:text-red-300">{{ error }}</p>
+        <p v-if="error" role="alert" class="mb-2 text-sm text-red-600 dark:text-red-300"><RewardText :text="error" /></p>
         <button
           type="button"
           class="w-full border-2 border-[#14110F] bg-[#EA580C] hover:bg-[#C2410C] px-4 py-3 text-sm font-black uppercase text-white shadow-[3px_3px_0_#14110F] cursor-pointer disabled:opacity-45"
           :disabled="locked"
           @click="emit('sellAll')"
         >
-          {{ qty > 1 ? `Bán hết ${qty} ${unit}` : 'Bán' }} (+{{ qty * price }} Xu)
+          {{ qty > 1 ? `Bán hết ${qty} ${unit}` : 'Bán' }} (+{{ qty * price }} <RewardIcon />)
         </button>
       </div>
     </section>

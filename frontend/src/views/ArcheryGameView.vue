@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import { Check, Eye, EyeOff, Square, Volume2, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CitrusSpin from '../components/CitrusSpin.vue'
@@ -314,10 +316,10 @@ function targetFontSize(label: string): string {
           🔥 Chuỗi: {{ streak }}
         </div>
         <div class="px-3.5 py-2 rounded-xl bg-[#FFF3CD] border border-[#EAB308] text-[#7A4B00] font-black text-sm">
-          🎯 Xu hôm nay: {{ dailyCoinsEarned }}/{{ dailyCoinCap }}
+          🎯 Hôm nay: {{ dailyCoinsEarned }}/{{ dailyCoinCap }} <RewardIcon />
         </div>
         <div class="px-3.5 py-2 rounded-xl bg-[#FFF6DC] border border-[#E7BC52] text-[#8F5300] font-black text-sm">
-          🪙 {{ coins }} Xu
+          <RewardIcon /> {{ coins }}
         </div>
       </div>
     </section>
@@ -329,7 +331,7 @@ function targetFontSize(label: string): string {
           Chọn mốc số luyện phản xạ (0 → 1 tỷ)
         </h2>
         <span class="text-xs text-[#7B695E] font-semibold">
-          Mốc hiện tại thưởng <strong>+{{ currentTier.rewardCoins }} Xu</strong> mỗi phát trúng
+          Mốc hiện tại thưởng <strong>+{{ currentTier.rewardCoins }} <RewardIcon /></strong> mỗi phát trúng
         </span>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
@@ -344,7 +346,7 @@ function targetFontSize(label: string): string {
         >
           <span>{{ tier.label }}</span>
           <Check v-if="tierIndex === tier.tierIndex" aria-hidden="true" :size="16" :stroke-width="3" />
-          <small>+{{ tier.rewardCoins }} Xu</small>
+          <small>+{{ tier.rewardCoins }} <RewardIcon /></small>
         </button>
       </div>
     </section>
@@ -371,7 +373,7 @@ function targetFontSize(label: string): string {
             "
           >
             <div class="text-xl sm:text-2xl font-black tracking-tight">
-              {{ popFeedback.text }}
+              <RewardText :text="popFeedback.text" />
             </div>
             <div class="text-xs font-bold mt-1 opacity-90">
               {{ popFeedback.subtext }}
@@ -403,8 +405,8 @@ function targetFontSize(label: string): string {
               <span>{{ currentTier.label }}</span>
             </div>
             <div class="archery-hud-coins inline-flex items-center gap-1.5 text-xs font-black text-[#6B3B08] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
-              <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-b from-[#FFE57F] to-[#D97706] text-[10px] text-[#5B2E0A] ring-1 ring-[#92400E]/40">★</span>
-              <span>{{ coins }} Xu</span>
+              <RewardIcon />
+              <span>{{ coins }}</span>
               <span aria-hidden="true">🏹</span>
             </div>
           </div>

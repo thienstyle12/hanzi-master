@@ -1,3 +1,5 @@
+import coin from '../assets/minigames/fox-coin.svg'
+
 // Native dialogs live above the page. A manual popover keeps the amount visible
 // even when the selling dialog closes after the last fish is sold.
 export function showCoinChange(delta: number) {
@@ -7,7 +9,12 @@ export function showCoinChange(delta: number) {
   if (canFloat) amount.popover = 'manual'
   amount.className = 'coin-change'
   amount.setAttribute('role', 'status')
-  amount.textContent = (delta > 0 ? '+' : '−') + Math.abs(delta).toLocaleString('vi-VN') + ' 🪙'
+  amount.textContent = (delta > 0 ? '+' : '−') + Math.abs(delta).toLocaleString('vi-VN')
+  const icon = new Image()
+  icon.src = coin
+  icon.alt = 'Xu'
+  icon.style.cssText = 'display:inline-block;vertical-align:-.18em;width:1.1em;height:1.1em;margin-left:.2em'
+  amount.append(icon)
   amount.style.cssText = `
     position:fixed; inset:50% auto auto 50%; margin:0; z-index:99999; pointer-events:none;
     background:#351e14ed; color:${delta > 0 ? '#9dffbc' : '#ffaf91'};

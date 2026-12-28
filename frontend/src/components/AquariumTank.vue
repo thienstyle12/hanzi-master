@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RewardIcon from './RewardIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowUpCircle, Fish, Plus, X } from 'lucide-vue-next'
 import FishArtwork from './FishArtwork.vue'
@@ -515,7 +516,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
         class="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 border-2 border-[#14110F] bg-[#FDBA74] hover:bg-[#FB923C] px-3.5 py-1.5 text-xs font-black uppercase text-[#14110F] shadow-[3px_3px_0_#14110F] transition disabled:opacity-45 cursor-pointer"
       >
         <ArrowUpCircle class="h-3.5 w-3.5" />
-        Nâng lên Size {{ sizeCode === 'S' ? 'M' : 'L' }} ({{ aquarium.upgradeCost.toLocaleString('vi-VN') }} Xu)
+        Nâng lên Size {{ sizeCode === 'S' ? 'M' : 'L' }} ({{ aquarium.upgradeCost.toLocaleString('vi-VN') }} <RewardIcon />)
       </button>
 
       <!-- Centered Minimalist Flat Lineless Glass Aquarium Tank -->

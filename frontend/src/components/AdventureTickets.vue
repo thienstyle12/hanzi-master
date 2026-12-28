@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from './RewardText.vue'
+import RewardIcon from './RewardIcon.vue'
 import { computed, ref } from 'vue'
 import { Minus, Plus, X } from 'lucide-vue-next'
 import { dungeonApi, type TicketBalance } from '../api/dungeon'
@@ -43,15 +45,15 @@ async function buy() {
     <section class="counter">
       <header><strong>Vé thám hiểm</strong><button aria-label="Đóng" :disabled="busy" @click="open=false"><X/></button></header>
       <img class="pass" src="/adventure-ticket.png" alt=""/>
-      <b>1 vé · 🪙 {{ price }}</b>
+      <b>1 vé · <RewardIcon /> {{ price }}</b>
       <p>Mỗi người dùng 1 vé khi bắt đầu trận.</p>
       <div class="amount">
         <button aria-label="Giảm" :disabled="quantity <= 1 || busy" @click="quantity--"><Minus/></button>
         <input v-model.number="quantity" type="range" aria-label="Số vé" min="1" :max="Math.max(1,limit)" :disabled="limit < 2 || busy" />
         <button aria-label="Tăng" :disabled="quantity >= limit || busy" @click="quantity++"><Plus/></button>
       </div>
-      <p v-if="error || !limit" role="alert">{{ error || 'Số dư chưa đủ mua 1 vé.' }}</p>
-      <footer><b>Ví · 🪙 {{ coins }}</b><button class="buy" :disabled="!limit || busy" @click="buy">Mua {{ quantity }} vé · 🪙 {{ quantity * price }}</button></footer>
+      <p v-if="error || !limit" role="alert"><RewardText :text="error || 'Số dư chưa đủ mua 1 vé.'" /></p>
+      <footer><b>Ví · <RewardIcon /> {{ coins }}</b><button class="buy" :disabled="!limit || busy" @click="buy">Mua {{ quantity }} vé · <RewardIcon /> {{ quantity * price }}</button></footer>
     </section>
   </FishingDialog>
 </template>

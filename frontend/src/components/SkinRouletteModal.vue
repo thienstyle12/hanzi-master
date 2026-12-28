@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RewardIcon from './RewardIcon.vue'
 import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, nextTick, ref, watch } from 'vue'
 import { KeyRound, Sparkles, X } from 'lucide-vue-next'
@@ -268,10 +269,10 @@ async function handleEquipWon() {
               </div>
               <div class="text-xs mt-0.5">
                 <span v-if="spinResult.isNew" class="text-emerald-700 dark:text-emerald-300 font-extrabold">
-                  ✨ Skin mới · +50 🪙
+                  ✨ Skin mới · +50 <RewardIcon />
                 </span>
                 <span v-else class="text-amber-700 dark:text-amber-300 font-extrabold">
-                  ♻️ Đã sở hữu — thưởng +{{ spinResult.duplicateBonusCoins }} Xu!
+                  ♻️ Đã sở hữu — thưởng +{{ spinResult.duplicateBonusCoins }} <RewardIcon />!
                 </span>
               </div>
             </div>

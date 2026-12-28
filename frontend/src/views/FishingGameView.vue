@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RewardText from '../components/RewardText.vue'
+import RewardIcon from '../components/RewardIcon.vue'
 import { showCoinChange } from '../utils/showCoinChange'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import FishingLandscape from '../components/FishingLandscape.vue'
@@ -725,6 +727,7 @@ async function handleMissedFish(message: string) {
   if (busyAction.value) return
   busyAction.value = true
   try {
+    if (usePremiumBait.value) message = message.replace('1 mồi câu', '1 mồi câu xịn')
     await minigameApi.recordFishingMiss(usePremiumBait.value)
     await loadFishingState()
   } catch (err: unknown) {
@@ -880,7 +883,8 @@ async function finishChallenge(success: boolean, failReason?: string) {
   const currentId = challenge.value.challengeId
 
   try {
-    const result = await minigameApi.resolveFishingCatch(currentId, success, usePremiumBait.value)
+    const premium = usePremiumBait.value
+    const result = await minigameApi.resolveFishingCatch(currentId, success, premium)
     catchResult.value = result
     challenge.value = null
 
@@ -901,7 +905,7 @@ async function finishChallenge(success: boolean, failReason?: string) {
     } else {
       phase.value = 'IDLE'
       statusText.value = failReason || 'Cá tuột mất rồi! Bạn đã bị mất 1 mồi câu.'
-      showToast(statusText.value, 'warn')
+      showToast(premium ? statusText.value.replace('1 mồi câu', '1 mồi câu xịn') : statusText.value, 'warn')
     }
   } catch (err: unknown) {
     resetBobberToIdle()
@@ -1010,7 +1014,7 @@ async function sellCaughtImmediately() {
             : 'bg-[#FFFDF7] border-[#D6C7B2] text-[#3F3128]'
       "
     >
-      {{ toastMsg }}
+      <RewardText :text="toastMsg" />
     </div>
 
     <!-- Minimalist Flat Top Bar & Zone Switcher -->
@@ -1580,7 +1584,7 @@ async function sellCaughtImmediately() {
             class="pointer-events-none absolute bottom-4 left-4 z-20 flex items-center gap-2 text-[11px] font-medium text-white/85"
           >
             <span class="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-[2px]">
-              {{ usePremiumBait ? 'Mồi xịn' : 'Mồi' }}: {{ usePremiumBait ? premiumBait : bait }}
+              <RewardIcon :kind="usePremiumBait ? 'premium' : 'bait'" /> {{ usePremiumBait ? premiumBait : bait }}
             </span>
           </div>
         </div>
@@ -1745,12 +1749,12 @@ async function sellCaughtImmediately() {
         </div>
 
         <div class="pt-2 border-t border-[#EFE3D2] flex items-center justify-between text-xs text-[#7B695E]">
-          <span>⚠️ Trả lời sai, hết giờ hoặc bỏ cuộc sẽ mất 1 mồi câu.</span>
+          <span>⚠️ Trả lời sai, hết giờ hoặc bỏ cuộc sẽ mất 1 <RewardIcon :kind="usePremiumBait ? 'premium' : 'bait'" />.</span>
           <button
             class="font-extrabold text-[#C8431D] hover:underline"
             @click="finishChallenge(false, 'Bạn đã bỏ cuộc giữa chừng (-1 mồi câu).')"
           >
-            Bỏ cuộc (-1 mồi)
+            Bỏ cuộc (-1 <RewardIcon :kind="usePremiumBait ? 'premium' : 'bait'" />)
           </button>
         </div>
       </div>
@@ -1792,7 +1796,7 @@ async function sellCaughtImmediately() {
             v-if="catchResult.newDiscovery"
             class="px-2.5 py-1 rounded-full text-xs font-black bg-[#FEF08A] text-[#854D0E] border border-[#EAB308]"
           >
-            ✨ Khám phá mới · +30 🪙
+            ✨ Khám phá mới · +30 <RewardIcon />
           </span>
         </div>
 
@@ -1819,7 +1823,7 @@ async function sellCaughtImmediately() {
 
         <div class="rounded-xl bg-white/80 border border-[#E5D7C4] py-2.5 px-4 inline-flex items-center gap-2 font-black text-[#8F5300]">
           <span>{{ catchResult.shiny ? 'Giá Shiny (×3):' : 'Giá thu mua tại Shop:' }}</span>
-          <span>🪙 {{ catchResult.fish.sellPrice }} Xu</span>
+          <span><RewardIcon /> {{ catchResult.fish.sellPrice }}</span>
         </div>
 
         <div class="pt-2 grid grid-cols-2 gap-3">
@@ -1828,8 +1832,8 @@ async function sellCaughtImmediately() {
             class="holyy-btn holyy-btn-gold w-full flex-col gap-0.5 py-3 px-3 rounded-2xl text-sm font-black"
             @click="sellCaughtImmediately"
           >
-            <span>🪙 Bán ngay</span>
-            <span class="text-xs font-extrabold opacity-85">(+{{ catchResult.fish.sellPrice }} Xu)</span>
+            <span>Bán ngay</span>
+            <span class="text-xs font-extrabold opacity-85">(+{{ catchResult.fish.sellPrice }} <RewardIcon />)</span>
           </button>
           <button
             type="button"
@@ -1857,7 +1861,7 @@ async function sellCaughtImmediately() {
         <span class="text-sm font-bold">{{ discoveredCount }}/{{ catalog.length }}</span>
         <button class="fish-close" type="button" aria-label="Đóng" @click="closePanel"><X :size="20" /></button>
       </header>
-      <div v-if="toastMsg" role="status" class="fish-notice" :class="toastKind">{{ toastMsg }}</div>
+      <div v-if="toastMsg" role="status" class="fish-notice" :class="toastKind"><RewardText :text="toastMsg" /></div>
 
         <div class="fish-pages">
           <div class="space-y-4">
@@ -2112,9 +2116,9 @@ async function sellCaughtImmediately() {
 
       <div class="rounded-2xl bg-black/20 border border-white/15 py-2.5 px-4 flex flex-wrap items-center justify-around gap-2 text-xs font-bold">
         <span>
-          🪙 Giá:
+          Giá:
           <strong class="text-[#FDE047]">
-            {{ codexPreviewShiny && selectedCodexSpecies.shinyDiscovered ? (selectedCodexSpecies.shinySellPrice || selectedCodexSpecies.sellPrice * 3) : selectedCodexSpecies.sellPrice }} Xu
+            {{ codexPreviewShiny && selectedCodexSpecies.shinyDiscovered ? (selectedCodexSpecies.shinySellPrice || selectedCodexSpecies.sellPrice * 3) : selectedCodexSpecies.sellPrice }} <RewardIcon />
           </strong>
         </span>
         <span>
@@ -2151,7 +2155,7 @@ async function sellCaughtImmediately() {
       <div class="flex gap-3">
         <button class="holyy-btn holyy-btn-ghost flex-1 py-2" autofocus @click="confirmingSale = false">Giữ lại</button>
         <button class="holyy-btn holyy-btn-seal flex-1 py-2" @click="sellEntry(detailEntry, true)">
-          Bán · 🪙 {{ detailEntry.qty * detailEntry.unitPrice }}
+          Bán · <RewardIcon /> {{ detailEntry.qty * detailEntry.unitPrice }}
         </button>
       </div>
     </section>
