@@ -69,7 +69,6 @@ async function claim(mail: GiftMail) {
     title="Hòm thư" aria-haspopup="dialog" :aria-expanded="open"
     :aria-label="pending ? 'Hòm thư, ' + pending + ' quà chưa nhận' : 'Hòm thư'" @click="show">
     <Mail class="h-4 w-4" aria-hidden="true" />
-    <span class="hidden lg:inline">Hòm thư</span>
     <span v-if="pending" class="badge">{{ pending }}</span>
   </button>
   <FishingDialog v-if="open" label="Hòm thư" @close="open = false">

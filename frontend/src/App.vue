@@ -6,7 +6,6 @@ import {
   BookOpen,
   ChevronDown,
   ClipboardCheck,
-  Coins,
   Compass,
   Eye,
   EyeOff,
@@ -349,23 +348,23 @@ async function handleLogout() {
             @click="store.togglePinyin"
             class="holyy-nav-pill w-full justify-center max-sm:px-1 py-2 sm:w-auto sm:py-1.5"
             :class="store.showPinyin ? 'holyy-nav-pill--amber' : 'holyy-nav-pill--jade'"
-            title="Mặc định ẩn Pinyin giúp bạn tập phản xạ trực tiếp với mặt chữ Hán"
+            :aria-pressed="store.showPinyin"
+            :title="store.showPinyin ? 'Ẩn Pinyin' : 'Hiện Pinyin'"
           >
             <Eye v-if="store.showPinyin" class="h-3.5 w-3.5 shrink-0" />
             <EyeOff v-else class="h-3.5 w-3.5 shrink-0" />
-            <span class="truncate">
-              {{ store.showPinyin ? 'Hiện Pinyin' : 'Cai Pinyin' }}
-            </span>
+            <span class="truncate">Pinyin</span>
           </button>
 
           <RouterLink
             v-if="auth.isAuthenticated"
             to="/arcade"
             class="holyy-nav-pill holyy-nav-pill--gold w-full justify-center py-2 sm:w-auto sm:py-1.5"
+            :aria-label="`Ví Holyy, ${economyStore.coins} xu`"
             title="Số Xu hiện có của bạn (dùng để mở bài học & mua mồi câu)"
           >
-            <Coins class="h-3.5 w-3.5 shrink-0 text-amber-900" />
-            <span class="truncate">{{ economyStore.coins }} Xu</span>
+            <img src="./assets/minigames/fox-coin.svg" alt="" class="h-5 w-5 shrink-0" />
+            <span class="truncate">{{ economyStore.coins }}</span>
           </RouterLink>
 
           <button
