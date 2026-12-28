@@ -156,6 +156,17 @@ const pendingMigration = computed(
 )
 
 const track = computed(() => visibleCourses.value[0]?.code ?? selectedCourseCode.value)
+const resumeLesson = computed(() => {
+  const course = visibleCourses.value[0]
+  if (!course || !auth.isAuthenticated) return null
+  let latest: LessonSummary | null = null
+  for (const lesson of store.lessonsByCourse[course.id] ?? []) {
+    const progress = getLessonProgress(course.id, lesson.id)
+    if (progress?.status !== 'IN_PROGRESS' || !progress.masteryPercent || !isUnlocked(lesson)) continue
+    if (!latest || lesson.lessonNumber > latest.lessonNumber) latest = lesson
+  }
+  return latest
+})
 const isHsk4 = computed(() => track.value === 'HSK4_V3')
 const interval = computed(() => isHsk4.value ? 2 : 3)
 const expectedLessons = computed(() => isHsk4.value ? 50 : track.value === 'HSK3_V3' ? 30 : 27)
@@ -443,7 +454,11 @@ watch(
           </p>
         </div>
 
-        <HolyyJourney :interval="interval" :lessons="store.lessonsByCourse[course.id] ?? []">
+        <HolyyJourney
+          :interval="interval"
+          :lessons="store.lessonsByCourse[course.id] ?? []"
+          :resume-lesson="course.id === visibleCourses[0]?.id ? resumeLesson : undefined"
+        >
           <template #chapter="{ index }">
             <component :is="chapterStop(index)[1]" :size="18" />
             Chặng {{ Math.floor(index / interval) + 1 }} · {{ chapterStop(index)[0] }}

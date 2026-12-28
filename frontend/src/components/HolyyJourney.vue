@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Flag, Trophy } from 'lucide-vue-next'
+import { ArrowDown, Flag, Trophy } from 'lucide-vue-next'
 import type { LessonSummary } from '../api/curriculum'
 import FoxLogo from './FoxLogo.vue'
 import JourneyScenery from './JourneyScenery.vue'
 
-const props = defineProps<{ lessons: LessonSummary[]; interval: number }>()
+const props = defineProps<{
+  lessons: LessonSummary[]
+  interval: number
+  resumeLesson?: LessonSummary | null
+}>()
 const stops = computed(() => props.lessons.flatMap((lesson, index) => {
   const stop = { lesson, index, milestone: false }
   return lesson.lessonNumber % props.interval === 0 ? [stop, { ...stop, milestone: true }] : [stop]
@@ -20,6 +24,26 @@ const observer = new ResizeObserver(measure)
 let frame = 0
 let points: { x: number; y: number }[] = []
 let rows: HTMLElement[] = []
+
+const jumpFrom = 5
+const fifthStop = computed(() => stops.value.findIndex(s => !s.milestone && s.lesson.lessonNumber === jumpFrom))
+const passedFifth = ref(false)
+const jumpLabel = computed(() => {
+  if (props.resumeLesson === undefined) return ''
+  if (passedFifth.value) return 'Về đầu trang'
+  const number = props.resumeLesson?.lessonNumber
+  return number && number >= jumpFrom ? `Cuộn đến bài ${number} đang học dở` : ''
+})
+
+function jump() {
+  const behavior = reduced.matches ? 'instant' : 'smooth'
+  if (passedFifth.value) {
+    window.scrollTo({ top: 0, behavior })
+    return
+  }
+  const index = stops.value.findIndex(s => !s.milestone && s.lesson.id === props.resumeLesson?.id)
+  rows[index]?.querySelector('.ticket')?.scrollIntoView({ block: 'center', behavior })
+}
 
 // Read the actual card heights, including wrapped titles and progress updates.
 // Cubic control points at 1/3 and 2/3 keep the SVG's y coordinate linear in t.
@@ -60,6 +84,8 @@ function draw() {
   const remaining = Math.max(0, document.documentElement.scrollHeight - window.scrollY - viewport)
   const normalY = viewport * .7 - top
   const y = Math.min(end, Math.max(0, normalY, end - 2 * remaining))
+  const fifth = points[fifthStop.value + 1]
+  passedFifth.value = fifthStop.value >= 0 && !!fifth && y >= fifth.y
   const next = points.findIndex((p, i) => i > 0 && p.y >= y)
   const a = points[next - 1]!
   const b = points[next]!
@@ -166,10 +192,39 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div class="finish"><Flag :size="18" fill="currentColor" /> Đích đến · {{ lessons.length }} bài</div>
+    <Teleport to="body">
+      <button v-if="jumpLabel" type="button" class="journey-jump" :title="jumpLabel"
+        :aria-label="jumpLabel" @click="jump">
+        <ArrowDown :size="25" :stroke-width="3" :class="{ up: passedFifth }" aria-hidden="true" />
+      </button>
+    </Teleport>
   </div>
 </template>
 
 <style scoped>
+.journey-jump {
+  position: fixed;
+  z-index: 25;
+  right: calc(clamp(12px, 2vw, 28px) + env(safe-area-inset-right));
+  bottom: calc(clamp(16px, 3vh, 28px) + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: clamp(46px, 5vw, 52px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #301907;
+  box-shadow: 2px 3px 0 #301907, inset 0 2px #ffda98;
+  color: #301907;
+  background: #ffac51;
+  cursor: pointer;
+}
+.journey-jump:hover { background: #ffc783; }
+.journey-jump:active { transform: translateY(2px); box-shadow: 1px 1px 0 #301907; }
+.journey-jump:focus-visible { outline: 3px solid #ea580c; outline-offset: 4px; }
+.journey-jump .up { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-jump svg { transition: transform .25s ease; }
+}
 .journey {
   --lane: clamp(142px, 18vw, 210px);
   --side: calc((100% - var(--lane)) / 2);
@@ -277,6 +332,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 @media (max-width: 850px) {
+  .journey-jump { right: calc(8px + env(safe-area-inset-right)); }
   .journey { --lane: 62px; --side: 0px; margin: 30px 0 0 -13px; padding-top: 16px; }
   .bus { width: 48px; }
   .shoulder { stroke-width: 28; }
@@ -290,7 +346,7 @@ onBeforeUnmount(() => {
   .landmark { display: none; }
   .destination :deep(svg.scene) { width: 164px; }
   .ticket :deep(.holyy-lesson-card) { padding: 12px; }
-  .ticket :deep(.holyy-lesson-meta) { flex-wrap: wrap; gap: 8px; }
+  .ticket :deep(.holyy-lesson-meta) { flex-wrap: wrap; gap: 8px; padding-right: 12px; }
   .finish { left: 62px; bottom: 46px; transform: none; }
 }
 @media (prefers-reduced-motion: reduce), print {

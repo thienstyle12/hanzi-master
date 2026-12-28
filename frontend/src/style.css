@@ -1500,7 +1500,6 @@ html.dark .lesson-hanzi-cta:hover:not(:disabled) {
   background: linear-gradient(#ffe8c9, #ffca90);
 }
 
-html.dark .holyy-nav-pill--parchment,
 html.dark .holyy-nav-pill--soft {
   color: #f5ede3;
   border-color: var(--night-line);
@@ -1985,9 +1984,31 @@ html.dark .holyy-chip:hover:not(:disabled) {
   color: var(--bauhaus-black) !important;
 }
 
+/* Keep the header controls distinct from the charcoal bar and the gold wallet. */
+html.dark .holyy-nav-pill:is(.holyy-nav-pill--parchment, .holyy-nav-pill--jade, .holyy-nav-pill--ink) {
+  background: var(--nav-fill, #544852) !important;
+  border-color: var(--nav-edge, #c5abb1) !important;
+  color: #fff8ee !important;
+}
+
+html.dark .holyy-nav-pill.mail-trigger,
+html.dark .holyy-nav-pill--ink {
+  --nav-fill: #743b25;
+  --nav-edge: var(--night-accent);
+}
+
 html.dark .holyy-nav-pill--jade {
-  background: var(--night-raised) !important;
-  color: #fff6e8 !important;
+  --nav-fill: #27534c;
+  --nav-edge: #85d6bc;
+}
+
+html.dark .holyy-nav-pill:is(:hover, [aria-expanded="true"]) {
+  filter: brightness(1.15);
+}
+
+html.dark .holyy-nav-pill:focus-visible {
+  outline: 2px solid var(--night-accent);
+  outline-offset: 3px;
 }
 
 html.dark .holyy-nav-pill--gold {
