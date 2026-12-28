@@ -2,6 +2,7 @@ package com.hanzimaster.auth;
 
 import com.hanzimaster.auth.dto.AuthDtos.*;
 import com.hanzimaster.common.ResourceNotFoundException;
+import com.hanzimaster.economy.LoginGift;
 import com.hanzimaster.social.SkinCatalog;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -19,6 +20,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final LoginGift loginGift;
 
     public AuthProvidersDto getAuthProviders() {
         return new AuthProvidersDto(
@@ -61,6 +63,7 @@ public class AuthService {
             user = userRepository.save(user);
         }
 
+        loginGift.deliver(user);
         return buildAuthResponse(user);
     }
 

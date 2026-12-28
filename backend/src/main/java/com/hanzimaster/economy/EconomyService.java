@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -136,6 +137,19 @@ public class EconomyService {
     private final UserDailyQuestRepository dailyQuestRepository;
     private final UserDailyMilestoneRepository dailyMilestoneRepository;
     private final CoinTransactionRepository coinTransactionRepository;
+    private final UserMailRepository mailRepository;
+    private final Clock clock;
+    private final LoginGift loginGift;
+
+    @Transactional
+    public EconomySummaryDto claimMail(String email, Long id) {
+        User user = lockUser(email);
+        UserMail mail = mailRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thư."));
+        mail.claim(clock.instant());
+        adjustCoins(user, mail.getRewardCoins(), "MAIL_GIFT", mail.getTitle());
+        return getSummary(email);
+    }
 
     @Transactional
     public EconomySummaryDto getSummary(String email) {
@@ -205,7 +219,7 @@ public class EconomyService {
                 .map(tx -> new CoinTransactionDto(tx.getId(), tx.getDelta(), tx.getReason(), tx.getNote(), tx.getCreatedAt()))
                 .toList();
 
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         Instant activeBuffExpiry = (user.getLuckBuffExpiresAt() != null && user.getLuckBuffExpiresAt().isAfter(now))
                 ? user.getLuckBuffExpiresAt()
                 : null;
@@ -233,6 +247,10 @@ public class EconomyService {
                 luckyWheelDto,
                 archeryDailyEarned,
                 archeryDailyCoinCap,
+                mailRepository.findByUserIdOrderByIdDesc(user.getId()).stream()
+                        .filter(m -> m.visibleAt(now))
+                        .map(m -> new MailDto(m.getId(), m.getTitle(), m.getBody(), m.getSentDate(),
+                                m.getRewardCoins(), m.getExpiresAt(), m.getClaimedAt())).toList(),
                 recentTx
         );
     }
@@ -530,6 +548,7 @@ public class EconomyService {
                 q.setProgress(QUEST_DAILY_LOGIN.equals(spec.code()) ? 1 : 0);
                 q.setClaimed(false);
                 dailyQuestRepository.save(q);
+                if (QUEST_DAILY_LOGIN.equals(spec.code())) loginGift.deliver(user);
                 createdAny = true;
             } else if (!current.isClaimed() && current.getRewardCoins() != spec.rewardCoins()) {
                 current.setRewardCoins(spec.rewardCoins());
@@ -555,7 +574,7 @@ public class EconomyService {
     }
 
     private LocalDate todayVn() {
-        return LocalDate.now(StudyProgressService.VN_ZONE);
+        return clock.instant().atZone(StudyProgressService.VN_ZONE).toLocalDate();
     }
 
     public User lockUser(String email) {

@@ -100,6 +100,9 @@ public final class EconomyDtos {
     ) {
     }
 
+    public record MailDto(Long id, String title, String body, java.time.LocalDate sentDate,
+                          int rewardCoins, Instant expiresAt, Instant claimedAt) {}
+
     public record EconomySummaryDto(
             int coins,
             int fishingBait,
@@ -122,6 +125,7 @@ public final class EconomyDtos {
             LuckyWheelStateDto luckyWheel,
             int archeryDailyEarned,
             int archeryDailyCap,
+            List<MailDto> inbox,
             List<CoinTransactionDto> recentTransactions
     ) {
     }

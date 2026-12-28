@@ -15,6 +15,11 @@ public class EconomyController {
 
     private final EconomyService economyService;
 
+    @PostMapping("/mail/{id}/claim")
+    public ApiResponse<EconomySummaryDto> claimMail(Authentication auth, @PathVariable Long id) {
+        return ApiResponse.ok(economyService.claimMail(auth.getName(), id));
+    }
+
     @PostMapping("/chalkboard")
     public ApiResponse<EconomySummaryDto> setChalkboard(Authentication auth, @RequestParam boolean active) {
         return ApiResponse.ok(economyService.setChalkboard(auth.getName(), active));

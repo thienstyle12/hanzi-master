@@ -76,7 +76,18 @@ export interface CoinTransactionItem {
   createdAt: string
 }
 
+export interface GiftMail {
+  id: number
+  title: string
+  body: string
+  sentDate: string
+  rewardCoins: number
+  expiresAt: string
+  claimedAt: string | null
+}
+
 export interface EconomySummary {
+  inbox?: GiftMail[]
   chalkboardOwned: boolean
   chalkboardActive: boolean
   coins: number
@@ -237,6 +248,8 @@ export interface ArcheryHitResult {
 }
 
 export const economyApi = {
+  claimMail: (id: number) =>
+    apiFetch<EconomySummary>('/api/v1/economy/mail/' + id + '/claim', { method: 'POST' }),
   setChalkboard: (active: boolean) =>
     apiFetch<EconomySummary>('/api/v1/economy/chalkboard?active=' + active, { method: 'POST' }),
   getSummary: () => apiFetch<EconomySummary>('/api/v1/economy/summary'),

@@ -31,6 +31,7 @@ import VietnamClock from './components/VietnamClock.vue'
 import FoxCompanion from './components/FoxCompanion.vue'
 import FoxLogo from './components/FoxLogo.vue'
 import ProfileModal from './components/ProfileModal.vue'
+import HeaderMailbox from './components/HeaderMailbox.vue'
 import SnowfallOverlay from './components/SnowfallOverlay.vue'
 import UserAvatar from './components/UserAvatar.vue'
 import { useAuthStore } from './stores/auth'
@@ -243,7 +244,7 @@ async function handleLogout() {
     <SnowfallOverlay v-if="snowEnabled && !route.path.startsWith('/lessons/')" />
 
     <CollapsibleHeader>
-        <div class="flex w-full items-center justify-between gap-2 sm:w-auto">
+        <div class="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-1">
           <RouterLink to="/" class="group flex items-center gap-2.5 shrink-0">
             <div class="relative transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
               <FoxLogo :size="40" />
@@ -258,6 +259,8 @@ async function handleLogout() {
               <div class="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">Học chữ Hán</div>
             </div>
           </RouterLink>
+
+          <HeaderMailbox v-if="auth.isAuthenticated" :key="auth.user?.id" @open="menuOpen = false" />
 
           <!-- Mobile menu and fox tail pull share the header row so the tail stays visible. -->
           <div class="relative flex shrink-0 items-center sm:hidden">
@@ -338,13 +341,13 @@ async function handleLogout() {
 
         <!-- Mobile: stretched full-width row with labels; Desktop: single-row right bar -->
         <div
-          class="grid w-full items-center gap-2 sm:flex sm:w-auto sm:justify-end sm:gap-2.5"
+          class="grid w-full items-center gap-2 sm:flex sm:w-auto sm:justify-end sm:gap-1.5 md:gap-2.5"
           :class="auth.isAuthenticated ? 'grid-cols-3' : 'grid-cols-2'"
         >
           <button
             type="button"
             @click="store.togglePinyin"
-            class="holyy-nav-pill w-full justify-center py-2 sm:w-auto sm:py-1.5"
+            class="holyy-nav-pill w-full justify-center max-sm:px-1 py-2 sm:w-auto sm:py-1.5"
             :class="store.showPinyin ? 'holyy-nav-pill--amber' : 'holyy-nav-pill--jade'"
             title="Mặc định ẩn Pinyin giúp bạn tập phản xạ trực tiếp với mặt chữ Hán"
           >
@@ -379,7 +382,7 @@ async function handleLogout() {
               :skin-rarity="auth.user?.equippedSkinRarity"
               size="xs"
             />
-            <span class="max-w-[96px] truncate text-xs font-extrabold sm:max-w-[120px] sm:pr-1">
+            <span class="max-w-[96px] truncate text-xs font-extrabold sm:max-md:hidden md:max-w-[120px] md:pr-1">
               {{ auth.user?.displayName }}
             </span>
           </button>
