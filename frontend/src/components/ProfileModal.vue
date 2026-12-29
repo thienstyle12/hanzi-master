@@ -420,7 +420,7 @@ async function handleMoveAquariumItem(payload: {
                   @click="showRoulette = true"
                   class="holyy-btn holyy-btn-gold text-xs py-2 px-4"
                 >
-                  🔑 Quay Skin ({{ profile.user.skinKeys }} chìa)
+                  Quay Skin · {{ profile.user.skinKeys }} <RewardIcon kind="key" />
                 </button>
               </div>
 
@@ -563,7 +563,7 @@ async function handleMoveAquariumItem(payload: {
           v-if="ownedSkins.length === 0"
           class="rounded-2xl bg-amber-50/80 dark:bg-stone-800 px-3.5 py-2.5 text-center text-xs text-stone-600 dark:text-stone-300"
         >
-          Bạn chưa có Skin Holyy nào. Hãy tham gia <strong>Thám hiểm cùng Holyy</strong> kiếm Chìa để quay Skin tại mục Mini Game nhé!
+          Bạn chưa có Skin Holyy nào. Hãy tham gia <strong>Thám hiểm cùng Holyy</strong> để nhận <RewardIcon kind="key" />.
         </div>
       </div>
     </div>

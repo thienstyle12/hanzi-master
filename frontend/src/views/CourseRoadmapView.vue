@@ -6,14 +6,11 @@ import {
   ArrowRight,
   BarChart3,
   BookMarked,
-  Camera,
   ClipboardCheck,
   Compass,
   Flame,
   Gamepad2,
-  Languages,
   Lock,
-  Mic,
   Mountain,
   Trees,
   Waves,
@@ -21,13 +18,13 @@ import {
   Castle,
   Sparkles,
   Trophy,
-  Type,
   Unlock,
   X,
 } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { LessonSummary } from '../api/curriculum'
+import TranslationShortcut from '../components/TranslationShortcut.vue'
 import HolyyJourney from '../components/HolyyJourney.vue'
 import FoxLogo from '../components/FoxLogo.vue'
 import { useAuthStore } from '../stores/auth'
@@ -222,9 +219,8 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <!-- Holyy Hero Banner (7) + Featured Translation Card (3) -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-10 items-stretch">
-      <section class="holyy-hero lg:col-span-7 rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between">
+      <section class="holyy-hero lg:col-span-7 lg:only:col-span-full rounded-3xl p-6 sm:p-7 shadow-sm flex flex-col justify-between">
         <div
           class="pointer-events-none absolute -right-4 -bottom-10 font-brush text-[180px] leading-none text-white/5 select-none"
           aria-hidden="true"
@@ -253,13 +249,13 @@ watch(
                   Học trọn bộ từ vựng chuẩn <strong>HSK 1 ver 3.0</strong>, tách rõ bộ thủ &amp; chiết tự từng chữ đơn, viết lại cả câu bằng tay và ôn tập ngắt quãng FSRS-4.5.
                 </template>
                 <template v-else-if="isHsk4">
-                  Học <strong>HSK 4</strong> với 1.000 mục từ và 106 điểm ngữ pháp. Cứ hai bài, luyện 25 câu ngữ pháp với 5 câu mỗi dạng.
+                  Học <strong>HSK 4 3.0</strong> với 1.000 mục từ và 106 điểm ngữ pháp. Cứ hai bài, luyện 25 câu ngữ pháp với 5 câu mỗi dạng.
                 </template>
                 <template v-else-if="track === 'HSK3_V3'">
-                  Khám phá <strong>HSK 3 Chuẩn 3.0</strong> qua 30 bài, 507 mục từ và 10 chặng đọc hiểu tổng hợp.
+                  Khám phá <strong>HSK 3 3.0</strong> qua 30 bài, 507 mục từ và 10 chặng đọc hiểu tổng hợp.
                 </template>
                 <template v-else>
-                  Chinh phục trọn bộ <strong>HSK 2 Chuẩn 3.0</strong> với 27 bài học phủ 100% 277 mục từ vựng, 54 điểm ngữ pháp trọng tâm (bổ ngữ xu hướng, bổ ngữ kết quả, câu phức), luyện viết cả câu và 9 cột mốc đọc dịch tổng hợp.
+                  Chinh phục trọn bộ <strong>HSK 2 3.0</strong> với 27 bài học phủ 100% 277 mục từ vựng, 54 điểm ngữ pháp trọng tâm (bổ ngữ xu hướng, bổ ngữ kết quả, câu phức), luyện viết cả câu và 9 cột mốc đọc dịch tổng hợp.
                 </template>
               </p>
 
@@ -298,114 +294,8 @@ watch(
         </div>
       </section>
 
-      <!-- Square-ish Featured Translation Card (Bauhaus White & Orange) -->
-      <RouterLink
-        to="/translate"
-        class="holyy-card group relative lg:col-span-3 flex flex-col justify-between overflow-hidden p-5 sm:p-6 transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 min-h-[235px]"
-      >
-        <div
-          class="pointer-events-none absolute -right-3 -bottom-6 font-brush text-[120px] leading-none text-[#EA580C]/[0.08] select-none"
-          aria-hidden="true"
-        >
-          译
-        </div>
-
-        <div class="relative z-10 flex items-center justify-between gap-2">
-          <div class="flex h-12 w-12 items-center justify-center border-2 border-[#14110F] bg-[#EA580C] text-white shadow-[3px_3px_0_#14110F]">
-            <Languages class="h-6 w-6" />
-          </div>
-          <span class="border-2 border-[#14110F] bg-[#FFEDD5] px-2.5 py-1 text-[11px] font-black uppercase text-[#9A3412]">
-            Nổi bật
-          </span>
-        </div>
-
-        <div class="relative z-10 my-3 space-y-2">
-          <h2 class="text-xl font-black uppercase tracking-tight text-[#14110F] dark:text-white group-hover:text-[#EA580C] transition-colors">
-            Dịch Trung ↔ Việt
-          </h2>
-          <p class="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-            Dịch nhanh kèm Pinyin &amp; giải thích ngữ pháp chi tiết.
-          </p>
-          <div class="holyy-translation-options flex flex-wrap gap-1.5 pt-1 text-[11px] font-extrabold text-[#9A3412]">
-            <span class="inline-flex items-center gap-1 border-2 border-[#14110F] bg-white px-2 py-1">
-              <Type class="h-3 w-3 text-[#EA580C]" />
-              Văn bản
-            </span>
-            <span class="inline-flex items-center gap-1 border-2 border-[#14110F] bg-white px-2 py-1">
-              <Camera class="h-3 w-3 text-[#EA580C]" />
-              Hình ảnh
-            </span>
-            <span class="inline-flex items-center gap-1 border-2 border-[#14110F] bg-white px-2 py-1">
-              <Mic class="h-3 w-3 text-[#EA580C]" />
-              Giọng nói
-            </span>
-          </div>
-        </div>
-
-        <span class="holyy-btn holyy-btn-primary relative z-10 w-full justify-center py-2.5 text-xs uppercase">
-          Mở trình dịch
-          <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </span>
-      </RouterLink>
+      <TranslationShortcut v-if="!store.translationHidden" />
     </div>
-
-    <!-- User SRS summary bar when logged in -->
-    <section
-      v-if="auth.isAuthenticated && srsStore.summary"
-      class="holyy-card holyy-review-stats rounded-2xl border-rose-200 bg-gradient-to-r from-rose-50/90 via-white to-amber-50/80 p-5"
-    >
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex flex-wrap items-center gap-4">
-          <div class="flex items-center gap-2.5 rounded-xl bg-amber-100/90 px-3.5 py-2 text-amber-950">
-            <Flame class="h-5 w-5 text-amber-600" />
-            <div>
-              <div class="text-base font-extrabold leading-none">
-                {{ srsStore.summary.streakDays }} ngày
-              </div>
-              <div class="mt-0.5 text-[11px] font-medium text-amber-800">Chuỗi học liên tiếp</div>
-            </div>
-          </div>
-
-          <div class="flex gap-5 text-xs">
-            <div>
-              <div class="text-lg font-extrabold text-rose-700">{{ srsStore.summary.dueCount }}</div>
-              <div class="text-stone-500">Thẻ đến hạn</div>
-            </div>
-            <div>
-              <div class="text-lg font-extrabold text-emerald-700">
-                {{ srsStore.summary.masteredCount }}
-              </div>
-              <div class="text-stone-500">Đã thuộc</div>
-            </div>
-            <div>
-              <div class="text-lg font-extrabold text-stone-800">{{ srsStore.summary.totalCards }}</div>
-              <div class="text-stone-500">Tổng thẻ</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <RouterLink
-            to="/dashboard"
-            class="holyy-btn holyy-btn-indigo-soft px-4 py-2.5 text-xs"
-          >
-            <BarChart3 class="h-4 w-4" />
-            Thống kê &amp; Chữ hay quên
-          </RouterLink>
-          <RouterLink
-            to="/review"
-            class="holyy-btn holyy-btn-primary px-5 py-2.5 text-xs"
-          >
-            <Sparkles class="h-4 w-4" />
-            {{
-              srsStore.summary.dueCount > 0
-                ? `Ôn tập ngay (${srsStore.summary.dueCount} thẻ)`
-                : 'Vào hàng đợi ôn tập'
-            }}
-          </RouterLink>
-        </div>
-      </div>
-    </section>
 
     <section v-if="pendingMigration" class="holyy-card flex flex-wrap items-center justify-between gap-3 p-4">
       <span>Chưa có dữ liệu {{ placement.selectedLevelLabel }}. Vui lòng thử lại sau.</span>
@@ -444,7 +334,7 @@ watch(
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
               <span class="holyy-seal h-7 w-7 text-sm">{{ course.code === 'HSK4_V3' ? '四' : course.code === 'HSK3_V3' ? '三' : course.code === 'HSK2_V3' ? '二' : '学' }}</span>
-              <h2 class="text-lg font-extrabold text-stone-900 sm:text-xl">{{ course.title }}</h2>
+              <h2 class="text-lg font-extrabold text-stone-900 sm:text-xl">{{ course.title.replace(' Chuẩn 3.0', ' 3.0').replace(/^HSK 4(?= [–—])/, 'HSK 4 3.0') }}</h2>
             </div>
             <span class="rounded-xl bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
               {{ course.lessonCount }} bài học
@@ -460,6 +350,41 @@ watch(
           :lessons="store.lessonsByCourse[course.id] ?? []"
           :resume-lesson="course.id === visibleCourses[0]?.id ? resumeLesson : undefined"
         >
+          <template v-if="course.id === visibleCourses[0]?.id && auth.isAuthenticated && srsStore.summary" #start>
+            <section class="holyy-lesson-card holyy-lesson-card--mint gap-4 cursor-default" aria-label="Thống kê học tập">
+              <span class="holyy-lesson-ribbon" aria-hidden="true" />
+              <h2 class="holyy-lesson-pill self-start uppercase">
+                <span class="holyy-lesson-num"><BarChart3 :size="15" /></span>
+                Thống kê
+              </h2>
+              <div class="holyy-lesson-title flex items-center gap-2 font-extrabold text-sm sm:text-base">
+                <Flame class="shrink-0 text-orange-600" fill="#ffba55" :size="21" />
+                {{ srsStore.summary.streakDays }} ngày học liên tiếp
+              </div>
+              <dl class="holyy-lesson-meta grid grid-cols-3 gap-1 text-xs">
+                <div class="flex flex-col-reverse">
+                  <dt>Đến hạn</dt>
+                  <dd class="text-xl font-black text-rose-700 dark:text-rose-200">{{ srsStore.summary.dueCount }}</dd>
+                </div>
+                <div class="flex flex-col-reverse">
+                  <dt>Đã thuộc</dt>
+                  <dd class="text-xl font-black text-emerald-700 dark:text-emerald-200">{{ srsStore.summary.masteredCount }}</dd>
+                </div>
+                <div class="flex flex-col-reverse">
+                  <dt>Tổng thẻ</dt>
+                  <dd class="text-xl font-black">{{ srsStore.summary.totalCards }}</dd>
+                </div>
+              </dl>
+              <div class="holyy-lesson-meta flex flex-wrap items-center justify-between gap-2 border-t border-black/15 pt-3 text-xs">
+                <RouterLink to="/dashboard" class="font-bold underline underline-offset-4" title="Thống kê và chữ hay quên">
+                  Xem thống kê
+                </RouterLink>
+                <RouterLink to="/review" class="holyy-lesson-cta">
+                  Ôn tập <ArrowRight :size="14" />
+                </RouterLink>
+              </div>
+            </section>
+          </template>
           <template #chapter="{ index }">
             <component :is="chapterStop(index)[1]" :size="18" />
             Chặng {{ Math.floor(index / interval) + 1 }} · {{ chapterStop(index)[0] }}
@@ -643,7 +568,7 @@ watch(
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="border border-[#14110F] bg-[#FFEDD5] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#9A3412]">
-                  Tổng kết HSK 1 chuẩn 3.0
+                  Tổng kết HSK 1 3.0
                 </span>
                 <span class="border border-[#14110F] bg-[#FDBA74] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#14110F]">
                   40 câu · 8 dạng bài · 40 phút

@@ -340,12 +340,12 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   },
 
   // =========================================================================
-  // TIER 2: HSK 1 · Chuẩn 3.0 mở rộng (20 câu: h1u-01 .. h1u-20)
+  // TIER 2: HSK 1 · 3.0 mở rộng (20 câu: h1u-01 .. h1u-20)
   // =========================================================================
   {
     id: 'h1u-01',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Từ vựng HSK 1 ver 3.0',
     promptVi: 'Từ mới trong HSK 1 bản 3.0 dưới đây có nghĩa là gì?',
     promptZh: '超市',
@@ -361,7 +361,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-02',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Thời gian & sinh hoạt',
     promptVi: 'Chọn đáp án hoàn thành câu: “7 giờ sáng tôi thức dậy ăn sáng.”',
     promptZh: '早上七点我 ____ 吃早饭。',
@@ -376,7 +376,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-03',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Đọc hiểu câu ngắn',
     promptVi: 'Câu sau diễn đạt nội dung nào?',
     promptZh: '今天有点儿冷，我想穿新衣服，坐火车去北京。',
@@ -392,7 +392,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-04',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Từ vựng HSK 1 ver 3.0',
     promptVi: 'Từ nào sau đây có nghĩa là “rẻ”?',
     options: [
@@ -406,7 +406,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-05',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Công việc & Sinh hoạt',
     promptVi: 'Chọn cụm động từ phù hợp: “Bố 8 giờ sáng đi làm, 5 giờ chiều tan làm.”',
     promptZh: '爸爸早上八点 ____ ，下午五点下班。',
@@ -421,7 +421,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-06',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Ẩm thực HSK 1 ver 3.0',
     promptVi: 'Món ăn nào được nhắc đến dưới đây?',
     promptZh: '饺子',
@@ -437,7 +437,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-07',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Thời lượng hành động',
     promptVi: 'Chọn đáp án đúng để nói: “Hôm nay tôi học tiếng Hán 2 tiếng đồng hồ.”',
     promptZh: '今天我学了两个 ____ 汉语。',
@@ -452,7 +452,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-08',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Thì tiếp diễn',
     promptVi: 'Câu nào diễn đạt đúng “Mẹ đang nấu bữa tối đấy!”?',
     options: [
@@ -466,7 +466,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-09',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Sức khỏe cơ bản',
     promptVi: 'Chọn cụm đúng cho câu: “Hôm qua tôi bị ốm rồi, đi bệnh viện khám bệnh.”',
     promptZh: '昨天我 ____ 了，去医院看病。',
@@ -481,7 +481,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-10',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Phó từ mức độ',
     promptVi: 'Điền từ thích hợp trước tính từ: “Sáng nay bên ngoài hơi lạnh.”',
     promptZh: '今天早上外边 ____ 冷。',
@@ -496,7 +496,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-11',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Lượng từ trang phục',
     promptVi: 'Chọn lượng từ đúng cho áo quần: “Tôi đã mua hai chiếc áo mới.”',
     promptZh: '我买了两 ____ 新衣服。',
@@ -511,7 +511,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-12',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Từ vựng giao tiếp',
     promptVi: 'Khi đối phương nói xin lỗi và bạn muốn đáp “Không sao đâu, tối nay tôi rảnh”, câu nào hợp lý nhất?',
     options: [
@@ -525,7 +525,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-13',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Kính ngữ & Đại từ',
     promptVi: 'Khi chào hỏi thầy cô lớn tuổi một cách lễ phép, bạn nên dùng đại từ nào?',
     options: [
@@ -539,7 +539,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-14',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Nghe & nhận diện từ',
     promptVi: 'Địa điểm sau đây là nơi nào?',
     promptZh: '电影院',
@@ -555,7 +555,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-15',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Gia đình & Nhân khẩu',
     promptVi: 'Lượng từ nào dùng để hỏi số thành viên trong gia đình: “Nhà bạn có mấy người?”',
     promptZh: '你家有几 ____ 人？',
@@ -570,7 +570,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-16',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Thời tiết & Du lịch',
     promptVi: 'Câu dưới đây mô tả thời tiết như thế nào?',
     promptZh: '北京今天下大雪了，外面真漂亮！',
@@ -586,7 +586,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-17',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Từ vựng HSK 1 ver 3.0',
     promptVi: 'Từ 休息 trong câu “你太忙了，休息一下吧” có nghĩa là gì?',
     promptZh: '你太忙了，休息一下吧！',
@@ -602,7 +602,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-18',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Lượng từ đồ ăn',
     promptVi: 'Món 面条儿 trong bữa trưa là món gì?',
     promptZh: '中午我吃面条儿。',
@@ -618,7 +618,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-19',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Số thứ tự & Đọc hiểu',
     promptVi: 'Chọn đáp án đúng cho câu: “Tôi viết chữ Hán thứ nhất.”',
     promptZh: '我写 ____ 个汉字。',
@@ -633,7 +633,7 @@ export const PLACEMENT_QUESTION_BANK: PlacementQuestion[] = [
   {
     id: 'h1u-20',
     tier: 'hsk1Upper',
-    tierLabel: 'HSK 1 · Chuẩn 3.0',
+    tierLabel: 'HSK 1 · 3.0',
     category: 'Đọc hiểu đoạn ngắn',
     promptVi: 'Chọn câu dịch đúng cho câu sau:',
     promptZh: '哥哥是大学生，妹妹是中学生，弟弟是小学生。',

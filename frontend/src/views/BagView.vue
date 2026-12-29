@@ -138,7 +138,7 @@ const resourceItems = computed<UnifiedBagItem[]>(() => [
     kind: 'skin_key',
     iconKind: 'skin_key',
     name: 'Chìa khóa Skin',
-    subtitle: 'Vật Phẩm · Hòm CS:GO',
+    subtitle: 'Quay Skin Holyy',
     description: 'Dùng để mở rương Skin Holyy, sưu tầm ngoại hình hồ ly độc đáo để làm Avatar cá nhân.',
     sourceLabel: 'Vòng quay / Mê cung',
     qty: skinKeys.value,
@@ -639,11 +639,7 @@ const sidebarTabs = computed(() => [
                     <path d="M16 17 L17.5 21 L21.5 22.5 L17.5 24 L16 28 L14.5 24 L10.5 22.5 L14.5 21 Z" fill="#FFF4B8" />
                   </svg>
 
-                  <svg v-else-if="item.iconKind === 'skin_key'" viewBox="0 0 64 64" class="relative z-10 w-[68%] h-[68%]" fill="none">
-                    <circle cx="22" cy="34" r="11" stroke="#F5D57A" stroke-width="5.5" />
-                    <path d="M33 34 L54 34 M46 34 L46 43 M53 34 L53 41" stroke="#F5D57A" stroke-width="5" stroke-linecap="round" />
-                    <circle cx="22" cy="34" r="3.2" fill="#FFF5D1" />
-                  </svg>
+                  <RewardIcon v-else-if="item.iconKind === 'skin_key'" kind="key" class="relative z-10 w-[68%]! h-[68%]!" />
 
                   <svg v-else-if="item.iconKind === 'luck_potion'" viewBox="0 0 64 64" class="relative z-10 w-[68%] h-[68%]" fill="none">
                     <rect x="26" y="10" width="12" height="8" rx="2.5" fill="#E6D2A8" />
@@ -726,10 +722,7 @@ const sidebarTabs = computed(() => [
                 <path d="M18 39 L20 36 M25 41 L27 44 M34 45 L36 42 M40 37 L42 39" stroke="#9C5F12" stroke-width="1.4" stroke-linecap="round" opacity="0.6" />
                 <path d="M16 17 L17.5 21 L21.5 22.5 L17.5 24 L16 28 L14.5 24 L10.5 22.5 L14.5 21 Z" fill="#FFF4B8" />
               </svg>
-              <svg v-else-if="selectedItem.iconKind === 'skin_key'" viewBox="0 0 64 64" class="w-12 h-12" fill="none">
-                <circle cx="22" cy="34" r="11" stroke="#F5D57A" stroke-width="5.5" />
-                <path d="M33 34 L54 34 M46 34 L46 43 M53 34 L53 41" stroke="#F5D57A" stroke-width="5" stroke-linecap="round" />
-              </svg>
+              <RewardIcon v-else-if="selectedItem.iconKind === 'skin_key'" kind="key" class="w-12! h-12!" />
               <svg v-else-if="selectedItem.iconKind === 'luck_potion'" viewBox="0 0 64 64" class="w-12 h-12" fill="none">
                 <rect x="26" y="10" width="12" height="8" rx="2.5" fill="#E6D2A8" />
                 <path d="M27 18 L37 18 L48 44 C50 49 46 54 40 54 L24 54 C18 54 14 49 16 44 Z" fill="#6FD1B8" />

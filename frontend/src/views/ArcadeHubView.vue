@@ -337,7 +337,7 @@ async function handleWeeklyCheckin() {
 
           <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
             <div class="inline-flex items-center gap-1 rounded-full bg-[#FFFDF8]/88 px-2.5 py-1 text-xs font-extrabold text-[#4A2E14] shadow-2xs">
-              🔑 Săn Chìa &amp; <RewardIcon kind="premium" />
+              <RewardIcon kind="key" /> <RewardIcon kind="premium" />
             </div>
             <RouterLink to="/games/dungeon" class="holyy-btn holyy-btn-primary shrink-0">
               🧭 Thám hiểm →
@@ -427,14 +427,14 @@ async function handleWeeklyCheckin() {
 
         <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
           <div class="text-xs font-bold text-[#5C4B41]">
-            Chìa hiện có: <span class="text-[#C8431D] text-sm font-black">{{ economyStore.summary?.skinKeys ?? 0 }} chìa</span>
+            <RewardIcon kind="key" /> <span class="text-sm font-black">{{ economyStore.summary?.skinKeys ?? 0 }}</span>
           </div>
           <button
             type="button"
             class="holyy-btn holyy-btn-gold shrink-0"
             @click.stop="openSkinRoulette"
           >
-            🔑 Mở vòng quay →
+            Quay ngay →
           </button>
         </div>
       </div>
@@ -467,7 +467,7 @@ async function handleWeeklyCheckin() {
             <strong><RewardText :text="chestReward(ms)" /></strong>
             <span v-if="ms.claimed" class="received">✓ Đã mở</span>
             <span v-else-if="ms.claimable" class="open-chest">{{ claimingMilestone === ms.code ? 'Đang mở…' : 'Mở rương' }}</span>
-            <span v-else class="opacity-75">Còn {{ ms.requiredQuests - completedQuestCount }} nhiệm vụ</span>
+            <span v-else class="opacity-75">Còn {{ ms.requiredQuests - completedQuestCount }}</span>
           </button>
         </div>
       </div>
@@ -581,7 +581,7 @@ async function handleWeeklyCheckin() {
   border: none;
   opacity: 1;
 }
-.milestone strong { font-weight: 900; text-wrap: balance; }
+.milestone strong { display: inline-flex; align-items: center; gap: 4px; font-size: .9rem; font-weight: 900; }
 .open-chest { border-radius: 20px; padding: 3px 12px; background: #ffaf4c; color: #301907; box-shadow: 0 2px #a34a0c; }
 .task { border: 2px solid var(--edge); box-shadow: 3px 3px var(--edge); }
 .task { padding: 1rem; flex: 1 1 300px; min-width: 0; }

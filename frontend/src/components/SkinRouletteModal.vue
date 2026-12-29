@@ -2,7 +2,7 @@
 import RewardIcon from './RewardIcon.vue'
 import { fallbackSkin, skinImage } from '../data/skinImages'
 import { computed, nextTick, ref, watch } from 'vue'
-import { KeyRound, Sparkles, X } from 'lucide-vue-next'
+import { Sparkles, X } from 'lucide-vue-next'
 import { socialApi, type SkinItem, type SkinRarity, type SkinSpinResponse } from '../api/social'
 
 const props = defineProps<{
@@ -171,8 +171,7 @@ async function handleEquipWon() {
 
           <div class="flex items-center gap-2.5">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B]/40 px-3 py-1 text-xs font-black text-[#92400E]">
-              <KeyRound class="h-3.5 w-3.5 text-[#D97706]" />
-              {{ skinKeys }} Chìa
+              <RewardIcon kind="key" /> {{ skinKeys }}
             </span>
             <button
               type="button"
@@ -295,7 +294,9 @@ async function handleEquipWon() {
           @click="handleSpin"
           class="holyy-btn holyy-btn-gold px-7 py-3 text-sm font-black shadow-xl disabled:opacity-50"
         >
-          {{ spinning ? 'Đang quay Skin...' : skinKeys > 0 ? '🔑 Quay ngay (1 Chìa)' : '🔒 Cần 1 Chìa (Đi Thám hiểm)' }}
+          <template v-if="spinning">Đang quay…</template>
+          <template v-else-if="skinKeys > 0">Quay · 1 <RewardIcon kind="key" /></template>
+          <template v-else>Cần 1 <RewardIcon kind="key" /> từ Thám hiểm</template>
         </button>
       </div>
     </div>

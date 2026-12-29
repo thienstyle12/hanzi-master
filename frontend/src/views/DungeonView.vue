@@ -570,7 +570,7 @@ watch(
       <div v-if="ticketGain" :key="ticketGain.id" class="ticket-gain" role="status"
         @animationend="ticketGain = null">
         <img src="/adventure-ticket.png" alt="" />
-        +{{ ticketGain.quantity }} vé
+        +{{ ticketGain.quantity }}
       </div>
     </Teleport>
 
@@ -625,7 +625,7 @@ watch(
             </div>
 
             <div class="cost-line">
-              <img src="/adventure-ticket.png" alt="" /> 1 vé / người
+              <img src="/adventure-ticket.png" alt="Vé thám hiểm" /> 1 / người
               <Heart class="size-5 fill-rose-500" aria-label="Tim"/> 3
               <Zap class="size-5 fill-amber-400" aria-label="Năng lượng"/> {{ popupStep === 'COOP' ? '450' : '300 đơn · 450 đôi' }}
             </div>
@@ -915,7 +915,7 @@ watch(
           </div>
           <div class="flex flex-wrap gap-2 text-xs font-black">
             <span class="rounded-full bg-violet-600 px-3 py-1 text-white">
-              🔑 +{{ session.myFinalReward?.keysEarned ?? 1 }} Chìa
+              +{{ session.myFinalReward?.keysEarned ?? 1 }} <RewardIcon kind="key" />
             </span>
             <span class="rounded-full bg-amber-500 px-3 py-1 text-white">
               +{{ session.myFinalReward?.coinsEarned ?? 0 }} <RewardIcon />
@@ -932,7 +932,7 @@ watch(
               to="/arcade"
               class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-black text-white hover:bg-amber-700"
             >
-              🔑 Quay Skin ngay!
+              <RewardIcon kind="key" /> Quay Skin
             </RouterLink>
             <button
               type="button"

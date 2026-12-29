@@ -90,24 +90,6 @@ async function boostAndReviewWeakChars(chars?: string[]) {
   }
 }
 
-function formatModeLabel(mode: string): string {
-  switch (mode) {
-    case 'TYPED_ESSAY':
-      return 'Viết đoạn văn'
-    case 'HANDWRITING_WORD_LIST':
-      return 'Chép từ vựng'
-    case 'HANDWRITING_ESSAY':
-      return 'Viết tay đoạn văn'
-    default:
-      return mode
-  }
-}
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
-
 async function loadDashboard() {
   loading.value = true
   error.value = null
@@ -124,7 +106,7 @@ onMounted(loadDashboard)
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="study-dashboard space-y-6">
     <!-- Top Header -->
     <section class="holyy-hero rounded-3xl p-5 sm:p-6 shadow-sm">
       <div
@@ -139,7 +121,7 @@ onMounted(loadDashboard)
             <FoxLogo :size="48" />
           </div>
           <div>
-            <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-amber-200 ring-1 ring-white/15">
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-amber-200 ring-1 ring-white/15 dark:bg-rose-950/70">
               <BarChart3 class="h-3.5 w-3.5 text-amber-300" />
               Thống kê &amp; Phân tích trí nhớ FSRS
             </div>
@@ -180,22 +162,22 @@ onMounted(loadDashboard)
       <!-- 4 KPI Cards -->
       <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5 shadow-2xs">
-          <div class="flex items-center justify-between text-xs font-semibold text-amber-800">
+          <div class="flex items-center justify-between text-xs font-semibold text-amber-800 dark:text-amber-200">
             <span>Chuỗi học liên tiếp</span>
-            <Flame class="h-4 w-4 text-amber-600" />
+            <Flame class="h-4 w-4 text-amber-600 dark:text-current" />
           </div>
           <div class="mt-2 text-3xl font-extrabold text-stone-900">{{ data.streakDays }} ngày</div>
           <p class="mt-1 text-xs text-stone-500">Duy trì mỗi ngày để giữ độ bền trí nhớ</p>
         </div>
 
         <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-2xs">
-          <div class="flex items-center justify-between text-xs font-semibold text-emerald-800">
+          <div class="flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-200">
             <span>Chữ Hán đã thuộc</span>
-            <Brain class="h-4 w-4 text-emerald-600" />
+            <Brain class="h-4 w-4 text-emerald-600 dark:text-current" />
           </div>
           <div class="mt-2 text-3xl font-extrabold text-stone-900">
             {{ data.totalHanziMastered }}
-            <span class="text-base font-semibold text-stone-400">/ {{ data.totalHanziInCurriculum }}</span>
+            <span class="text-base font-semibold text-stone-400 dark:text-stone-200">/ {{ data.totalHanziInCurriculum }}</span>
           </div>
           <p class="mt-1 text-xs text-stone-500">
             Đã học {{ data.totalHanziLearned }} chữ · Tỉ lệ nhớ ước tính {{ data.averageRetentionPercent }}%
@@ -203,18 +185,18 @@ onMounted(loadDashboard)
         </div>
 
         <div class="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-5 shadow-2xs">
-          <div class="flex items-center justify-between text-xs font-semibold text-rose-800">
+          <div class="flex items-center justify-between text-xs font-semibold text-rose-800 dark:text-rose-200">
             <span>Thẻ đến hạn hôm nay</span>
-            <Zap class="h-4 w-4 text-rose-600" />
+            <Zap class="h-4 w-4 text-rose-600 dark:text-current" />
           </div>
-          <div class="mt-2 text-3xl font-extrabold text-rose-700">{{ data.dueCount }}</div>
+          <div class="mt-2 text-3xl font-extrabold text-rose-700 dark:text-rose-300">{{ data.dueCount }}</div>
           <p class="mt-1 text-xs text-stone-500">Tổng số thẻ đang theo dõi: {{ data.totalCards }}</p>
         </div>
 
         <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-5 shadow-2xs">
-          <div class="flex items-center justify-between text-xs font-semibold text-indigo-800">
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-800 dark:text-indigo-200">
             <span>Điểm viết &amp; ảnh tay</span>
-            <Award class="h-4 w-4 text-indigo-600" />
+            <Award class="h-4 w-4 text-indigo-600 dark:text-current" />
           </div>
           <div class="mt-2 text-3xl font-extrabold text-stone-900">
             {{ data.averageSubmissionScore != null ? `${data.averageSubmissionScore}đ` : '—' }}
@@ -261,16 +243,16 @@ onMounted(loadDashboard)
 
           <div class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <div class="rounded-xl bg-emerald-50 p-2.5">
-              <div class="font-semibold text-emerald-800">Đã thuộc</div>
-              <div class="mt-0.5 text-lg font-bold text-emerald-900">{{ data.masteredCount }}</div>
+              <div class="font-semibold text-emerald-800 dark:text-emerald-200">Đã thuộc</div>
+              <div class="mt-0.5 text-lg font-bold text-emerald-900 dark:text-emerald-100">{{ data.masteredCount }}</div>
             </div>
-            <div class="rounded-xl bg-sky-50 p-2.5">
-              <div class="font-semibold text-sky-800">Đang học</div>
-              <div class="mt-0.5 text-lg font-bold text-sky-900">{{ data.learningCount }}</div>
+            <div class="rounded-xl bg-sky-50 p-2.5 dark:bg-[#243d54]!">
+              <div class="font-semibold text-sky-800 dark:text-sky-200">Đang học</div>
+              <div class="mt-0.5 text-lg font-bold text-sky-900 dark:text-sky-100">{{ data.learningCount }}</div>
             </div>
-            <div class="rounded-xl bg-rose-50 p-2.5">
-              <div class="font-semibold text-rose-800">Học lại</div>
-              <div class="mt-0.5 text-lg font-bold text-rose-900">{{ data.relearningCount }}</div>
+            <div class="rounded-xl bg-rose-50 p-2.5 dark:bg-[#55382f]!">
+              <div class="font-semibold text-rose-800 dark:text-rose-200">Học lại</div>
+              <div class="mt-0.5 text-lg font-bold text-rose-900 dark:text-rose-100">{{ data.relearningCount }}</div>
             </div>
             <div class="rounded-xl bg-stone-100 p-2.5">
               <div class="font-semibold text-stone-700">Chưa ôn</div>
@@ -283,7 +265,7 @@ onMounted(loadDashboard)
         <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="inline-flex items-center gap-1.5 text-sm font-bold text-stone-900">
-              <Calendar class="h-4 w-4 text-rose-600" />
+              <Calendar class="h-4 w-4 text-rose-600 dark:text-rose-300" />
               Dự báo khối lượng ôn tập 7 ngày tới
             </h2>
           </div>
@@ -317,7 +299,7 @@ onMounted(loadDashboard)
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="inline-flex items-center gap-2 text-base font-bold text-stone-900">
-              <AlertTriangle class="h-4 w-4 text-rose-600" />
+              <AlertTriangle class="h-4 w-4 text-rose-600 dark:text-rose-300" />
               Danh sách chữ Hán hay quên &amp; chữ nhiều nét cần ưu tiên
             </h2>
             <p class="mt-0.5 text-xs text-stone-500">
@@ -341,6 +323,7 @@ onMounted(loadDashboard)
           <button
             type="button"
             @click="weakFilter = 'all'"
+            :aria-pressed="weakFilter === 'all'"
             class="holyy-chip rounded-full px-3.5 py-1.5 text-xs"
             :class="{ 'holyy-chip--active': weakFilter === 'all' }"
           >
@@ -349,6 +332,7 @@ onMounted(loadDashboard)
           <button
             type="button"
             @click="weakFilter = 'lapsed'"
+            :aria-pressed="weakFilter === 'lapsed'"
             class="holyy-chip rounded-full px-3.5 py-1.5 text-xs"
             :class="{ 'holyy-chip--active': weakFilter === 'lapsed' }"
           >
@@ -357,6 +341,7 @@ onMounted(loadDashboard)
           <button
             type="button"
             @click="weakFilter = 'hard_strokes'"
+            :aria-pressed="weakFilter === 'hard_strokes'"
             class="holyy-chip rounded-full px-3.5 py-1.5 text-xs"
             :class="weakFilter === 'hard_strokes' ? 'holyy-chip--amber' : ''"
           >
@@ -375,21 +360,21 @@ onMounted(loadDashboard)
           <article
             v-for="item in filteredWeakChars"
             :key="item.charValue"
-            class="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50/40 p-4 space-y-3"
+            class="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50/40 p-4 space-y-3 dark:bg-(--night-page)"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-3">
                 <button
                   type="button"
                   @click="openStrokeModal(item)"
-                  class="holyy-choice hanzi-font flex h-14 w-14 shrink-0 items-center justify-center text-3xl font-bold"
+                  class="holyy-choice lesson-hanzi-tile hanzi-font flex h-14 w-14 shrink-0 items-center justify-center text-3xl font-bold"
                   title="Bấm để luyện nét chữ này"
                 >
                   {{ item.charValue }}
                 </button>
                 <div>
                   <div class="flex items-center gap-1.5">
-                    <span class="text-sm font-bold text-rose-700">{{ item.pinyin }}</span>
+                    <span class="text-sm font-bold text-rose-700 dark:text-rose-300">{{ item.pinyin }}</span>
                     <button
                       type="button"
                       @click="toggleSpeak(`dash-weak-${item.charValue}`, item.charValue)"
@@ -410,7 +395,7 @@ onMounted(loadDashboard)
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5 text-[11px]">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5 text-[11px] dark:border-(--night-line)">
               <span
                 :class="[
                   'rounded-full px-2 py-0.5 font-semibold',
@@ -430,7 +415,7 @@ onMounted(loadDashboard)
                 @click="openStrokeModal(item)"
                 class="holyy-btn holyy-btn-secondary flex-1 px-2.5 py-1.5 text-xs"
               >
-                <PenTool class="h-3.5 w-3.5 text-rose-600" />
+                <PenTool class="h-3.5 w-3.5 text-rose-600 dark:text-current" />
                 Tập viết nét
               </button>
               <button
@@ -446,67 +431,40 @@ onMounted(loadDashboard)
           </article>
         </div>
       </section>
-
-      <!-- Lesson Mastery + Recent Submissions -->
-      <section class="grid gap-5 lg:grid-cols-3">
-        <div class="lg:col-span-2 rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
-          <h2 class="text-sm font-bold text-stone-900">Tiến độ thành thạo từng bài học</h2>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <RouterLink
-              v-for="l in data.lessonProgress"
-              :key="l.lessonId"
-              :to="`/lessons/${l.lessonId}`"
-              class="rounded-xl border border-stone-200 p-3.5 transition hover:border-rose-300 hover:bg-rose-50/20"
-            >
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-stone-500">Bài {{ l.lessonNumber }}</span>
-                <span class="font-semibold text-stone-700">{{ l.masteryPercent }}%</span>
-              </div>
-              <div class="mt-1 hanzi-font truncate text-sm font-bold text-stone-900">{{ l.title }}</div>
-              <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
-                <div
-                  class="h-full transition-all"
-                  :class="l.masteryPercent >= 80 ? 'bg-emerald-500' : 'bg-rose-500'"
-                  :style="{ width: `${l.masteryPercent}%` }"
-                />
-              </div>
-              <div class="mt-2 flex items-center justify-between text-[11px] text-stone-500">
-                <span>Đến hạn: <strong class="text-rose-700">{{ l.dueCards }}</strong></span>
-                <span>Tổng thẻ: {{ l.totalCards }}</span>
-              </div>
-            </RouterLink>
-          </div>
-        </div>
-
-        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
-          <h2 class="text-sm font-bold text-stone-900">Bài nộp gần đây</h2>
-          <div v-if="data.recentSubmissions.length === 0" class="text-xs text-stone-500">
-            Bạn chưa có bài viết đoạn văn hay ảnh viết tay nào.
-          </div>
-          <div v-else class="space-y-2.5">
-            <RouterLink
-              v-for="sub in data.recentSubmissions"
-              :key="sub.id"
-              :to="`/lessons/${sub.lessonId}`"
-              class="block rounded-xl border border-stone-100 bg-stone-50/70 p-3 text-xs hover:border-stone-300"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold text-stone-800">{{ formatModeLabel(sub.mode) }}</span>
-                <span
-                  v-if="sub.score != null"
-                  class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800"
-                >
-                  {{ sub.score }}đ
-                </span>
-              </div>
-              <div class="mt-1 truncate hanzi-font text-stone-600">{{ sub.lessonTitle }}</div>
-              <div class="mt-1 text-[10px] text-stone-400">{{ formatDateTime(sub.createdAt) }}</div>
-            </RouterLink>
-          </div>
-        </div>
-      </section>
     </template>
 
     <HanziStrokeModal :character="modalChar" @close="modalChar = null" />
   </div>
 </template>
+
+<style scoped>
+html.dark .study-dashboard .holyy-btn-glass {
+  background: #63260f;
+  color: #fff6e9;
+}
+
+html.dark .study-dashboard :is(.holyy-chip, .holyy-btn-secondary) {
+  border-color: #aa99a7 !important;
+}
+
+html.dark .study-dashboard .holyy-btn-secondary {
+  background: #254940;
+  border-color: #79ceae !important;
+  color: #dcfff0;
+}
+
+html.dark .study-dashboard :is(.holyy-btn-primary, .holyy-btn-ink, .holyy-chip[aria-pressed="true"]) {
+  background: var(--night-accent) !important;
+  border-color: var(--night-ink) !important;
+  color: var(--night-ink) !important;
+}
+
+html.dark .study-dashboard :is(.holyy-btn, .holyy-chip):hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+html.dark .study-dashboard :is(button, a):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+</style>

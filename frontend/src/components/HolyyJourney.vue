@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowDown, Flag, Trophy } from 'lucide-vue-next'
+import { ArrowDown, Flag, MapPin, Trophy } from 'lucide-vue-next'
 import type { LessonSummary } from '../api/curriculum'
 import FoxLogo from './FoxLogo.vue'
 import JourneyScenery from './JourneyScenery.vue'
@@ -26,7 +26,7 @@ let points: { x: number; y: number }[] = []
 let rows: HTMLElement[] = []
 
 const jumpFrom = 5
-const fifthStop = computed(() => stops.value.findIndex(s => !s.milestone && s.lesson.lessonNumber === jumpFrom))
+let fifthY = Infinity
 const passedFifth = ref(false)
 const jumpLabel = computed(() => {
   if (props.resumeLesson === undefined) return ''
@@ -41,8 +41,8 @@ function jump() {
     window.scrollTo({ top: 0, behavior })
     return
   }
-  const index = stops.value.findIndex(s => !s.milestone && s.lesson.id === props.resumeLesson?.id)
-  rows[index]?.querySelector('.ticket')?.scrollIntoView({ block: 'center', behavior })
+  const target = rows.find(row => row.dataset.lesson === String(props.resumeLesson?.lessonNumber))
+  target?.querySelector('.ticket')?.scrollIntoView({ block: 'center', behavior })
 }
 
 // Read the actual card heights, including wrapped titles and progress updates.
@@ -53,13 +53,16 @@ function measure() {
   const mid = lane.value.offsetWidth / 2
   const bend = mid * (mid < 40 ? .19 : .44)
   if (!mid || !rows.length) return
-  const stations = rows.map((row, i) => {
+  const stations = rows.map(row => {
     const ticket = row.querySelector<HTMLElement>('.ticket')!
     return {
-      x: mid + (i % 2 ? bend : -bend),
+      x: mid + (row.classList.contains('right') ? bend : -bend),
       y: row.offsetTop + ticket.offsetTop + ticket.offsetHeight / 2,
     }
   })
+  // The start card and practice stops are not numbered lessons.
+  const fifth = rows.findIndex(row => row.dataset.lesson === String(jumpFrom))
+  fifthY = stations[fifth]?.y ?? Infinity
   points = [{ x: mid, y: 0 }, ...stations, { x: mid, y: lane.value.offsetHeight }]
   road.value = points.reduce((path, p, i) => {
     if (!i) return `M${p.x} ${p.y}`
@@ -84,8 +87,7 @@ function draw() {
   const remaining = Math.max(0, document.documentElement.scrollHeight - window.scrollY - viewport)
   const normalY = viewport * .7 - top
   const y = Math.min(end, Math.max(0, normalY, end - 2 * remaining))
-  const fifth = points[fifthStop.value + 1]
-  passedFifth.value = fifthStop.value >= 0 && !!fifth && y >= fifth.y
+  passedFifth.value = y >= fifthY
   const next = points.findIndex((p, i) => i > 0 && p.y >= y)
   const a = points[next - 1]!
   const b = points[next]!
@@ -97,7 +99,8 @@ function draw() {
 
   rows.forEach((row, i) => {
     const distance = points[i + 1]!.y - y
-    const reveal = reduced.matches ? 1 : Math.max(0, Math.min(1, (146 - distance) / 112))
+    const reveal = reduced.matches || row.classList.contains('start')
+      ? 1 : Math.max(0, Math.min(1, (146 - distance) / 112))
     row.classList.toggle('ahead', reveal === 0)
     row.classList.toggle('passed', distance <= 0.5)
     const value = reveal.toFixed(3)
@@ -171,8 +174,14 @@ onBeforeUnmount(() => {
         <FoxLogo class="driver" :size="28" />
       </div>
     </div>
+    <div v-if="$slots.start" class="stop right start">
+      <div class="post" aria-hidden="true"><MapPin :size="16" /></div>
+      <div class="landmark" aria-hidden="true"><JourneyScenery :chapter="0" :detail="3" /></div>
+      <div class="ticket"><slot name="start" /></div>
+    </div>
     <div
       v-for="(stop, i) in stops" :key="stop.lesson.id + ':' + stop.milestone"
+      :data-lesson="stop.milestone ? undefined : stop.lesson.lessonNumber"
       class="stop" :class="{ right: i % 2, checkpoint: stop.milestone }"
     >
       <div class="post" aria-hidden="true">
@@ -330,6 +339,9 @@ onBeforeUnmount(() => {
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
+}
+@media (min-width: 851px) and (max-width: 1220px) {
+  .right .ticket :deep(.holyy-lesson-meta) { padding-right: 16px; }
 }
 @media (max-width: 850px) {
   .journey-jump { right: calc(8px + env(safe-area-inset-right)); }

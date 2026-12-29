@@ -16,6 +16,22 @@ export const useCurriculumStore = defineStore('curriculum', () => {
 
   // Default to false ("cai Pinyin") so learners build direct character recognition
   const showPinyin = ref(false)
+  const translationHidden = ref(false)
+  const shortcutKey = 'holyy_hide_translation'
+  try {
+    translationHidden.value = localStorage.getItem(shortcutKey) === '1'
+  } catch {
+    // Keep the default when browser storage is unavailable.
+  }
+
+  function setTranslationHidden(hidden: boolean) {
+    translationHidden.value = hidden
+    try {
+      localStorage.setItem(shortcutKey, hidden ? '1' : '0')
+    } catch {
+      // The preference still applies to the current session.
+    }
+  }
 
   function togglePinyin() {
     showPinyin.value = !showPinyin.value
@@ -55,6 +71,8 @@ export const useCurriculumStore = defineStore('curriculum', () => {
     loading,
     error,
     showPinyin,
+    translationHidden,
+    setTranslationHidden,
     togglePinyin,
     loadCoursesAndFirstLessons,
     loadLessonDetail,

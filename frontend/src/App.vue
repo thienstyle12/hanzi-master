@@ -15,6 +15,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Pin,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -92,11 +93,9 @@ function toggleSnow() {
 const tailDragging = ref(false)
 const tailPullY = ref(0)
 const tailReleasing = ref(false)
-const tailSnowed = ref(true)
 const tailSnowBurst = ref(false)
 const TAIL_PULL_THRESHOLD = 26
 const TAIL_MAX_PULL = 54
-let tailSnowTimer: number | null = null
 let tailBurstTimer: number | null = null
 let tailStartY = 0
 let tailPointerId: number | null = null
@@ -104,18 +103,12 @@ let tailPointerId: number | null = null
 const tailReadyToToggle = computed(() => tailPullY.value >= TAIL_PULL_THRESHOLD)
 
 function shakeTailSnow() {
-  tailSnowed.value = false
   tailSnowBurst.value = true
-  if (tailSnowTimer !== null) window.clearTimeout(tailSnowTimer)
   if (tailBurstTimer !== null) window.clearTimeout(tailBurstTimer)
   tailBurstTimer = window.setTimeout(() => {
     tailSnowBurst.value = false
     tailBurstTimer = null
   }, 900)
-  tailSnowTimer = window.setTimeout(() => {
-    tailSnowed.value = true
-    tailSnowTimer = null
-  }, 3 * 60 * 1000)
 }
 
 function onTailPointerDown(e: PointerEvent) {
@@ -168,7 +161,6 @@ function onVolumeInput(e: Event) {
 }
 
 onBeforeUnmount(() => {
-  if (tailSnowTimer !== null) window.clearTimeout(tailSnowTimer)
   if (tailBurstTimer !== null) window.clearTimeout(tailBurstTimer)
   if (trackMenuCloseTimer !== null) window.clearTimeout(trackMenuCloseTimer)
 })
@@ -267,6 +259,7 @@ async function handleLogout() {
               type="button"
               @click="menuOpen = !menuOpen"
               class="holyy-nav-pill holyy-nav-pill--parchment relative px-3 py-2"
+              data-menu-trigger
               aria-label="Mở menu tính năng"
               :aria-expanded="menuOpen"
               title="Menu tính năng"
@@ -315,13 +308,6 @@ async function handleLogout() {
                 "
               >
                 <img src="/sprites/fox-tail.png" alt="" draggable="false" class="pointer-events-none h-full w-full object-contain" />
-                <img
-                  v-if="tailSnowed"
-                  src="/sprites/fox-tail.png"
-                  alt=""
-                  draggable="false"
-                  class="fox-tail-snow-cover pointer-events-none absolute inset-0 h-full w-full object-contain"
-                />
                 <span v-if="tailSnowBurst" class="fox-tail-snow-burst" aria-hidden="true">
                   <i
                     v-for="flake in 7"
@@ -401,6 +387,7 @@ async function handleLogout() {
               type="button"
               @click="menuOpen = !menuOpen"
               class="holyy-nav-pill holyy-nav-pill--parchment relative px-2.5"
+              data-menu-trigger
               aria-label="Mở menu tính năng"
               :aria-expanded="menuOpen"
               title="Menu tính năng"
@@ -451,13 +438,6 @@ async function handleLogout() {
                 "
               >
                 <img src="/sprites/fox-tail.png" alt="" draggable="false" class="pointer-events-none h-full w-full object-contain" />
-                <img
-                  v-if="tailSnowed"
-                  src="/sprites/fox-tail.png"
-                  alt=""
-                  draggable="false"
-                  class="fox-tail-snow-cover pointer-events-none absolute inset-0 h-full w-full object-contain"
-                />
                 <span v-if="tailSnowBurst" class="fox-tail-snow-burst" aria-hidden="true">
                   <i
                     v-for="flake in 7"
@@ -637,17 +617,22 @@ async function handleLogout() {
             </span>
           </RouterLink>
 
-          <RouterLink
-            to="/translate"
-            @click="menuOpen = false"
-            class="flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-bold transition"
-            :class="route.name === 'translate' ? 'bg-rose-600 text-white' : 'text-stone-800 hover:bg-amber-50'"
-          >
-            <span class="flex items-center gap-2.5">
+          <div class="flex items-center gap-1">
+            <RouterLink
+              to="/translate"
+              @click="menuOpen = false"
+              class="flex flex-1 items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-bold transition"
+              :class="route.name === 'translate' ? 'bg-rose-600 text-white' : 'text-stone-800 hover:bg-amber-50'"
+            >
               <Languages class="h-4 w-4" :class="route.name === 'translate' ? 'text-white' : 'text-rose-600'" />
               <span>Dịch chữ, ảnh và giọng nói</span>
-            </span>
-          </RouterLink>
+            </RouterLink>
+            <button v-if="store.translationHidden" type="button" class="holyy-btn-icon size-9 shrink-0"
+              title="Ghim lại thẻ Dịch trên lộ trình" aria-label="Ghim lại thẻ Dịch trên lộ trình"
+              @click="store.setTranslationHidden(false); menuOpen = false">
+              <Pin :size="17" />
+            </button>
+          </div>
 
           <RouterLink
             to="/mock-exams"
@@ -861,10 +846,6 @@ async function handleLogout() {
 .fox-tail-anchor {
   transform-origin: top center;
   z-index: 10;
-}
-
-.fox-tail-snow-cover {
-  filter: brightness(0) invert(1) drop-shadow(0 0 2px rgba(255, 255, 255, 0.5));
 }
 
 .fox-tail-snow-burst {

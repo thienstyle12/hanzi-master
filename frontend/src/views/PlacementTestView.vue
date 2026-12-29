@@ -65,7 +65,7 @@ const computedAssessment = computed(() => {
   let startLesson = 1
   let titleVi = 'Người mới nhập môn — Bắt đầu từ HSK 1 Bài 1'
   let adviceVi =
-    'Holyy khuyên bạn đi trọn lộ trình từ Bài 1 để nắm vững bộ thủ, quy tắc nét viết và nền tảng 300 từ HSK 1 chuẩn 3.0.'
+    'Holyy khuyên bạn đi trọn lộ trình từ Bài 1 để nắm vững bộ thủ, quy tắc nét viết và nền tảng 300 từ HSK 1 3.0.'
 
   if (total >= 19 && breakdown.hsk3 >= 4) {
     level = 'HSK4'
@@ -76,23 +76,23 @@ const computedAssessment = computed(() => {
     startLesson = 1
     titleVi = 'Nền tảng vững (tương đương HSK 2–3)'
     adviceVi =
-      'Bạn đã nắm chắc Hán tự và ngữ pháp sơ trung cấp! Holyy đã mở đầy đủ trọn bộ HSK 3 (30 bài học · 507 từ vựng chuẩn 3.0, câu chữ 把/被 & 10 cột mốc đọc hiểu) — hãy bắt đầu HSK 3 ngay nhé!'
+      'Bạn đã nắm chắc Hán tự và ngữ pháp sơ trung cấp! Holyy đã mở đầy đủ trọn bộ HSK 3 (30 bài học · 507 từ vựng phiên bản 3.0, câu chữ 把/被 & 10 cột mốc đọc hiểu) — hãy bắt đầu HSK 3 ngay nhé!'
   } else if (total >= 11) {
     level = 'HSK2'
     startLesson = 1
     titleVi = 'Đã vững HSK 1 — Sẵn sàng chinh phục HSK 2'
     adviceVi =
-      'Bạn nhận diện tốt mặt chữ và cấu trúc HSK 1 chuẩn 3.0! Holyy đã mở đầy đủ trọn bộ HSK 2 (27 bài học · 277 mục từ HSK 2 ver 3.0) — hãy bắt đầu từ HSK 2 Bài 1 ngay nhé.'
+      'Bạn nhận diện tốt mặt chữ và cấu trúc HSK 1 3.0! Holyy đã mở đầy đủ trọn bộ HSK 2 (27 bài học · 277 mục từ HSK 2 ver 3.0) — hãy bắt đầu từ HSK 2 Bài 1 ngay nhé.'
   } else if (total >= 6) {
     level = 'HSK1'
     startLesson = breakdown.hsk1Basic >= 4 ? 19 : 10
     titleVi =
       breakdown.hsk1Basic >= 4
-        ? 'HSK 1 Nâng cao — Ôn nhanh nhóm từ Chuẩn 3.0'
+        ? 'HSK 1 Nâng cao — Ôn nhanh nhóm từ phiên bản 3.0'
         : 'HSK 1 Trung cấp — Đã biết từ vựng cơ bản'
     adviceVi =
       breakdown.hsk1Basic >= 4
-        ? 'Bạn đã nắm chắc phần nhập môn HSK 1. Hãy bắt đầu từ Bài 19–27 để phủ 100% từ vựng HSK 1 chuẩn 3.0 rồi tiến thẳng lên HSK 2.'
+        ? 'Bạn đã nắm chắc phần nhập môn HSK 1. Hãy bắt đầu từ Bài 19–27 để phủ 100% từ vựng HSK 1 3.0 rồi tiến thẳng lên HSK 2.'
         : 'Bạn đã có vốn chữ nhập môn. Holyy gợi ý bạn bắt đầu từ Bài 10 trở đi và luyện viết câu mù để nhớ chắc mặt chữ.'
   }
 
@@ -453,7 +453,7 @@ async function skipForNow() {
             <div class="mt-0.5 font-bold text-white">{{ computedAssessment.breakdown.hsk1Basic }} / {{ QUESTIONS_PER_TIER }}</div>
           </div>
           <div class="rounded-xl bg-white/10 px-3 py-2 text-xs">
-            <div class="text-amber-100/80">HSK 1 Chuẩn 3.0</div>
+            <div class="text-amber-100/80">HSK 1 3.0</div>
             <div class="mt-0.5 font-bold text-white">{{ computedAssessment.breakdown.hsk1Upper }} / {{ QUESTIONS_PER_TIER }}</div>
           </div>
           <div class="rounded-xl bg-white/10 px-3 py-2 text-xs">

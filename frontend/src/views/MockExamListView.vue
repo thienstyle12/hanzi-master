@@ -89,7 +89,7 @@ onMounted(loadAll)
           <div class="space-y-2">
             <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-white/15">
               <Trophy class="h-3.5 w-3.5 text-amber-300" />
-              Phòng Thi Thử HSK 1 Chuẩn 3.0 · Tổng kết 300 từ
+              Phòng Thi Thử HSK 1 3.0 · Tổng kết 300 từ
             </div>
             <h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               Thi thử tổng hợp HSK 1 phiên bản 3.0

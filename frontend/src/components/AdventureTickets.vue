@@ -43,17 +43,16 @@ async function buy() {
   </button>
   <FishingDialog v-if="open" label="Mua vé thám hiểm" @close="!busy && (open = false)">
     <section class="counter">
-      <header><strong>Vé thám hiểm</strong><button aria-label="Đóng" :disabled="busy" @click="open=false"><X/></button></header>
+      <header><strong>1 <RewardIcon kind="ticket" /> · {{ price }} <RewardIcon /></strong><button aria-label="Đóng" :disabled="busy" @click="open=false"><X/></button></header>
       <img class="pass" src="/adventure-ticket.png" alt=""/>
-      <b>1 vé · <RewardIcon /> {{ price }}</b>
-      <p>Mỗi người dùng 1 vé khi bắt đầu trận.</p>
+      <p>1 <RewardIcon kind="ticket" /> / người / trận</p>
       <div class="amount">
         <button aria-label="Giảm" :disabled="quantity <= 1 || busy" @click="quantity--"><Minus/></button>
         <input v-model.number="quantity" type="range" aria-label="Số vé" min="1" :max="Math.max(1,limit)" :disabled="limit < 2 || busy" />
         <button aria-label="Tăng" :disabled="quantity >= limit || busy" @click="quantity++"><Plus/></button>
       </div>
-      <p v-if="error || !limit" role="alert"><RewardText :text="error || 'Số dư chưa đủ mua 1 vé.'" /></p>
-      <footer><b>Ví · <RewardIcon /> {{ coins }}</b><button class="buy" :disabled="!limit || busy" @click="buy">Mua {{ quantity }} vé · <RewardIcon /> {{ quantity * price }}</button></footer>
+      <p v-if="error || !limit" role="alert"><RewardText :text="error || 'Số dư không đủ.'" /></p>
+      <footer><b><RewardIcon /> {{ coins }}</b><button class="buy" :disabled="!limit || busy" @click="buy">Mua {{ quantity }} <RewardIcon kind="ticket" /> · <RewardIcon /> {{ quantity * price }}</button></footer>
     </section>
   </FishingDialog>
 </template>

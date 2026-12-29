@@ -81,7 +81,7 @@ export const HSK_LEVEL_CATALOG: Record<
 > = {
   HSK1: {
     code: 'HSK1',
-    label: 'HSK 1 Chuẩn 3.0',
+    label: 'HSK 1 3.0',
     badge: 'Đang mở đầy đủ',
     vocabTarget: '300 từ · 27 bài',
     status: 'available',
@@ -90,7 +90,7 @@ export const HSK_LEVEL_CATALOG: Record<
   },
   HSK2: {
     code: 'HSK2',
-    label: 'HSK 2 Chuẩn 3.0',
+    label: 'HSK 2 3.0',
     badge: 'Đang mở đầy đủ',
     vocabTarget: '277 từ · 27 bài',
     status: 'available',
@@ -99,7 +99,7 @@ export const HSK_LEVEL_CATALOG: Record<
   },
   HSK3: {
     code: 'HSK3',
-    label: 'HSK 3 Chuẩn 3.0',
+    label: 'HSK 3 3.0',
     badge: 'Đang mở đầy đủ',
     vocabTarget: '507 từ · 30 bài',
     status: 'available',
@@ -108,7 +108,7 @@ export const HSK_LEVEL_CATALOG: Record<
   },
   HSK4: {
     code: 'HSK4',
-    label: 'HSK 4',
+    label: 'HSK 4 3.0',
     badge: 'Đang mở đầy đủ',
     vocabTarget: '1.000 mục từ · 50 bài',
     status: 'available',

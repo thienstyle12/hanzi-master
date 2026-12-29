@@ -1718,14 +1718,6 @@ html.dark .holyy-card .text-rose-600 {
   color: var(--night-accent);
 }
 
-html.dark .holyy-review-stats.holyy-card {
-  border-color: var(--night-ink) !important;
-}
-
-html.dark .holyy-review-stats .text-emerald-700 {
-  color: #76e4b5;
-}
-
 html.dark .holyy-translation-options span {
   background-color: var(--night-raised) !important;
   color: var(--night-paper);
