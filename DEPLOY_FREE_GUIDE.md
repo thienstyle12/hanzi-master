@@ -71,7 +71,7 @@ Kiểm tra `.gitignore` để **KHÔNG** đẩy nhầm file `.env`, key API th�
 1. Vào **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**.
 2. Cấu hình **Root directory:** `frontend`, **Build command:** `npm run build`, **Build output directory:** `dist`.
 3. Thêm biến môi trường `VITE_API_BASE_URL=https://holyy-backend.onrender.com` rồi Deploy.
-   *(File `frontend/public/_redirects` đã cấu hình sẵn rewrite SPA cho Cloudflare Pages).*
+   Cloudflare Pages tự trả về `index.html` cho đường dẫn của Vue Router khi thư mục gốc không có `404.html`. Với Cloudflare Workers, `frontend/wrangler.jsonc` đã bật `single-page-application`. Không thêm quy tắc `/* /index.html 200` vào `_redirects` vì Workers sẽ báo lỗi vòng lặp.
 
 ---
 
