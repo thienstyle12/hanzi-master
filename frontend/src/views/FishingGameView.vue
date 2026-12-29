@@ -261,6 +261,9 @@ const challengeTotalTime = ref(15)
 const selectedOption = ref<string | null>(null)
 const selectedTokenIndices = ref<number[]>([])
 const catchResult = ref<FishingCatchResult | null>(null)
+const catchArt = ref<HTMLElement>()
+const shopButton = ref<HTMLButtonElement>()
+const stowing = ref(false)
 const detailKey = ref<string | null>(null)
 const blindChars = ref<string[]>([])
 const blindCharIndex = ref(0)
@@ -981,6 +984,43 @@ function handleSelectedSale(result: SellFishResult) {
   showToast(`Đã bán ${result.soldCount} vật phẩm (+${result.coinsEarned} Xu)!`, 'success')
 }
 
+async function stowCatch() {
+  if (busyAction.value || stowing.value || !catchResult.value?.caught) return
+  const art = catchArt.value
+  const shop = shopButton.value
+  try {
+    if (!art?.animate || !shop || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const from = art.getBoundingClientRect()
+    const bounds = shop.getBoundingClientRect()
+    if (bounds.top < 0 || bounds.bottom > innerHeight) {
+      shop.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }
+    const to = shop.getBoundingClientRect()
+    const dx = to.left + (to.width - from.width) / 2 - from.left
+    const dy = to.top + (to.height - from.height) / 2 - from.top
+    // Move the live artwork, including its canvas and shiny effects, outside the fading card.
+    stowing.value = true
+    await nextTick()
+    if (!art.isConnected) return
+    art.style.left = from.left + 'px'
+    art.style.top = from.top + 'px'
+    const flight = art.animate([
+      { transform: 'translate(0, 0) scale(1)' },
+      { transform: 'translate(0, -10px) scale(1.06)', offset: .16 },
+      { transform: `translate(${dx * .43}px, ${dy * .55 - 36}px) rotate(-12deg) scale(.65)`, opacity: 1, offset: .58 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.22)`, opacity: 0 },
+    ], { duration: 580, easing: 'ease-in-out', fill: 'forwards' })
+    await flight.finished.catch(() => {})
+    if (shop.isConnected) {
+      shop.animate([{ scale: 1 }, { scale: 1.23 }, { scale: 1 }], { duration: 240 })
+    }
+  } finally {
+    stowing.value = false
+    catchResult.value = null
+    phase.value = 'IDLE'
+  }
+}
+
 async function sellCaughtImmediately() {
   const fish = catchResult.value?.fish
   const catchId = catchResult.value?.catchId
@@ -1417,7 +1457,7 @@ async function sellCaughtImmediately() {
           </div>
 
           <div class="fish-tools">
-            <button type="button" title="Cửa hàng mồi" aria-label="Cửa hàng mồi" aria-haspopup="dialog"
+            <button ref="shopButton" type="button" title="Cửa hàng mồi" aria-label="Cửa hàng mồi" aria-haspopup="dialog"
               :disabled="phase !== 'IDLE' && phase !== 'RESULT'" @click="activeTab = 'shop'">
               <img :src="shopIcon" alt="" />
             </button>
@@ -1763,10 +1803,12 @@ async function sellCaughtImmediately() {
     <!-- Catch Result Modal -->
     <div
       v-if="phase === 'RESULT' && catchResult?.caught && catchResult.fish"
-      class="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-black/65 flex flex-col items-center overflow-y-auto p-4 transition-opacity duration-150"
+      :class="{ 'opacity-0': stowing }"
+      role="dialog" aria-modal="true" :aria-label="catchResult.fish.nameVi"
     >
       <div
-        class="holyy-card w-full max-w-md p-6 text-center space-y-4 border-2"
+        class="holyy-card my-auto shrink-0 w-full max-w-md p-6 text-center space-y-4 border-2"
         :class="
           catchResult.shiny
             ? 'bg-gradient-to-br from-[#FDF4FF] via-[#FFFBEB] to-[#ECFEFF] border-[#D946EF] shadow-[0_0_32px_rgba(217,70,239,0.45)]'
@@ -1808,7 +1850,11 @@ async function sellCaughtImmediately() {
               : rarityTileStyle(catchResult.fish.rarity, true).showcase
           "
         >
-          <FishArtwork live :code="catchResult.fish.code" :shiny="Boolean(catchResult.shiny)" :size="128" />
+          <Teleport to="body" :disabled="!stowing">
+            <div ref="catchArt" class="grid pointer-events-none" :class="{ 'fixed z-[9999]': stowing }">
+              <FishArtwork live :code="catchResult.fish.code" :shiny="Boolean(catchResult.shiny)" :size="128" />
+            </div>
+          </Teleport>
         </div>
         <h3 class="text-2xl font-black text-[#1E1612]">
           <span v-if="catchResult.shiny" class="text-fuchsia-600">✨ Shiny </span>{{ catchResult.fish.nameVi }}
@@ -1830,6 +1876,7 @@ async function sellCaughtImmediately() {
           <button
             type="button"
             class="holyy-btn holyy-btn-gold w-full flex-col gap-0.5 py-3 px-3 rounded-2xl text-sm font-black"
+            :disabled="busyAction || stowing"
             @click="sellCaughtImmediately"
           >
             <span>Bán ngay</span>
@@ -1838,7 +1885,8 @@ async function sellCaughtImmediately() {
           <button
             type="button"
             class="holyy-btn holyy-btn-primary w-full flex-col gap-0.5 py-3 px-3 rounded-2xl text-sm font-black"
-            @click="phase = 'IDLE'"
+            :disabled="busyAction || stowing"
+            @click="stowCatch"
           >
             <span>🧺 Cất giỏ</span>
             <span class="text-xs font-extrabold opacity-90">&amp; Câu tiếp</span>
