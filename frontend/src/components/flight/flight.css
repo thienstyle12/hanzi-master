@@ -157,6 +157,7 @@
 .craft svg { width:100%; transition: transform .1s ease-out; filter:drop-shadow(0 3px 0 #28172026) }
 .ghost { transition:top .055s linear; filter:hue-rotate(160deg) }
 .ghost svg { opacity:.33 }
+.spectating .ghost svg { opacity:1 }
 .callsign, .pilot-name { display:inline-block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .callsign {
   position:absolute; left:40%; transform:translateX(-50%); bottom:105%;

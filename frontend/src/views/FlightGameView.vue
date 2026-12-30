@@ -80,7 +80,7 @@ async function copyRoom() {
     <Teleport to="body">
       <div v-if="active && room && question" class="airspace" @pointerdown.prevent="flap" @contextmenu.prevent>
         <FlightSky :level="level" />
-        <div class="course" :style="{ '--pilot-x': pilotX * 100 + '%' }">
+        <div class="course" :class="{ spectating: flight.loss && !finished }" :style="{ '--pilot-x': pilotX * 100 + '%' }">
           <div v-if="column && !countdown" :key="'gate-' + columnIndex(seconds)" class="column"
             :style="{ '--offset': columnX(seconds) - pilotX, '--gate-width': gateWidth, '--contact': contactDistance }">
             <div v-for="(gate,i) in gates" :key="i" class="post"
