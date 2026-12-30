@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{
   size?: number
   locked?: boolean
   live?: boolean
+  grounded?: boolean
   shiny?: boolean
   /** Continuous stroke phase, in radians. Stationary illustrations use the resting pose. */
   beat?: number
@@ -60,7 +61,7 @@ const lobster = computed(() => /LOBSTER|CRAYFISH/.test(props.code))
     :class="{ locked, iridescent: shiny && !locked, prismatic: shiny && !locked && !hasDedicatedShinySprite(code) }">
     <SwimmingSprite v-if="sprite && spec.category === 'creature' && (live || beat !== undefined)"
       :key="sprite" :src="sprite" :code="code" :shape="spec.shape"
-      :beat="cycle" :facing="facing" :reverse="reverse" :measure-profile="measureProfile" @failed="failed = $event" />
+      :beat="cycle" :facing="facing" :reverse="reverse" :grounded="grounded" :measure-profile="measureProfile" @failed="failed = $event" />
     <img v-else-if="sprite" :src="sprite" :alt="code" draggable="false" @error="failed = sprite" />
     <svg v-if="!sprite || (shiny && !locked)" :width="size" :height="size" viewBox="0 0 120 120" fill="none"
     xmlns="http://www.w3.org/2000/svg" role="img" :aria-label="code"

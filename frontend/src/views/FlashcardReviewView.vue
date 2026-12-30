@@ -28,10 +28,12 @@ import { srsApi, type SrsCard } from '../api/srs'
 import FoxLogo from '../components/FoxLogo.vue'
 import HanziStrokeModal from '../components/HanziStrokeModal.vue'
 import { useSrsStore } from '../stores/srs'
+import { useCurriculumStore } from '../stores/curriculum'
 import { studyExamples, meaningLines, usageNote } from '../utils/studyExamples'
 import { useHolyySpeech } from '../utils/speech'
 
 const { createWriter, chalkboard } = useWritingTheme()
+const curriculum = useCurriculumStore()
 
 const props = defineProps<{
   lessonId?: number
@@ -1214,7 +1216,7 @@ watch(() => props.lessonId, loadCards)
                     {{ entry.item.hanzi }}
                   </div>
                   <template v-if="entry.delta === 0">
-                    <p class="mt-3 text-lg font-extrabold text-[#854066]">{{ entry.item.pinyin }}</p>
+                    <p v-if="curriculum.showPinyin && entry.item.pinyin" class="mt-3 text-lg font-extrabold text-[#854066]">{{ entry.item.pinyin }}</p>
                     <div class="study-meanings mt-2 font-bold" :class="{ compact: entry.item.meaningVi.length > 85 }">
                       <p v-for="(line, i) in meaningLines(entry.item.meaningVi)" :key="i">{{ line }}</p>
                     </div>
@@ -1238,7 +1240,7 @@ watch(() => props.lessonId, loadCards)
                   <p class="hanzi-font text-xl leading-relaxed">
                     <template v-for="(part, k) in ex.parts" :key="k"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template>
                   </p>
-                  <p v-if="ex.pinyin" class="text-[#775075]">{{ ex.pinyin }}</p>
+                  <p v-if="curriculum.showPinyin && ex.pinyin" class="text-[#775075]">{{ ex.pinyin }}</p>
                   <p>{{ ex.vi }}</p>
                 </div>
                 <button type="button" class="flip-label" @click.stop="selectCarouselCard(entry.idx)">

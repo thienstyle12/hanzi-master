@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import RewardIcon from './RewardIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowUpCircle, Fish, Plus, X } from 'lucide-vue-next'
+import { ArrowUpCircle, Fish, Maximize2, Plus, X } from 'lucide-vue-next'
+import { useTankViewer } from '../utils/useTankViewer'
 import FishArtwork from './FishArtwork.vue'
 import { advanceStroke, startStroke, type SwimMotion } from '../utils/swimMotion'
 import { getFishArtSpec } from '../data/fishArtworkCatalog'
@@ -24,9 +25,19 @@ const emit = defineEmits<{
 
 const pickerTarget = ref<{ slotType: 'CREATURE' | 'ITEM'; slotIndex: number } | null>(null)
 
+const { mobile, viewing, viewer, scene, launch, close, openViewer, closeViewer, tankPoint } =
+  useTankViewer(() => {
+    if (!pickerTarget.value) return false
+    pickerTarget.value = null
+    return true
+  })
+const preview = computed(() => mobile.value && !viewing.value)
+
 function isCrawler(code: string): boolean {
   const shape = getFishArtSpec(code).shape
-  return (shape === 'crab' && !code.endsWith('WATER_STRIDER')) || ['snail','starfish','urchin'].includes(shape)
+  return (shape === 'crab' && code !== 'H2_WATER_STRIDER') ||
+    ['shrimp', 'snail', 'starfish', 'urchin'].includes(shape) ||
+    code === 'H2_MOSS_TORTOISE'
 }
 
 const agitated = ref(false)
@@ -36,17 +47,18 @@ let rippleKeySeq = 0
 
 function agitateWater(e: MouseEvent) {
   const rect = tankBoxRef.value?.getBoundingClientRect()
-  if (rect) {
-    const xPct = clampPct(((e.clientX - rect.left) / rect.width) * 100, 5, 95)
-    const yPct = clampPct(((e.clientY - rect.top) / rect.height) * 100, 5, 85)
-    rippleKeySeq += 1
-    splashRipple.value = { x: xPct, y: yPct, key: rippleKeySeq }
+  if (!rect) return
+  const point = tankPoint(e, rect)
+  splashRipple.value = {
+    x: clampPct(point.x * 100, 5, 95),
+    y: clampPct(point.y * 100, 5, 85),
+    key: ++rippleKeySeq,
   }
   agitated.value = true
   const now = performance.now()
   for (const [idx, phys] of swimPhysicsMap) {
     const { maxX, minY, maxY } = bounds(idx)
-    const away = rect ? e.clientX - rect.left < phys.x + phys.bodyPx/2 : phys.dir > 0
+    const away = point.x * tankInnerW.value < phys.x + phys.bodyPx/2
     phys.targetX = away ? maxX : 0
     phys.targetY = phys.crawler ? maxY : minY + Math.random() * Math.max(1, maxY - minY)
     phys.nextDecisionAt = now + 450 + Math.random() * 550
@@ -171,13 +183,13 @@ const swimSizes = computed(() => creatureSlots.value.map(slot => {
   const horizontal = shape && (shape.startsWith('fish_') ||
     ['dragon','swordfish','dolphin','whale_shark','salamander','shrimp','turtle','manta'].includes(shape))
   const length = Math.max(16, tankInnerW.value * Math.min(1, (slot?.lengthCm ?? 0) / props.aquarium.maxLengthCm))
-  const maxHeight = (tankInnerH.value - 50) / 1.08
+  const maxHeight = Math.max(1, (tankInnerH.value - 50) / 1.08)
   // Preserve nose-to-tail length for fish. Upright creatures fit by their longest axis.
   const size = horizontal ? length / profile.width :
     Math.min(length / Math.max(profile.width, profile.height), maxHeight / profile.height)
   const width = size * profile.width
   const height = Math.min(size * profile.height, maxHeight)
-  return { width, height, size, scaleY: height / (size * profile.height),
+  return { width, height, size, crawler: !!slot && isCrawler(slot.fishCode), scaleY: height / (size * profile.height),
     measure(width: number, height: number) {
       if (width !== profile.width || height !== profile.height) profiles.value[key] = { width, height }
     },
@@ -215,7 +227,12 @@ let resizeObserver: ResizeObserver | null = null
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 function bounds(idx: number) {
-  const { width, height } = swimSizes.value[idx]
+  const { width, height, crawler } = swimSizes.value[idx]
+  if (crawler) {
+    // Feet stay in the 48px sand band even during a turn or viewport resize.
+    const floor = tankInnerH.value - 24 - (idx % 3) * 5 - height
+    return { minY: floor, maxY: floor, maxX: Math.max(0, tankInnerW.value - width) }
+  }
   const minY = 5 + height*.04
   return { minY, maxY: Math.max(minY, tankInnerH.value - 42 - height*1.04),
     maxX: Math.max(0, tankInnerW.value - width) }
@@ -240,9 +257,10 @@ function rebuildSwimPhysics() {
       prev.targetX = Math.min(maxX, prev.targetX)
       prev.y = Math.max(minY, Math.min(maxY, prev.y))
       prev.targetY = Math.max(minY, Math.min(maxY, prev.targetY))
+      Object.assign(swimStates.value[idx], { x: prev.x, y: prev.y })
       return
     }
-    const crawler = isCrawler(slot.fishCode)
+    const { crawler } = swimSizes.value[idx]
     // Stagger swimmers across the water, even when only a few slots are populated.
     const row = Math.floor(idx / 3)
     const column = (idx * 2 + row) % 3
@@ -250,10 +268,12 @@ function rebuildSwimPhysics() {
     const y = crawler ? maxY : minY + (maxY - minY) * (.05 + (row % 3) * .44 + column * .03)
     const dir = column === 2 || (column === 1 && row % 2) ? -1 : 1
     const motion = startStroke(slot.fishCode, idx, dir)
+    const slow = ['snail', 'starfish', 'urchin'].includes(getFishArtSpec(slot.fishCode).shape)
+    if (crawler) motion.cadence = slow ? 1.2 : 3.6
     swimPhysicsMap.set(idx, {
       motion, code: slot.fishCode, dir, crawler, x, y, bodyPx,
       targetX: dir === 1 ? maxX : 0, targetY: y,
-      nextDecisionAt: 0, speedPx: crawler ? 11 : 28 + Math.random()*22,
+      nextDecisionAt: 0, speedPx: crawler ? (slow ? 4 : 12) : 28 + Math.random()*22,
       panicUntil: 0, panicBoost: 1,
     })
     swimStates.value[idx] = { x, y, facing: dir, beat: motion.beat, tiltDeg: 0 }
@@ -261,7 +281,7 @@ function rebuildSwimPhysics() {
 }
 
 function startSwimLoop() {
-  if (swimRaf !== null) return
+  if (swimRaf !== null || preview.value) return
   let lastTs = performance.now()
   const step = (now: number) => {
     const dt = Math.min(.05, (now - lastTs) / 1000)
@@ -301,8 +321,7 @@ function startSwimLoop() {
       phys.x = Math.min(maxX, Math.max(0, phys.x + facing * Math.abs(dx)*travel))
       phys.y = crawler ? maxY : phys.y + dy * travel
       const turnLift = crawler ? 0 : Math.sin(motion.yaw) * Math.max(-9, Math.min(9, ((maxY + minY) / 2 - phys.y) * .6))
-      const lift = Math.sin(motion.depth + idx) * (crawler ? .55 : 4)
-        + turnLift
+      const lift = crawler ? 0 : Math.sin(motion.depth + idx) * 4 + turnLift
       next[idx] = {
         x: phys.x, y: Math.max(minY, Math.min(maxY, phys.y + lift)),
         facing, beat: motion.beat, tiltDeg: (motion.pitch + (crawler ? 0 : Math.cos(motion.depth + idx)*3))*facing * Math.min(1, maxX / phys.bodyPx),
@@ -331,6 +350,13 @@ onMounted(async () => {
 })
 
 watch(swimSizes, rebuildSwimPhysics)
+watch(preview, paused => {
+  if (paused && swimRaf !== null) {
+    cancelAnimationFrame(swimRaf)
+    swimRaf = null
+  } else if (!paused) startSwimLoop()
+})
+watch(viewing, measureTankBox, { flush: 'post' })
 watch(sizeCode, measureTankBox, { flush: 'post' })
 
 function openPicker(slotType: 'CREATURE' | 'ITEM', slotIndex: number) {
@@ -417,8 +443,9 @@ function onItemPointerMove(e: PointerEvent, slotIndex: number) {
 
   const rect = tankBoxRef.value.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return
-  const x = clampPct(((e.clientX - rect.left) / rect.width) * 100, 6, 94)
-  const y = clampPct(((e.clientY - rect.top) / rect.height) * 100, 14, 92)
+  const point = tankPoint(e, rect)
+  const x = clampPct(point.x * 100, 6, 94)
+  const y = clampPct(point.y * 100, 14, 92)
   dragOverride.value = { ...dragOverride.value, [slotIndex]: { x, y } }
 }
 
@@ -467,6 +494,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
   <div class="no-snow-cap space-y-5">
     <!-- Serene 2D Flat Aquarium Stage inside Bauhaus Frame -->
     <div
+      :class="{ 'aq-preview': preview || viewing }"
       class="relative w-full border-2 border-[#14110F] dark:border-[#FED7AA] bg-gradient-to-b from-[#EBF2F0] via-[#EFF4F2] to-[#E3ECEA] dark:from-[#1B2B2F] dark:via-[#172428] dark:to-[#121D21] px-3 py-12 sm:px-6 sm:py-14 flex items-center justify-center overflow-hidden shadow-[5px_5px_0_#14110F] dark:shadow-[5px_5px_0_#000000]"
     >
       <!-- Gentle Falling Snowflakes inside Aquarium Stage (drift down onto the water surface) -->
@@ -504,7 +532,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
       </div>
 
       <!-- Minimal Top-Left Size Badge (S / M / L) -->
-      <div class="pointer-events-none absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1.5 border-2 border-[#14110F] dark:border-[#FED7AA] bg-white dark:bg-[#1A1511] px-3 py-1 text-xs font-black uppercase tracking-wide text-[#14110F] dark:text-white shadow-[2px_2px_0_#F97316]">
+      <div class="aq-size pointer-events-none absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1.5 border-2 border-[#14110F] dark:border-[#FED7AA] bg-white dark:bg-[#1A1511] px-3 py-1 text-xs font-black uppercase tracking-wide text-[#14110F] dark:text-white shadow-[2px_2px_0_#F97316]">
         <span>Size {{ sizeCode }} · {{ aquarium.maxLengthCm / 100 }}m</span>
       </div>
 
@@ -519,8 +547,19 @@ function chooseOption(fishCode: string | null, shiny = false) {
         Nâng lên Size {{ sizeCode === 'S' ? 'M' : 'L' }} ({{ aquarium.upgradeCost.toLocaleString('vi-VN') }} <RewardIcon />)
       </button>
 
-      <!-- Centered Minimalist Flat Lineless Glass Aquarium Tank -->
-      <div class="relative mx-auto flow-root transition-all duration-500 select-none" :class="tankFrameClass">
+      <button v-if="preview" ref="launch" type="button" class="aq-launch" @click="openViewer">
+        <span><Maximize2 :size="18" /> Xem Bể Cá</span>
+      </button>
+
+      <Teleport to="body" :disabled="!viewing">
+        <div ref="viewer" :class="viewing ? 'aq-viewer no-snow-cap' : 'contents'"
+          :role="viewing ? 'dialog' : undefined" :aria-modal="viewing || undefined"
+          :aria-label="viewing ? 'Bể cá' : undefined">
+          <div ref="scene" :class="viewing ? 'aq-scene' : 'contents'">
+            <button v-if="viewing" ref="close" class="aq-close" type="button"
+              aria-label="Đóng bể cá" @click="closeViewer"><X :size="24" /></button>
+      <div class="relative mx-auto flow-root select-none" :inert="preview"
+        :class="viewing ? 'aq-frame aq-' + sizeCode : tankFrameClass">
         <!-- Soft Back Top Glass Waterline Rim -->
         <div
           class="pointer-events-none absolute inset-x-0 top-0 h-[24px] z-10"
@@ -552,7 +591,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
         <div
           ref="tankBoxRef"
           @click="agitateWater"
-          class="relative mt-[24px] h-[calc(100%-30px)] w-full overflow-hidden cursor-pointer"
+          class="aq-water relative mt-[24px] h-[calc(100%-30px)] w-full overflow-hidden cursor-pointer"
           :class="{ 'aq-tank-slosh': agitated }"
           style="background: linear-gradient(180deg, #B3C7C1 0%, #8CA8A2 52%, #627F7C 100%)"
           title="Nhấn vào mặt nước để khuấy động bể cá!"
@@ -656,6 +695,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
               @click.stop="openPicker('CREATURE', idx)"
             >
               <FishArtwork :code="slot.fishCode" :shiny="Boolean(slot.shiny)" :size="swimSizes[idx].size" :measure-profile="swimSizes[idx].measure" class="absolute left-1/2 top-1/2 pointer-events-none"
+                :grounded="swimSizes[idx].crawler"
                 :beat="getSwimRender(idx).beat" :facing="getSwimRender(idx).facing"
                 :style="{ transform: `translate(-50%, -50%) rotate(${getSwimRender(idx).tiltDeg}deg) scaleY(${swimSizes[idx].scaleY})` }" />
               <div
@@ -700,7 +740,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
           >
             <div class="rounded-full bg-black/18 backdrop-blur-[2px] px-4 py-1.5 text-center text-white/95">
               <p class="text-xs font-semibold">
-                {{ isSelf ? 'Chọn ô bên dưới để thả cá vào bể' : 'Bể cá đang trống' }}
+                {{ isSelf && !viewing ? 'Chọn ô bên dưới để thả cá vào bể' : 'Bể cá đang trống' }}
               </p>
             </div>
           </div>
@@ -711,6 +751,9 @@ function chooseOption(fishCode: string | null, shiny = false) {
           class="mx-auto h-[5px] w-[94%] rounded-b-full bg-[#4A5A57]/35"
         />
       </div>
+          </div>
+        </div>
+      </Teleport>
     </div>
 
     <!-- Minimal Compact Square Slot Controls (+ to add, small x to remove) -->
@@ -807,13 +850,13 @@ function chooseOption(fishCode: string | null, shiny = false) {
     </div>
 
     <!-- Picker Modal -->
-    <Teleport to="body">
+    <Teleport :to="viewing && scene ? scene : 'body'">
       <div
         v-if="pickerTarget"
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
         @click.self="pickerTarget = null"
       >
-        <div class="no-snow-cap w-full max-w-lg border-3 border-[#14110F] dark:border-[#FED7AA] bg-white dark:bg-[#1A1511] p-5 shadow-[8px_8px_0_#EA580C] space-y-4">
+        <div class="no-snow-cap w-full max-w-lg max-h-full overflow-y-auto border-3 border-[#14110F] dark:border-[#FED7AA] bg-white dark:bg-[#1A1511] p-5 shadow-[8px_8px_0_#EA580C] space-y-4">
           <div class="flex items-center justify-between border-b-2 border-[#14110F] dark:border-[#FED7AA] pb-2.5">
             <h3 class="text-base font-black uppercase tracking-wide text-[#14110F] dark:text-white">
               {{ pickerTarget.slotType === 'CREATURE' ? 'Chọn sinh vật' : 'Chọn vật phẩm' }}
@@ -881,6 +924,90 @@ function chooseOption(fishCode: string | null, shiny = false) {
 </template>
 
 <style scoped>
+.aq-preview {
+  padding: 0;
+  min-height: 230px;
+  background: #15292b;
+}
+.aq-preview .aq-size { z-index: 41; }
+.aq-preview > button:not(.aq-launch) {
+  top: auto;
+  bottom: 10px;
+  right: 10px;
+  z-index: 42;
+  font-size: 10px;
+  padding: 7px;
+}
+.aq-launch {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgb(5 19 24 / 57%);
+  cursor: pointer;
+}
+.aq-launch span, .aq-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 100px;
+  border: 2px solid #fff4d7;
+  box-shadow: 0 4px 14px #00191e55;
+  background: #ffb65f;
+  color: #361b0c;
+  font-weight: 800;
+  padding: 12px 22px;
+}
+.aq-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: rgb(2 18 24 / 72%);
+  backdrop-filter: blur(18px);
+}
+.aq-viewer:fullscreen::backdrop { background: transparent; }
+.aq-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #65968b70, #031c25a8);
+}
+@media (orientation: portrait) {
+  .aq-scene {
+    width: 100vh;
+    height: 100vw;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+.aq-close {
+  position: absolute;
+  z-index: 50;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: white;
+  background: #0b2838c9;
+  cursor: pointer;
+}
+.aq-frame { box-shadow: 0 16px 40px #00151d66; }
+.aq-S { width: min(66%, 121vmin); height: 82%; }
+.aq-M { width: min(86%, 186vmin); height: 90%; }
+.aq-L { width: 100%; height: 100%; }
+.aq-frame > .aq-water { touch-action: none; }
+
 /* === Water Surface Motion & Click Slosh === */
 @keyframes aqWaveScroll {
   0% { transform: translateX(0); }

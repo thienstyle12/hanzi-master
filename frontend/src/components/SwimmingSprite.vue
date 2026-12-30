@@ -10,6 +10,7 @@ const props = defineProps<{
   beat: number
   facing: number
   reverse: number
+  grounded?: boolean
   measureProfile?: (width: number, height: number) => void
 }>()
 const emit = defineEmits<{ failed: [url: string] }>()
@@ -18,6 +19,34 @@ const sprite = new Image()
 const resolution = 240
 let lastHeading = props.facing
 let turnDirection = -1
+
+// Level diagonal artwork once, then crop transparent margins so the feet
+// are anchored to the sand regardless of the source image's padding.
+const floorAngles: Record<string, number> = {
+  BLUE_CRAYFISH: -25, GRASS_SHRIMP: -19, PHOENIX_LOBSTER: -37,
+  TIGER_PRAWN: -21, H2_GIANT_RIVER_LOBSTER: 21, H2_MOUNTAIN_SHRIMP: -8,
+  H3_RAINBOW_LOBSTER: -27,
+}
+let walkingArt: HTMLCanvasElement | undefined
+function drawWalker(ctx: CanvasRenderingContext2D, art: HTMLCanvasElement) {
+  const { beat, shape, facing } = props
+  const sideways = ['crab','starfish','urchin'].includes(shape)
+  const scale = resolution * .87 / Math.max(art.width, art.height)
+  const span = art.width * scale * (sideways ? 1 : .6 + .4 * Math.abs(facing))
+  const h = art.height * scale
+  if (!sideways) ctx.scale((facing < 0 ? -1 : 1) * getSpriteDefaultFacing(props.code), 1)
+  const stride = shape === 'snail' ? .008 : .024
+  const shell = Math.round(h * .72)
+  const cut = art.height * shell / h
+  ctx.drawImage(art, 0, 0, art.width, cut, -span/2, -h/2, span, shell)
+  for (let i = 0; i < 48; i++) {
+    const step = Math.sin(beat * 2 + i * Math.PI / 8)
+    const x = Math.round(span * (i/48 - .5))
+    const end = Math.round(span * ((i+1)/48 - .5))
+    ctx.drawImage(art, i * art.width/48, cut, art.width/48, art.height-cut,
+      x, shell-h/2, end-x, h-shell - h*stride*Math.max(0, step))
+  }
+}
 
 // Draw narrow adjoining strips of the original art. Work in screen pixels so
 // the edges stay on integer coordinates, including halfway through a turn.
@@ -37,6 +66,11 @@ function draw() {
   ctx.clearRect(0, 0, resolution, resolution)
   ctx.save()
   ctx.translate(resolution / 2, resolution / 2)
+  if (walkingArt) {
+    drawWalker(ctx, walkingArt)
+    ctx.restore()
+    return
+  }
   ctx.scale(radial || swimmer ? 1 : direction, 1)
   if (vertical) {
     // A bell contracts across its crown. The arms follow a beat later.
@@ -114,9 +148,18 @@ function measureProfile() {
   const ctx = canvas.value?.getContext('2d')
   if (!props.measureProfile || !ctx) return
   const scale = resolution * .87 / Math.max(sprite.naturalWidth, sprite.naturalHeight)
-  const w = 2 * Math.round(sprite.naturalWidth * scale / 2)
-  const h = 2 * Math.round(sprite.naturalHeight * scale / 2)
-  ctx.drawImage(sprite, 0, 0, w, h)
+  const w = resolution, h = resolution
+  ctx.save()
+  if (props.grounded) {
+    ctx.translate(w/2, h/2)
+    ctx.rotate((floorAngles[props.code] ?? 0) * Math.PI / 180)
+    const ratio = resolution / Math.hypot(sprite.width, sprite.height)
+    ctx.scale(ratio, ratio)
+    ctx.drawImage(sprite, -sprite.width/2, -sprite.height/2)
+  } else {
+    ctx.drawImage(sprite, 0, 0, 2*Math.round(sprite.width*scale/2), 2*Math.round(sprite.height*scale/2))
+  }
+  ctx.restore()
   const pixels = ctx.getImageData(0, 0, w, h).data
   let left = w, right = -1, top = h, bottom = -1
   for (let y = 0; y < h; y++) {
@@ -128,7 +171,18 @@ function measureProfile() {
       bottom = Math.max(bottom, y)
     }
   }
-  if (right >= left) props.measureProfile((right - left + 1) / resolution, (bottom - top + 1) / resolution)
+  if (right < left) return
+  const width = right - left + 1, height = bottom - top + 1
+  if (props.grounded) {
+    walkingArt = document.createElement('canvas')
+    walkingArt.width = width
+    walkingArt.height = height
+    walkingArt.getContext('2d')?.drawImage(ctx.canvas, -left, -top)
+    const factor = .87 / Math.max(width, height)
+    props.measureProfile(width * factor, height * factor)
+  } else {
+    props.measureProfile(width / resolution, height / resolution)
+  }
 }
 
 onMounted(() => {

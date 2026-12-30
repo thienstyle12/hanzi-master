@@ -388,22 +388,12 @@ public final class FishCatalog {
      */
     public static Integer rollLengthCm(FishSpec spec) {
         if (isItem(spec.code())) return null;
-        int minCm;
-        int maxCm;
-        switch (spec.rarity()) {
-            case JUNK -> {
-                minCm = 15;
-                maxCm = 55;
-            }
-            case COMMON, RARE, SUPER_RARE, MYTHIC -> {
-                minCm = 25;
-                maxCm = 360;
-            }
-            default -> {
-                minCm = 20;
-                maxCm = 80;
-            }
-        }
-        return ThreadLocalRandom.current().nextInt(minCm, maxCm + 1);
+        var random = ThreadLocalRandom.current();
+        return switch (spec.rarity()) {
+            case JUNK -> random.nextInt(15, 56);
+            case COMMON -> random.nextInt(30, 81);
+            case RARE -> random.nextInt(50, 151);
+            case SUPER_RARE, MYTHIC -> random.nextInt(25, 361);
+        };
     }
 }
