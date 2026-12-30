@@ -1004,7 +1004,7 @@ function chooseOption(fishCode: string | null, shiny = false) {
 }
 .aq-frame { box-shadow: 0 16px 40px #00151d66; }
 .aq-S { width: min(66%, 121vmin); height: 82%; }
-.aq-M { width: min(86%, 186vmin); height: 90%; }
+.aq-M { width: min(72%, 150vmin); height: 78%; }
 .aq-L { width: 100%; height: 100%; }
 .aq-frame > .aq-water { touch-action: none; }
 
