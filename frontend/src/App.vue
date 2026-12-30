@@ -208,6 +208,7 @@ async function goBackToRoadmap() {
   if (
     route.name === 'fishing-game' ||
     route.name === 'archery-game' ||
+    route.name === 'flight-game' ||
     route.name === 'dungeon-game'
   ) {
     await router.push('/arcade')
@@ -658,6 +659,7 @@ async function handleLogout() {
               route.name === 'arcade' ||
               route.name === 'fishing-game' ||
               route.name === 'archery-game' ||
+              route.name === 'flight-game' ||
               route.name === 'dungeon-game'
                 ? 'bg-amber-500 text-stone-950'
                 : 'text-stone-800 hover:bg-amber-50'

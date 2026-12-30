@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import RewardText from '../components/RewardText.vue'
 import RewardIcon from '../components/RewardIcon.vue'
+import ArcadeArtwork from '../components/ArcadeArtwork.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import archeryBg from '../assets/minigames/holyy-archery-bg.webp'
-import dungeonBg from '../assets/minigames/holyy-dungeon-thumb.jpg'
-import fishingBg from '../assets/minigames/holyy-fishing-bg.webp'
-import skinCaseBg from '../assets/minigames/holyy-skin-thumb.jpg'
-import wheelBg from '../assets/minigames/holyy-wheel-bg.svg'
 import DailyChest from '../components/DailyChest.vue'
 import { Swords, FerrisWheel, BookOpen, CalendarCheck, ClipboardCheck, Fish, RefreshCw, RotateCcw, Target } from 'lucide-vue-next'
 import CitrusSpin from '../components/CitrusSpin.vue'
@@ -31,6 +27,15 @@ const skinsCatalog = ref<SkinItem[]>([])
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
 let toastTimer: number | null = null
+
+const games = [
+  { scene: 'fishing', title: 'Holyy Câu Cá', action: 'Vào hồ câu cá', path: '/games/fishing' },
+  { scene: 'archery', title: 'Holyy Bắn Cung Số', action: 'Vào trường bắn', path: '/games/archery' },
+  { scene: 'dungeon', title: 'Thám hiểm cùng Holyy', action: 'Thám hiểm', path: '/games/dungeon' },
+  { scene: 'flight', title: 'Phi công Holyy', action: 'Cất cánh', path: '/games/flight' },
+  { scene: 'wheel', title: 'Vòng Quay May Mắn', action: 'Mở vòng quay', path: '' },
+  { scene: 'skin', title: 'Quay Skin Holyy', action: 'Quay ngay', path: '' },
+] as const
 
 const wheelSpunToday = computed(() => Boolean(economyStore.summary?.luckyWheel?.spunToday))
 
@@ -234,209 +239,37 @@ async function handleWeeklyCheckin() {
     <section>
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h2 class="text-xl font-black text-[#1E1612]">Chọn Mini Game để kiếm <RewardIcon /></h2>
+          <h2 class="text-xl font-black text-[#1E1612]">Chọn Mini Game</h2>
           <p class="text-sm text-[#7B695E]">Rèn phản xạ tiếng Trung mỗi ngày, tích lũy <RewardIcon /> mở khóa toàn bộ lộ trình HSK.</p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- Fishing Game Card -->
-        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px]">
-          <img
-            :src="fishingBg"
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
-          />
-          <div
-            class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/76 to-[#FFF6E5]/20"
-            aria-hidden="true"
-          />
-          <div
-            class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
-            aria-hidden="true"
-          />
-
-          <div class="relative z-10 flex items-center gap-3.5">
-            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF8C3B] to-[#D74B28] text-white flex items-center justify-center text-3xl shadow-md">
-              🎣
-            </div>
-            <h3 class="text-xl font-black text-[#1E1612]">Holyy Câu Cá</h3>
-          </div>
-
-          <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
-            <div class="text-xs font-bold text-[#5C4B41]">
-              <RewardIcon kind="bait" /> <span class="text-sm font-black">{{ economyStore.fishingBait }}</span>
-            </div>
-            <RouterLink to="/games/fishing" class="holyy-btn holyy-btn-primary">
-              🎣 Vào hồ câu cá →
-            </RouterLink>
-          </div>
-        </div>
-
-        <!-- Archery Game Card -->
-        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px]">
-          <img
-            :src="archeryBg"
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
-          />
-          <div
-            class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/76 to-[#FFF6E5]/20"
-            aria-hidden="true"
-          />
-          <div
-            class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
-            aria-hidden="true"
-          />
-
-          <div class="relative z-10 flex items-center gap-3.5">
-            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E29A1B] to-[#B45309] text-white flex items-center justify-center text-3xl shadow-md">
-              🏹
-            </div>
-            <h3 class="text-xl font-black text-[#1E1612]">Holyy Bắn Cung Số</h3>
-          </div>
-
-          <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
-            <div class="text-xs font-bold text-[#5C4B41]">
-              Tối đa 100 <RewardIcon />/ngày · Bắn không giới hạn
-            </div>
-            <RouterLink to="/games/archery" class="holyy-btn holyy-btn-gold">
-              🏹 Vào trường bắn →
-            </RouterLink>
-          </div>
-        </div>
-      </div>
-
-      <!-- Thám hiểm cùng Holyy + Vòng Quay May Mắn + Quay Skin Holyy -->
-      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- Dungeon Explorer Card (Warm Holyy Theme matching Fishing & Archery) -->
-        <div class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px]">
-          <img
-            :src="dungeonBg"
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
-          />
-          <div
-            class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/76 to-[#FFF6E5]/20"
-            aria-hidden="true"
-          />
-          <div
-            class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
-            aria-hidden="true"
-          />
-
-          <div class="relative z-10 flex items-center gap-3.5">
-            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2E9E68] to-[#147451] text-white flex items-center justify-center text-3xl shadow-md">
-              🧭
-            </div>
-            <h3 class="text-xl font-black text-[#1E1612]">Thám hiểm cùng Holyy</h3>
-          </div>
-
-          <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
-            <div class="inline-flex items-center gap-1 rounded-full bg-[#FFFDF8]/88 px-2.5 py-1 text-xs font-extrabold text-[#4A2E14] shadow-2xs">
-              <RewardIcon kind="key" /> <RewardIcon kind="premium" />
-            </div>
-            <RouterLink to="/games/dungeon" class="holyy-btn holyy-btn-primary shrink-0">
-              🧭 Thám hiểm →
-            </RouterLink>
-          </div>
-        </div>
-
-        <!-- Lucky Wheel Thumbnail Card -->
-        <div
-          role="button"
-          tabindex="0"
-          @click="showWheel = true"
-          @keydown.enter="showWheel = true"
-          class="group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[240px] cursor-pointer"
+        <component
+          v-for="game in games" :key="game.scene"
+          :is="game.path ? RouterLink : 'button'"
+          v-bind="game.path ? { to: game.path } : { type: 'button' }"
+          class="arcade-tile group relative overflow-hidden holyy-card flex flex-col justify-between items-start text-left"
+          @click="game.scene === 'wheel' ? showWheel = true : game.scene === 'skin' && openSkinRoulette()"
         >
-          <img
-            :src="wheelBg"
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
-          />
-          <div
-            class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/75 to-[#FFF6E5]/15"
-            aria-hidden="true"
-          />
-          <div
-            class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
-            aria-hidden="true"
-          />
-
-          <div class="relative z-10 flex items-center gap-3.5">
-            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FBBF24] to-[#EA580C] text-white flex items-center justify-center text-3xl shadow-md">
-              🎡
-            </div>
-            <h3 class="text-xl font-black text-[#1E1612]">Vòng Quay May Mắn</h3>
-          </div>
-
-          <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
-            <div class="text-xs font-bold text-[#5C4B41]">
-              <template v-if="wheelSpunToday">
-                <span class="text-[#176847] font-black">✓ Đã dùng lượt miễn phí</span> · <img :src="wheelRewards.COIN.icon" class="inline-block h-5" alt="Xu" /> {{ economyStore.summary?.luckyWheel?.extraSpinCost ?? 30 }}
+          <ArcadeArtwork :scene="game.scene" />
+          <span v-if="game.scene === 'flight'" class="absolute right-4 top-3 z-10 rotate-6 border-2 border-[#281720] bg-[#c92820] px-3 py-1 text-xs font-black tracking-widest text-white shadow-[2px_2px_0_#281720]">NEW</span>
+          <span class="game-label">
+            <strong class="block font-black">{{ game.title }}</strong>
+            <span class="text-xs font-bold">
+              <template v-if="game.scene === 'fishing'"><RewardIcon kind="bait" /> {{ economyStore.fishingBait }}</template>
+              <template v-else-if="game.scene === 'archery'">Tối đa 100 <RewardIcon />/ngày</template>
+              <template v-else-if="game.scene === 'dungeon'"><RewardIcon kind="key" /> <RewardIcon kind="premium" /></template>
+              <template v-else-if="game.scene === 'flight'">HSK 1–4 · 1–3 người</template>
+              <template v-else-if="game.scene === 'wheel'">
+                <template v-if="wheelSpunToday">Đã dùng lượt miễn phí · {{ economyStore.summary?.luckyWheel?.extraSpinCost ?? 30 }} <RewardIcon /></template>
+                <template v-else>1 lượt miễn phí hôm nay</template>
               </template>
-              <template v-else>
-                <span class="text-[#C8431D] font-black">✨ Còn 1 lượt quay miễn phí hôm nay</span>
-              </template>
-            </div>
-            <button
-              type="button"
-              class="holyy-btn holyy-btn-gold shrink-0"
-              @click.stop="showWheel = true"
-            >
-              🎡 Mở vòng quay →
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quay Skin Holyy Thumbnail Card (Same warm thumbnail format as other minigames) -->
-      <div
-        role="button"
-        tabindex="0"
-        @click="openSkinRoulette"
-        @keydown.enter="openSkinRoulette"
-        class="mt-5 group relative overflow-hidden holyy-card p-6 flex flex-col justify-between border-[#E6CDA6] min-h-[210px] cursor-pointer"
-      >
-        <img
-          :src="skinCaseBg"
-          alt=""
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 group-hover:scale-105"
-        />
-        <div
-          class="holyy-game-scrim-r pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF8]/92 via-[#FFF9EC]/75 to-[#FFF6E5]/15"
-          aria-hidden="true"
-        />
-        <div
-          class="holyy-game-scrim-b pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFDF8]/90 via-[#FFFDF8]/50 to-transparent"
-          aria-hidden="true"
-        />
-
-        <div class="relative z-10 flex items-center gap-3.5">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#C8431D] text-white flex items-center justify-center text-3xl shadow-md">
-            🦊
-          </div>
-          <h3 class="text-xl font-black text-[#1E1612]">Quay Skin Holyy</h3>
-        </div>
-
-        <div class="relative z-10 mt-6 pt-4 border-t border-[#E6D6BE]/80 flex items-center justify-between gap-3">
-          <div class="text-xs font-bold text-[#5C4B41]">
-            <RewardIcon kind="key" /> <span class="text-sm font-black">{{ economyStore.summary?.skinKeys ?? 0 }}</span>
-          </div>
-          <button
-            type="button"
-            class="holyy-btn holyy-btn-gold shrink-0"
-            @click.stop="openSkinRoulette"
-          >
-            Quay ngay →
-          </button>
-        </div>
+              <template v-else><RewardIcon kind="key" /> {{ economyStore.summary?.skinKeys ?? 0 }}</template>
+            </span>
+          </span>
+          <span class="relative z-10 holyy-btn holyy-btn-primary">{{ game.action }} →</span>
+        </component>
       </div>
     </section>
 
@@ -542,6 +375,30 @@ async function handleWeeklyCheckin() {
 </template>
 
 <style scoped>
+.arcade-tile {
+  container-type: inline-size;
+  min-height: 240px;
+  padding: clamp(14px, 2vw, 24px);
+  cursor: pointer;
+  text-decoration: none;
+}
+.game-label {
+  position: relative;
+  z-index: 2;
+  background: #fff8e9;
+  border: 2px solid #281720;
+  box-shadow: 3px 3px #281720;
+  color: #7b3919;
+  padding: 8px 12px;
+  max-width: 56%;
+  line-height: 1.2;
+}
+.game-label strong { color: #281720; font-size: clamp(16px, 4.2cqw, 20px); margin-bottom: 5px }
+@container (max-width: 390px) {
+  .game-label { max-width: 77%; padding: 7px 9px }
+  .arcade-tile .holyy-btn { padding-inline: 10px; font-size: 13px }
+}
+
 .daily-quest-board {
   --edge: var(--night-ink, #241a15);
   --line: var(--night-line, #e0caaa);

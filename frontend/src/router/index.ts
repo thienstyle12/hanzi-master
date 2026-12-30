@@ -18,6 +18,7 @@ const MockExamTakeView = () => import('../views/MockExamTakeView.vue')
 const ArcadeHubView = () => import('../views/ArcadeHubView.vue')
 const FishingGameView = () => import('../views/FishingGameView.vue')
 const ArcheryGameView = () => import('../views/ArcheryGameView.vue')
+const FlightGameView = () => import('../views/FlightGameView.vue')
 const ProfileView = () => import('../views/ProfileView.vue')
 const BagView = () => import('../views/BagView.vue')
 const FriendsView = () => import('../views/FriendsView.vue')
@@ -113,6 +114,12 @@ export const router = createRouter({
       path: '/games/fishing',
       name: 'fishing-game',
       component: FishingGameView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/games/flight',
+      name: 'flight-game',
+      component: FlightGameView,
       meta: { requiresAuth: true },
     },
     {
