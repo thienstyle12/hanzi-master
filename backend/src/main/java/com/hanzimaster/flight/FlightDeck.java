@@ -15,13 +15,14 @@ class FlightDeck {
     private final VocabularyRepository vocabulary;
     private final Map<Integer, List<Word>> pools = new ConcurrentHashMap<>();
 
-    record Question(String prompt, List<String> choices, int correct) {}
-    private record Word(String hanzi, String prompt, Set<String> meanings) {}
+    record Question(String prompt, List<String> choices, int correct, String pinyin) {}
+    private record Word(String hanzi, String prompt, Set<String> meanings, String pinyin) {}
 
     private List<Word> load(int level) {
         Map<String, Word> words = new LinkedHashMap<>();
         for (var v : vocabulary.findByLessonCourseCodeIn(List.of(COURSES.get(level - 1)))) {
             String hanzi = v.getSimplified();
+            if (v.getPinyin() == null || v.getPinyin().isBlank()) continue;
             if (hanzi == null || !hanzi.matches("\\p{IsHan}{1,5}") || v.getMeaningVi() == null) continue;
             String definition = v.getMeaningVi().replaceAll("\\([^)]*\\)", "").strip();
             Set<String> meanings = Arrays.stream(definition.split("[,;/|]"))
@@ -30,7 +31,7 @@ class FlightDeck {
             if (meanings.isEmpty()) continue;
             String prompt = meanings.iterator().next();
             if (prompt.length() <= 36 && !prompt.matches(".*\\p{IsHan}.*")) {
-                words.putIfAbsent(hanzi, new Word(hanzi, prompt, meanings));
+                words.putIfAbsent(hanzi, new Word(hanzi, prompt, meanings, v.getPinyin().strip()));
             }
         }
         if (words.size() < 3) throw new IllegalArgumentException("Cấp HSK này chưa đủ từ để chơi.");
@@ -53,7 +54,7 @@ class FlightDeck {
             }
             if (choices.size() < 3) continue;
             Collections.shuffle(choices);
-            questions.add(new Question(target.prompt, List.copyOf(choices), choices.indexOf(target.hanzi)));
+            questions.add(new Question(target.prompt, List.copyOf(choices), choices.indexOf(target.hanzi), target.pinyin));
             if (questions.size() == 50) break;
         }
         if (questions.isEmpty()) throw new IllegalArgumentException("Chưa đủ đáp án phân biệt cho cấp này.");

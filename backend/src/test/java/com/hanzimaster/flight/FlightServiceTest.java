@@ -17,14 +17,16 @@ class FlightServiceTest {
     private final FlightService service = new FlightService(new FlightDeck(vocab), wallet, time::get);
 
     FlightServiceTest() {
-        var words = List.of(word("天", "trời"), word("天空", "bầu trời / trời"),
-                word("吃", "(Động từ) Ăn, dùng"), word("鱼", "cá"), word("猫", "mèo"));
+        var words = List.of(word("天", "trời", "tiān"), word("天空", "bầu trời / trời", "tiānkōng"),
+                word("吃", "(Động từ) Ăn, dùng", "chī"), word("鱼", "cá", "yú"), word("猫", "mèo", "māo"),
+                word("字", "chữ", " "));
         when(vocab.findByLessonCourseCodeIn(any())).thenReturn(words);
     }
 
-    private Vocabulary word(String hanzi, String meaning) {
+    private Vocabulary word(String hanzi, String meaning, String pinyin) {
         var word = new Vocabulary();
         word.setSimplified(hanzi);
+        word.setPinyin(pinyin);
         word.setMeaningVi(meaning);
         return word;
     }
@@ -50,7 +52,10 @@ class FlightServiceTest {
         assertEquals(5, solo.questions().size());
         for (var q : solo.questions()) {
             assertEquals(3, q.choices().stream().distinct().count());
-            if (q.prompt().equals("ăn")) assertEquals("吃", q.choices().get(q.correct()));
+            if (q.prompt().equals("ăn")) {
+                assertEquals("吃", q.choices().get(q.correct()));
+                assertEquals("chī", q.pinyin());
+            }
             if (q.prompt().equals("trời")) assertFalse(q.choices().contains("天空"));
         }
         assertThrows(IllegalArgumentException.class, () -> match("b", 5));
@@ -144,7 +149,7 @@ class FlightServiceTest {
     void replayMatchesAcceleratingCourseAcrossFiftyGates() {
         var run = new FlightRun();
         var questions = List.of(1, 0, 2, 1).stream()
-                .map(lane -> new FlightDeck.Question("test", List.of("天", "风", "云"), lane)).toList();
+                .map(lane -> new FlightDeck.Question("test", List.of("天", "风", "云"), lane, "test")).toList();
         int end = 0;
         for (int gate = 0; gate < 50; gate++) {
             end += FlightRun.gateTicks(gate);

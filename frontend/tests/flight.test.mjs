@@ -19,11 +19,26 @@ test('speed increases gradually up to 120% and all gates stay aligned', () => {
 })
 
 function steer(flight, lane, end, hz) {
-  while (flight.elapsed < end && !flight.loss) {
+  while (flight.tick < Math.round(end * tickRate) && !flight.loss) {
     if (flight.y >= lanes[lane] + .035 && flight.speed >= 0) flight.flap()
     flight.advance(Math.min(end, flight.elapsed + 1 / hz), questions)
   }
 }
+
+test('only the right lane reveals its reading, on entry and before scoring', () => {
+  const f = new Flight()
+  steer(f, 1, 4.16, 60)
+  assert.equal(f.enteredGate, -1)
+  steer(f, 1, 4.2, 60)
+  assert.equal(f.enteredGate, 0)
+  assert.equal(f.score, 0)
+  steer(f, 1, 5, 60)
+  assert.equal(f.score, 1)
+  steer(f, 0, 8, 60)
+  assert.equal(f.enteredGate, 0)
+  steer(f, 0, 9.3, 60)
+  assert.equal(f.enteredGate, 1)
+})
 
 test('each press gives a single impulse, gravity takes over and a long frame cannot bypass a loss', () => {
   const f = new Flight()
@@ -53,6 +68,7 @@ for (const lane of [0, 2]) {
     const f = new Flight()
     steer(f, lane, period, 60)
     assert.match(f.loss, /Nhầm/)
+    assert.equal(f.enteredGate, -1)
     assert.equal(f.score, 0)
   })
 }

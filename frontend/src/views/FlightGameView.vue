@@ -4,7 +4,7 @@ import { Check, Copy, Plane, Shuffle, X } from 'lucide-vue-next'
 import RewardIcon from '../components/RewardIcon.vue'
 import HolyyPlane from '../components/flight/HolyyPlane.vue'
 import FlightSky from '../components/flight/FlightSky.vue'
-import { columnX, gates, gateWidth, lanes, period, pilotX } from '../components/flight/physics'
+import { columnIndex, columnX, contactDistance, gates, gateWidth, lanes, period, pilotX } from '../components/flight/physics'
 import { useFlight } from '../components/flight/useFlight'
 
 const { level, capacity, invite, error, busy, room, flight, countdown, seconds, active,
@@ -80,26 +80,29 @@ async function copyRoom() {
     <Teleport to="body">
       <div v-if="active && room && question" class="airspace" @pointerdown.prevent="flap" @contextmenu.prevent>
         <FlightSky :level="level" />
-        <div class="course">
-          <div v-if="column && !countdown" class="column" :style="{ left: columnX(seconds)*100+'%', width: gateWidth*100+'%' }">
+        <div class="course" :style="{ '--pilot-x': pilotX * 100 + '%' }">
+          <div v-if="column && !countdown" :key="'gate-' + columnIndex(seconds)" class="column"
+            :style="{ '--offset': columnX(seconds) - pilotX, '--gate-width': gateWidth, '--contact': contactDistance }">
             <div v-for="(gate,i) in gates" :key="i" class="post"
               :style="{top: gate.top*100+'%', bottom: gate.bottom*100+'%'}">
               <i>◆</i>
             </div>
-            <div v-for="(choice,i) in column.choices" :key="i" class="choice" lang="zh"
+            <div v-for="(choice,i) in column.choices" :key="i" class="choice"
+              :class="{ flipped: column.pinyin && i === column.correct && flight.enteredGate === columnIndex(seconds) }"
               :style="{top: lanes[i]*100+'%', fontSize: 'min(5.3cqh,' + Math.min(6.1, 19/choice.length) + 'cqw)'}">
-              {{ choice }}
+              <span class="hanzi" lang="zh">{{ choice }}</span>
+              <span v-if="i === column.correct && flight.enteredGate === columnIndex(seconds)" class="reading" lang="zh-Latn">{{ column.pinyin }}</span>
             </div>
           </div>
 
           <template v-for="(p, i) in others" :key="p.number">
             <div v-if="!p.out" class="craft ghost" :class="'pilot-'+p.number"
-              :style="{top:p.y*100+'%',left:(pilotX*100 - p.number * 1.5)+'%'}">
+              :style="{top:p.y*100+'%', '--trail': p.number * 1.5 + '%'}">
               <HolyyPlane :style="{ transform: 'rotate(' + p.angle + 'deg)' }" />
               <span class="callsign" :class="{ below: i === 1 }">{{ p.name }}</span>
             </div>
           </template>
-          <div v-if="!flight.loss" class="craft mine" :style="{top:flight.y*100+'%', left:pilotX*100+'%'}">
+          <div v-if="!flight.loss" class="craft mine" :style="{top:flight.y*100+'%'}">
             <div v-if="room.capacity > 1" class="pointer"></div>
             <HolyyPlane :style="{ transform: 'rotate('+Math.min(36,flight.speed*44)+'deg)' }" />
           </div>

@@ -2,11 +2,13 @@ export interface Question {
   prompt: string
   choices: string[]
   correct: number
+  pinyin: string
 }
 
 export const lanes = [.25, .54, .83]
 export const gap = .23
 export const gateWidth = .15
+export const contactDistance = gateWidth / 2 + .03
 export const pilotX = .22
 export const period = 5
 export const tickRate = 120
@@ -27,10 +29,10 @@ export const gates = lanes.map((y, i) => ({
   bottom: 1 - y + gap / 2,
 })).concat({ top: lanes[2] + gap / 2, bottom: 0 })
 
-// A question changes just after its gate clears the player. Keep that gate
-// moving off the left edge while the next Vietnamese prompt comes in.
-export const columnIndex = (seconds: number) => Math.floor((seconds - 1.15) / period)
-export const columnX = (seconds: number) => 1.14 - ((seconds - 1.15) % period) * .27
+// Start rendering just off the wider mobile view, without changing the time
+// the gate reaches the pilot (the server uses this same trajectory).
+export const columnIndex = (seconds: number) => Math.floor((seconds - .65) / period)
+export const columnX = (seconds: number) => 1.14 - (seconds - columnIndex(seconds) * period - 1.15) * .27
 
 // Positions are fractions of the playfield, so phone and desktop see the same course.
 export class Flight {
@@ -40,6 +42,7 @@ export class Flight {
   y = .5
   speed = 0
   score = 0
+  enteredGate = -1
   loss = ''
   private flying = false
 
@@ -66,16 +69,16 @@ export class Flight {
       const distance = courseTime(this.elapsed)
       const offset = columnX(distance) - pilotX
       // Count the fuselage, leaving a little room for the wings and propeller.
-      const radius = gateWidth / 2 + .03
       const index = columnIndex(distance)
-      if (index < 0 || offset > radius) continue
-      if (offset < -radius) {
+      if (index < 0 || offset > contactDistance) continue
+      if (offset < -contactDistance) {
         this.score = index + 1
         continue
       }
       const lane = lanes.findIndex(center => Math.abs(center - this.y) <= gap / 2 - .028)
       if (lane < 0) this.loss = 'Va vào cột!'
       else if (lane !== questions[index % questions.length].correct) this.loss = 'Nhầm cửa rồi!'
+      else this.enteredGate = index
     }
   }
 }
