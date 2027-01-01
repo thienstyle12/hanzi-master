@@ -14,6 +14,9 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class LoginGift {
     static final String CODE = "LOGIN_20261228";
+    static final String NEW_YEAR_CODE = "NEW_YEAR_2027";
+    static final LocalDate NEW_YEAR = LocalDate.of(2027, 1, 1);
+    static final LocalDate NEW_YEAR_END = NEW_YEAR.plusDays(3);
     private static final LocalDate DAY = LocalDate.of(2026, 12, 28);
     private final Clock clock;
     private final UserRepository users;
@@ -22,11 +25,13 @@ public class LoginGift {
     @Transactional
     public void deliver(User user) {
         LocalDate day = clock.instant().atZone(StudyProgressService.VN_ZONE).toLocalDate();
-        if (!DAY.equals(day)) return;
+        boolean newYear = !day.isBefore(NEW_YEAR) && day.isBefore(NEW_YEAR_END);
+        if (!newYear && !DAY.equals(day)) return;
+        String code = newYear ? NEW_YEAR_CODE : CODE;
         // The same visit can trigger both Google sign-in and the daily login quest.
         users.findLockedByEmailIgnoreCase(user.getEmail()).orElseThrow();
-        if (!mail.existsByUserIdAndCode(user.getId(), CODE)) {
-            mail.save(UserMail.loginGift(user.getId(), day));
+        if (!mail.existsByUserIdAndCode(user.getId(), code)) {
+            mail.save(newYear ? UserMail.newYearGift(user.getId()) : UserMail.loginGift(user.getId(), day));
         }
     }
 }

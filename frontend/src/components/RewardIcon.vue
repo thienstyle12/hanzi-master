@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import coin from '../assets/minigames/fox-coin.svg'
 import bait from '../assets/minigames/wheel-bait.svg'
+import potion from '../assets/minigames/wheel-potion.svg'
 import skinKey from '../assets/minigames/skin-key.svg'
 
-const icons = { coin, bait, premium: bait, ticket: '/adventure-ticket.png', key: skinKey }
+const icons = { coin, bait, premium: bait, potion, ticket: '/adventure-ticket.png', key: skinKey }
 withDefaults(defineProps<{ kind?: keyof typeof icons }>(), { kind: 'coin' })
-const labels = { coin: 'Xu', bait: 'Mồi câu thường', premium: 'Mồi câu xịn', ticket: 'Vé thám hiểm', key: 'Chìa quay skin' }
+const labels = { coin: 'Xu', bait: 'Mồi câu thường', premium: 'Mồi câu xịn', potion: 'Bình thuốc may mắn', ticket: 'Vé thám hiểm', key: 'Chìa quay skin' }
 </script>
 
 <template>

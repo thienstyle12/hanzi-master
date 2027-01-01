@@ -154,6 +154,12 @@ public class EconomyService {
         UserMail mail = mailRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thư."));
         mail.claim(clock.instant());
+        var items = mail.items();
+        user.setFishingBait(user.getFishingBait() + items.fishingBait());
+        user.setPremiumBait(user.getPremiumBait() + items.premiumBait());
+        user.setLuckPotions(user.getLuckPotions() + items.luckPotions());
+        user.setDungeonTickets(user.getDungeonTickets() + items.dungeonTickets());
+        user.setSkinKeys(user.getSkinKeys() + items.skinKeys());
         adjustCoins(user, mail.getRewardCoins(), "MAIL_GIFT", mail.getTitle());
         return getSummary(email);
     }
@@ -259,7 +265,7 @@ public class EconomyService {
                 mailRepository.findByUserIdOrderByIdDesc(user.getId()).stream()
                         .filter(m -> m.visibleAt(now))
                         .map(m -> new MailDto(m.getId(), m.getTitle(), m.getBody(), m.getSentDate(),
-                                m.getRewardCoins(), m.getExpiresAt(), m.getClaimedAt())).toList(),
+                                m.getRewardCoins(), m.items(), m.getExpiresAt(), m.getClaimedAt())).toList(),
                 recentTx
         );
     }

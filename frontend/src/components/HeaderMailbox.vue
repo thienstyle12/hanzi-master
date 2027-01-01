@@ -4,7 +4,7 @@ import { Check, Clock3, Mail, MailOpen, X } from 'lucide-vue-next'
 import { economyApi, type GiftMail } from '../api/economy'
 import { useEconomyStore } from '../stores/economy'
 import { useAuthStore } from '../stores/auth'
-import coin from '../assets/minigames/fox-coin.svg'
+import RewardIcon from './RewardIcon.vue'
 import CitrusSpin from './CitrusSpin.vue'
 import FishingDialog from './FishingDialog.vue'
 import FoxLogo from './FoxLogo.vue'
@@ -16,6 +16,10 @@ const open = ref(false)
 const now = ref(Date.now())
 const claiming = ref<number | null>(null)
 const error = ref('')
+const itemIcons = {
+  fishingBait: 'bait', premiumBait: 'premium', luckPotions: 'potion',
+  dungeonTickets: 'ticket', skinKeys: 'key',
+} as const
 const messages = computed(() => (wallet.summary?.inbox ?? [])
   .filter(m => m.claimedAt || Date.parse(m.expiresAt) > now.value))
 const pending = computed(() => messages.value.filter(m => !m.claimedAt).length)
@@ -43,7 +47,7 @@ function show() {
   error.value = ''
   open.value = true
   emit('open')
-  if (!wallet.summary && !wallet.loading) void wallet.loadSummary()
+  if (!pending.value && !wallet.loading) void wallet.loadSummary()
 }
 
 async function claim(mail: GiftMail) {
@@ -98,13 +102,17 @@ async function claim(mail: GiftMail) {
           </div>
           <p>{{ mail.body }}</p>
           <div class="gift">
-            <img :src="coin" alt="" width="42" height="42" />
-            <strong>{{ mail.rewardCoins.toLocaleString('vi-VN') }}</strong>
+            <div class="rewards">
+              <strong><RewardIcon />{{ mail.rewardCoins.toLocaleString('vi-VN') }}</strong>
+              <template v-for="(kind, key) in itemIcons" :key="key">
+                <strong v-if="mail.items?.[key]"><RewardIcon :kind="kind" />{{ mail.items[key] }}</strong>
+              </template>
+            </div>
             <span v-if="mail.claimedAt" class="claimed" role="status"><Check :size="17" /> Đã nhận</span>
             <button v-else type="button" class="holyy-btn holyy-btn-primary receive"
               :disabled="claiming !== null" :aria-busy="claiming === mail.id"
-              :aria-label="'Nhận ' + mail.rewardCoins.toLocaleString('vi-VN') + ' xu'" @click="claim(mail)">
-              <span :class="{ invisible: claiming === mail.id }">Nhận</span>
+              :aria-label="'Nhận quà ' + mail.title" @click="claim(mail)">
+              <span :class="{ invisible: claiming === mail.id }">Nhận quà</span>
               <CitrusSpin v-if="claiming === mail.id" compact aria-hidden="true" />
             </button>
           </div>
@@ -152,16 +160,22 @@ h3, .notice, .claimed { font-weight: 800; }
 small { font-size: .76rem; font-weight: 600; color: var(--muted); }
 p { margin: .85rem 0; font-size: .93rem; line-height: 1.6; }
 .gift { background: var(--gold); padding: .65rem; border: 1px solid var(--edge); flex-wrap: wrap; }
-.gift img { width: 2.3rem; }
-.gift strong { font-size: 1.15rem; font-weight: 900; }
+.rewards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .4rem; }
+.rewards strong {
+  display: flex; justify-content: center; align-items: center; gap: .25rem;
+  min-height: 2.8rem; background: var(--paper); border: 1px solid var(--edge);
+  font-size: clamp(.87rem, 4.2vw, 1.1rem); font-weight: 900;
+}
+.rewards strong:only-child { grid-column: 1 / -1; }
+.rewards :deep(.reward-icon) { height: 1.7em; width: 1.7em; }
+.rewards :deep(.reward-ticket) { width: 2.5em; }
+.receive { width: 100%; }
 .receive, .claimed { margin-left: auto; }
 .claimed { color: var(--ok); gap: .22rem; font-size: .85rem; }
 .expiry, [role="alert"] { margin-top: .8rem; color: var(--warn); }
 .notice { display: grid; place-items: center; padding: 1.75rem 0; color: var(--muted); }
 @media (max-width:380px) {
   .gift { gap: .35rem; padding: .45rem; }
-  .gift img { width: 1.8rem; }
-  .gift strong { font-size: 1rem; }
   .receive { padding-inline: .8rem; }
 }
 </style>

@@ -103,7 +103,7 @@ public final class EconomyDtos {
     }
 
     public record MailDto(Long id, String title, String body, java.time.LocalDate sentDate,
-                          int rewardCoins, Instant expiresAt, Instant claimedAt) {}
+                          int rewardCoins, UserMail.Items items, Instant expiresAt, Instant claimedAt) {}
 
     public record EconomySummaryDto(
             int coins,

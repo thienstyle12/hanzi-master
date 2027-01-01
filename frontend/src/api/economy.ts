@@ -84,6 +84,13 @@ export interface GiftMail {
   body: string
   sentDate: string
   rewardCoins: number
+  items?: {
+    fishingBait: number
+    premiumBait: number
+    luckPotions: number
+    dungeonTickets: number
+    skinKeys: number
+  }
   expiresAt: string
   claimedAt: string | null
 }
