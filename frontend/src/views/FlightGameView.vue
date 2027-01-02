@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { Check, Copy, Plane, Shuffle, X } from 'lucide-vue-next'
 import RewardIcon from '../components/RewardIcon.vue'
 import HolyyPlane from '../components/flight/HolyyPlane.vue'
@@ -8,7 +8,12 @@ import { columnIndex, columnX, contactDistance, gates, gateWidth, lanes, period,
 import { useFlight } from '../components/flight/useFlight'
 
 const { level, capacity, invite, error, busy, room, flight, countdown, seconds, active,
-  others, finished, question, column, missed, reset, enter, flap } = useFlight()
+  others, finished, question, column, missed, reset, enter, flap,
+  replayLobby, readyRequested, readyUp, lastMiss } = useFlight()
+const waiting = ref<HTMLElement>()
+watch(replayLobby, visible => {
+  if (visible) waiting.value?.scrollIntoView({ block: 'nearest' })
+}, { flush: 'post' })
 const maps = ['Thung lũng ngọc', 'Đồi hoa đào', 'Núi hoàng hôn', 'Đỉnh trăng xanh']
 const copied = ref('')
 async function copyRoom() {
@@ -58,20 +63,42 @@ async function copyRoom() {
         <p v-if="error" role="alert">{{ error }}</p>
         <p class="tip">Chạm, nhấp chuột hoặc nhấn phím cách để bay qua chữ Hán đúng. Bay đơn chỉ tính điểm. Đấu nhóm, ai trụ lâu nhất sẽ thắng. Hòa thì hoàn phí. Rời trận đang bay tính là bỏ cuộc.</p>
       </div>
-      <div v-else class="ticket waiting" aria-live="polite">
-        <h2>{{ room.matchmaking ? 'Đang ghép trận…' : 'Phòng của bạn' }}</h2>
+      <div v-else ref="waiting" class="ticket waiting" aria-live="polite">
+        <h2 v-if="replayLobby && room.result">{{ room.result === 'WIN' ? 'Bạn thắng!' :
+          room.result === 'DRAW' ? 'Hòa!' : room.result === 'CANCELLED' ? 'Ván đã hủy' : 'Bạn đã thua' }}</h2>
+        <h2 v-else>{{ room.matchmaking ? 'Đang ghép trận…' : 'Phòng của bạn' }}</h2>
+        <div v-if="room.credit" class="fare">
+          <strong>{{ room.result === 'WIN' ? 'Tiền thưởng' : 'Hoàn phí' }} +{{ room.credit }} <RewardIcon /></strong>
+        </div>
+        <p v-if="room.result === 'CANCELLED'" role="alert">Có người mất kết nối hoặc thiếu xu. Chưa trừ phí.</p>
+        <div v-if="replayLobby && lastMiss" class="solution"><strong lang="zh">{{ lastMiss.choices[lastMiss.correct] }}</strong>{{ lastMiss.prompt }}</div>
         <button v-if="!room.matchmaking" class="room-code" @click="copyRoom">
           {{ room.code }} <Check v-if="copied === room.code" /><Copy v-else />
         </button>
         <div class="seats">
           <div v-for="n in room.capacity" :key="n">
-            <HolyyPlane :class="{ empty: n > room.players.length }" />
+            <HolyyPlane :class="{ empty: n > room.players.length, standby: replayLobby && !room.ready.includes(n) }" />
             {{ room.players[n-1]?.self ? 'Bạn' : room.players[n-1]?.name ?? 'Đang chờ' }}
+            <template v-if="replayLobby && room.players[n-1]">
+              <div v-if="room.result && room.result !== 'CANCELLED'">★ {{ room.players[n-1].score }}</div>
+              <span v-if="room.ready.includes(n)" class="ready">✓ Sẵn sàng</span>
+              <span v-else class="pending">Chưa sẵn sàng</span>
+            </template>
           </div>
         </div>
-        <p v-if="!active">50 <RewardIcon /> / người</p>
-        <p v-if="!active">{{ room.matchmaking ? 'Tìm phi công cùng cấp HSK.' : 'Gửi mã phòng cho bạn bè.' }}
-          Đủ {{ room.capacity }} người sẽ tự động cất cánh.</p>
+        <template v-if="replayLobby">
+          <p class="tip">{{ room.players.length < room.capacity ? 'Mời thêm bạn bằng mã phòng bên trên.' :
+            'Khi tất cả sẵn sàng, ván mới sẽ bắt đầu sau 3 giây.' }}</p>
+          <button class="primary" :disabled="readyRequested" @click="readyUp">
+            <template v-if="readyRequested">Đang chờ · {{ room.ready.length }}/{{ room.capacity }} sẵn sàng</template>
+            <template v-else>Sẵn sàng · 50 <RewardIcon /></template>
+          </button>
+        </template>
+        <template v-else-if="!active">
+          <p>50 <RewardIcon /> / người</p>
+          <p>{{ room.matchmaking ? 'Tìm phi công cùng cấp HSK.' : 'Gửi mã phòng cho bạn bè.' }}
+            Đủ {{ room.capacity }} người sẽ tự động cất cánh.</p>
+        </template>
         <p v-if="error" role="alert">{{ error }}</p>
         <button @click="reset">Rời phòng</button>
       </div>
@@ -114,7 +141,9 @@ async function copyRoom() {
             <b>★ {{ flight.score }}</b>
             <span v-for="p in others" :key="p.number" :class="{ out:p.out }"><span class="pilot-name">{{ p.name }}</span> · {{ p.score }} {{ p.out ? '×' : '' }}</span>
           </div>
-          <button class="exit" aria-label="Thoát chuyến bay" @pointerdown.stop @click="reset"><X /></button>
+          <button class="exit" :aria-label="flight.loss ? 'Rời phòng' : 'Thoát chuyến bay'" @pointerdown.stop @click="reset">
+            <X :size="18" /><span v-if="flight.loss && !finished">Rời phòng</span>
+          </button>
           <div v-if="countdown" class="count-in">
             <strong>{{ countdown }}</strong>
             {{ room.capacity === 1 ? 'Chuẩn bị cất cánh' : 'Máy bay có dấu ▼ là của bạn' }}

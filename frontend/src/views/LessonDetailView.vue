@@ -2,7 +2,8 @@
 import RewardText from '../components/RewardText.vue'
 import RewardIcon from '../components/RewardIcon.vue'
 import CitrusSpin from '../components/CitrusSpin.vue'
-import { BookOpen, BookOpenCheck, Camera, Gamepad2, Layers, ListOrdered, Lock, PenTool, Sparkles, Square, Unlock, Volume2, Zap } from 'lucide-vue-next'
+import LessonActivityArt from '../components/LessonActivityArt.vue'
+import { BookOpen, Gamepad2, Layers, Lock, PenTool, Square, Unlock, Volume2 } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { HanziCharacter } from '../api/curriculum'
@@ -235,61 +236,59 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
               <strong class="text-white">{{ lesson.cumulativeStats.totalVocabUpToLesson }}</strong> từ vựng
             </div>
 
-            <div class="flex flex-wrap gap-2.5 pt-1">
+            <div class="activities">
               <button
                 type="button"
                 :disabled="enrolling"
                 :aria-busy="enrolling"
                 :aria-label="enrolling ? 'Đang tạo thẻ' : undefined"
                 @click="startLessonFlashcards"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-gold text-xs disabled:opacity-100 disabled:cursor-wait"
+                class="activity cards"
               >
-                <span class="inline-flex items-center gap-[0.4rem]" :class="{ invisible: enrolling }">
-                  <Sparkles class="h-4 w-4" />
-                  Học Flashcard (FSRS)
-                </span>
+                <LessonActivityArt kind="cards" />
+                <span>Học Flashcard<br />(FSRS)</span>
                 <CitrusSpin v-if="enrolling" compact aria-hidden="true" />
               </button>
               <RouterLink
                 :to="`/lessons/${lesson.id}/drill`"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-orange text-xs"
+                class="activity drill"
               >
-                <Zap class="h-4 w-4 text-amber-200" />
-                Luyện phản xạ mặt chữ
+                <LessonActivityArt kind="drill" />
+                <span>Luyện phản xạ<br />mặt chữ</span>
               </RouterLink>
               <RouterLink
                 :to="`/lessons/${lesson.id}/sentence-write`"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-vermilion text-xs"
+                class="activity write"
               >
-                <PenTool class="h-4 w-4 text-amber-100" />
-                Viết lại câu bằng tay
+                <LessonActivityArt kind="write" />
+                <span>Viết lại câu<br />bằng tay</span>
               </RouterLink>
               <RouterLink
                 :to="`/lessons/${lesson.id}/sentences`"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-amber text-xs"
+                class="activity talk"
               >
-                <ListOrdered class="h-4 w-4 text-amber-100" />
-                Luyện câu &amp; Hội thoại
+                <LessonActivityArt kind="talk" />
+                <span>Luyện câu &amp;<br />Hội thoại</span>
               </RouterLink>
               <RouterLink v-if="hasPractice" :to="{ query: { tab: 'practice' } }"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-indigo text-xs">
-                <BookOpenCheck class="h-4 w-4" />
-                Luyện ngữ pháp · Bài {{ lesson.lessonNumber - 1 }}–{{ lesson.lessonNumber }}
+                class="activity book">
+                <LessonActivityArt kind="grammar" />
+                <span>Luyện ngữ pháp<br />Bài {{ lesson.lessonNumber - 1 }}–{{ lesson.lessonNumber }}</span>
               </RouterLink>
               <RouterLink
                 v-if="!isHsk4 && lesson.lessonNumber % 3 === 0"
                 :to="`/lessons/${lesson.id}/sentences?tab=passage`"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-indigo text-xs"
+                class="activity book"
               >
-                <BookOpenCheck class="h-4 w-4" />
-                Đọc dịch đoạn tổng hợp
+                <LessonActivityArt kind="read" />
+                <span>Đọc dịch đoạn<br />tổng hợp</span>
               </RouterLink>
               <RouterLink
                 :to="`/lessons/${lesson.id}/handwriting`"
-                class="holyy-btn holyy-btn-feat holyy-btn-feat-crimson text-xs"
+                class="activity photo"
               >
-                <Camera class="h-4 w-4 text-amber-100" />
-                Chụp ảnh viết tay
+                <LessonActivityArt kind="photo" />
+                <span>Chụp ảnh<br />viết tay</span>
               </RouterLink>
             </div>
           </div>
@@ -560,3 +559,63 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
     <HanziStrokeModal :character="selectedHanzi" @close="selectedHanzi = null" />
   </div>
 </template>
+
+<style scoped>
+.activities {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  width: 100%;
+  container-type: inline-size;
+  padding: 4px 0;
+}
+.activity {
+  --ink: #281720;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 34%;
+  justify-items: center;
+  width: min(150px, calc((100% - 56px) / 5));
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  background: radial-gradient(ellipse at 50% 78%, #fff9, transparent 78%), var(--tile);
+  color: var(--ink);
+  box-shadow: 4px 4px var(--ink);
+  cursor: pointer;
+  text-align: center;
+  font-size: clamp(11px, 1.85cqw, 14px);
+  line-height: 1.14;
+  font-weight: 850;
+  transition: transform .16s, box-shadow .16s;
+}
+.activities:has(:nth-child(6)) .activity { width: min(150px, calc((100% - 70px) / 6)); font-size: clamp(11px, 1.56cqw, 14px) }
+.cards { --tile: #ffcf57 }
+.drill { --tile: #83e3c1 }
+.write { --tile: #ffae78 }
+.talk { --tile: #86d8fa }
+.book { --tile: #c0afff }
+.photo { --tile: #ff9eae }
+.activity svg { height: 100%; max-width: 100%; padding-top: 3% }
+.activity > span { display: grid; place-content: center; background: #fff8e9; width: 100%; border-top: 2px solid var(--ink) }
+.activity:focus-visible { outline: 3px solid white; outline-offset: 4px }
+.activity:disabled { cursor: wait }
+.activity:disabled svg { visibility: hidden }
+.activity :deep(.fg-citrusspin.compact) { height: 66% }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .activity:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 4px 7px var(--ink) }
+}
+.activity:active:not(:disabled) { transform: translate(3px,3px); box-shadow: 1px 1px var(--ink) }
+@container (max-width: 680px) {
+  .activities .activity, .activities:has(:nth-child(6)) .activity {
+    width: min(145px, calc((100% - 28px) / 3));
+    font-size: clamp(10px, 3cqw, 14px);
+  }
+}
+@container (max-width: 300px) {
+  .activities .activity, .activities:has(:nth-child(6)) .activity {
+    width: calc((100% - 14px) / 2);
+    font-size: 4.4cqw;
+  }
+}
+</style>

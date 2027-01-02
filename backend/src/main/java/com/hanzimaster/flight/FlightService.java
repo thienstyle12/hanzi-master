@@ -30,17 +30,25 @@ public class FlightService {
     }
 
     public record Entry(int level, int capacity, boolean matchmaking, String code) {}
-    public record State(String code, UUID seat, int tick, List<Integer> taps, boolean needDeck) {}
+    public record State(String code, UUID seat, int tick, List<Integer> taps, boolean needDeck,
+                        int round, boolean ready) {
+        public State(String code, UUID seat, int tick, List<Integer> taps, boolean needDeck) {
+            this(code, seat, tick, taps, needDeck, 0, false);
+        }
+    }
     public record Pilot(int number, String name, double y, int score, boolean out, boolean self, int tick, double speed) {}
     public record Snapshot(String code, UUID seat, int level, int capacity, boolean matchmaking,
                            long now, long startsAt, boolean paid, String result, int credit,
-                           List<Pilot> players, List<FlightDeck.Question> questions) {}
+                           List<Pilot> players, List<FlightDeck.Question> questions, int round, List<Integer> ready) {}
 
     private static class Player {
         final UUID seat = UUID.randomUUID();
         final String name;
         long seen;
-        final FlightRun run = new FlightRun();
+        FlightRun run = new FlightRun();
+        boolean left;
+        boolean ready;
+        String lastResult = "";
         boolean quit;
 
         Player(long now, String name) { seen = now; this.name = name; }
@@ -51,9 +59,10 @@ public class FlightService {
         final int level;
         final int capacity;
         final boolean matchmaking;
-        final List<FlightDeck.Question> questions;
+        List<FlightDeck.Question> questions;
         final Map<String, Player> players = new LinkedHashMap<>();
-        final String match = "Phi công Holyy · " + UUID.randomUUID();
+        String match = "Phi công Holyy · " + UUID.randomUUID();
+        int round;
         long startsAt;
         boolean paid;
         boolean settled;
@@ -72,37 +81,76 @@ public class FlightService {
             return startsAt != 0 && now >= startsAt;
         }
 
+        // Keep private seats, scores and the invite code, but never reuse a paid match.
+        void returnToLobby(long now) {
+            players.values().removeIf(p -> p.left || now - p.seen > TIMEOUT_MS);
+            players.forEach((user, p) -> {
+                p.lastResult = resultFor(user);
+                p.ready = false;
+            });
+            round++;
+            startsAt = 0;
+            paid = settled = cancelled = false;
+            winner = null;
+        }
+
+        void prepareReplay(List<FlightDeck.Question> deck, long now) {
+            questions = deck;
+            match = "Phi công Holyy · " + UUID.randomUUID();
+            players.values().forEach(p -> {
+                p.run = new FlightRun();
+                p.quit = p.ready = false;
+                p.lastResult = "";
+            });
+            startsAt = now + COUNTDOWN_MS;
+        }
+
+        void stopCountdown() {
+            if (startsAt != 0 && round > 0) {
+                round++;
+                players.values().forEach(p -> p.ready = false);
+            }
+            startsAt = 0;
+        }
+
         boolean expired(long now) {
             if (!started(now)) {
-                if (players.values().removeIf(p -> now - p.seen > TIMEOUT_MS)) startsAt = 0;
+                if (players.values().removeIf(p -> now - p.seen > TIMEOUT_MS)) stopCountdown();
                 return players.isEmpty();
             }
             return players.values().stream().allMatch(p -> now - p.seen > TIMEOUT_MS);
         }
 
         void remove(String user, long now) {
-            if (started(now)) {
+            if (started(now) && paid) {
                 // Keep indices and final scores stable for the remaining pilots.
                 Player p = players.get(user);
+                p.left = true;
                 if (!p.run.out) p.quit = true;
             } else {
                 players.remove(user);
-                startsAt = 0;
+                stopCountdown();
             }
+        }
+
+        String resultFor(String user) {
+            return cancelled ? "CANCELLED" : !settled ? "" :
+                    winner == null ? "DRAW" : winner.equals(user) ? "WIN" : "LOSE";
         }
 
         Snapshot snapshot(String user, long now, boolean needDeck) {
             var pilots = new ArrayList<Pilot>();
+            var ready = new ArrayList<Integer>();
             Player self = players.get(user);
             for (Player p : players.values()) {
                 pilots.add(new Pilot(pilots.size() + 1, p.name, p.run.y, p.run.score, p.run.out || p.quit,
                         p == self, p.run.tick, p.run.speed));
+                if (p.ready) ready.add(pilots.size());
             }
-            String result = cancelled ? "CANCELLED" : !settled ? "" :
-                    winner == null ? "DRAW" : winner.equals(user) ? "WIN" : "LOSE";
+            String result = startsAt == 0 ? self.lastResult : resultFor(user);
             int credit = "WIN".equals(result) ? FlightWallet.prize(capacity) : "DRAW".equals(result) ? FlightWallet.FEE : 0;
             return new Snapshot(code, self.seat, level, capacity, matchmaking, now, startsAt, paid, result, credit, pilots,
-                    startsAt != 0 && needDeck ? questions : List.of());
+                    startsAt != 0 && needDeck ? questions : List.of(), round, ready);
         }
     }
 
@@ -151,7 +199,7 @@ public class FlightService {
                 if (!solo) rooms.put(room.code, room);
             }
             room.players.put(user, new Player(now, name));
-            if (room.players.size() == room.capacity) room.startsAt = now + COUNTDOWN_MS;
+            if (room.round == 0 && room.players.size() == room.capacity) room.startsAt = now + COUNTDOWN_MS;
             return room.snapshot(user, now, true);
         }
     }
@@ -160,10 +208,20 @@ public class FlightService {
         long now = clock.getAsLong();
         Room room = rooms.get(state.code);
         Player player = room == null ? null : room.players.get(user);
-        if (player == null || !player.seat.equals(state.seat) || now - player.seen > TIMEOUT_MS) {
+        if (player == null || player.left || !player.seat.equals(state.seat) || now - player.seen > TIMEOUT_MS) {
             throw new IllegalArgumentException("Bạn đã rời phòng hoặc mất kết nối.");
         }
         player.seen = now;
+        // Reject old taps and ready signals even if a delayed request uses a valid seat.
+        if (state.round != room.round) return room.snapshot(user, now, true);
+        if (room.startsAt == 0 && room.round > 0 && state.ready) {
+            player.ready = true;
+            if (room.players.size() == room.capacity && room.players.values().stream()
+                    .allMatch(p -> p.ready && now - p.seen <= TIMEOUT_MS)) {
+                room.prepareReplay(deck.draw(room.level), now);
+            }
+            return room.snapshot(user, now, true);
+        }
         if (room.started(now) && !room.cancelled && !room.settled) {
             if (!room.paid) {
                 if (now - room.startsAt > 5000 || room.players.values().stream().anyMatch(p -> p.seen < room.startsAt - COUNTDOWN_MS)) {
@@ -177,13 +235,14 @@ public class FlightService {
                     }
                 }
             }
+            if (room.cancelled && !room.matchmaking) room.returnToLobby(now);
             if (room.paid && room.capacity > 1) {
                 long elapsed = (now - room.startsAt) * FlightRun.HZ / 1000;
                 if (state.taps == null || state.taps.size() > 600 || state.taps.stream().anyMatch(Objects::isNull)
                         || state.tick > elapsed + FlightRun.HZ) {
                     throw new IllegalArgumentException("Dữ liệu chuyến bay không hợp lệ.");
                 }
-                player.run.advance(state.tick, state.taps, room.questions);
+                if (!player.quit) player.run.advance(state.tick, state.taps, room.questions);
                 decide(room, now);
             }
         }
@@ -193,7 +252,7 @@ public class FlightService {
     public synchronized long watch(String user, String code, UUID seat) {
         var room = rooms.get(code);
         var player = room == null ? null : room.players.get(user);
-        if (player == null || !player.seat.equals(seat) || room.capacity < 2 || room.startsAt == 0
+        if (player == null || player.left || !player.seat.equals(seat) || room.capacity < 2 || room.startsAt == 0
                 || room.cancelled || room.settled || clock.getAsLong() - player.seen > TIMEOUT_MS) {
             throw new IllegalArgumentException("Bạn không ở trong chuyến bay này.");
         }
@@ -230,14 +289,14 @@ public class FlightService {
             }
         }
         var pilots = room.players.entrySet().stream().filter(e -> !e.getValue().quit).toList();
-        var live = pilots.stream().filter(e -> !e.getValue().run.out && e.getValue().run.tick < FlightRun.LIMIT).toList();
-        if (live.size() > 1) return;
+        // Let the last pilot finish the course while eliminated players spectate.
+        if (pilots.stream().anyMatch(e -> !e.getValue().run.out && e.getValue().run.tick < FlightRun.LIMIT)) return;
         int longest = pilots.stream().mapToInt(e -> e.getValue().run.tick).max().orElse(-1);
         var leaders = pilots.stream().filter(e -> e.getValue().run.tick == longest).toList();
-        if (!live.isEmpty() && (leaders.size() != 1 || leaders.getFirst().getValue() != live.getFirst().getValue())) return;
         String winner = leaders.size() == 1 ? leaders.getFirst().getKey() : null;
         wallet.settle(room.match, winner);
         room.winner = winner;
         room.settled = true;
+        if (!room.matchmaking) room.returnToLobby(now);
     }
 }

@@ -40,7 +40,11 @@ class FlightServiceTest {
     }
 
     private FlightService.Snapshot sync(String user, FlightService.Snapshot room, int tick) {
-        return service.sync(user, new FlightService.State(room.code(), room.seat(), tick, List.of(), true));
+        return service.sync(user, new FlightService.State(room.code(), room.seat(), tick, List.of(), true, room.round(), false));
+    }
+
+    private FlightService.Snapshot ready(String user, FlightService.Snapshot room) {
+        return service.sync(user, new FlightService.State(room.code(), room.seat(), 0, List.of(), true, room.round(), true));
     }
 
     @Test
@@ -92,7 +96,15 @@ class FlightServiceTest {
         assertTrue(sync("b", b, 0).paid());
         time.addAndGet(2500);
         sync("a", a, 300);
-        var win = service.sync("b", new FlightService.State(b.code(), b.seat(), 300, List.of(145, 210, 275), true));
+        var flying = service.sync("b", new FlightService.State(b.code(), b.seat(), 300, List.of(145, 210, 275), true));
+        assertEquals("", flying.result());
+        assertEquals(0, flying.credit());
+        assertTrue(flying.players().getFirst().out());
+        assertEquals(300, sync("a", a, 300).players().getLast().tick());
+        assertEquals(b.startsAt(), service.watch("a", a.code(), a.seat()));
+        verify(wallet, never()).settle(anyString(), any());
+        time.addAndGet(2500);
+        var win = sync("b", b, 600);
         assertEquals("WIN", win.result());
         assertEquals(90, win.credit());
         assertTrue(win.players().getFirst().out());
@@ -101,6 +113,92 @@ class FlightServiceTest {
         service.cleanup();
         verify(wallet).charge(anyString(), eq(List.of("a", "b")));
         verify(wallet).settle(anyString(), eq("b"));
+    }
+
+    @Test
+    void samePrivateSeatsReplayWithFreshRunsAndOneNewPotOnlyAfterBothReady() {
+        var a = join("a", "");
+        var b = join("b", a.code());
+        time.addAndGet(5500);
+        sync("a", a, 300);
+        var endB = sync("b", b, 300);
+        var endA = sync("a", a, 300);
+        assertEquals(1, endA.round());
+        assertEquals("DRAW", endA.result());
+        assertEquals(0, endA.startsAt());
+        assertTrue(ready("b", b).ready().isEmpty());
+        assertEquals(List.of(1), ready("a", endA).ready());
+        assertEquals(0, ready("a", endA).startsAt());
+        var replay = ready("b", endB);
+        assertEquals(a.code(), replay.code());
+        assertEquals(b.seat(), replay.seat());
+        assertEquals(time.get() + 3000, replay.startsAt());
+        assertTrue(replay.players().stream().allMatch(p -> !p.out() && p.tick() == 0 && p.score() == 0));
+        assertFalse(replay.questions().isEmpty());
+        assertEquals(replay.questions(), sync("a", endA, 0).questions());
+        assertEquals("", replay.result());
+        time.addAndGet(2999);
+        assertFalse(sync("a", endA, 0).paid());
+        verify(wallet).charge(anyString(), anyList());
+        time.incrementAndGet();
+        assertFalse(sync("a", a, 600).paid());
+        assertTrue(sync("a", endA, 0).paid());
+        time.addAndGet(2500);
+        sync("a", endA, 300);
+        assertEquals(2, sync("b", replay, 300).round());
+        var matches = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(wallet, times(2)).charge(matches.capture(), eq(List.of("a", "b")));
+        assertEquals(2, matches.getAllValues().stream().distinct().count());
+        for (var match : matches.getAllValues()) verify(wallet).settle(eq(match), isNull());
+    }
+
+    @Test
+    void spectatorCanLeaveAndAnotherPilotCanJoinWithoutStartingOrChargingEarly() {
+        var a = join("a", "");
+        var b = join("b", a.code());
+        time.addAndGet(5500);
+        assertTrue(sync("a", a, 300).players().getFirst().out());
+        service.leave("a", a.code(), a.seat());
+        assertThrows(IllegalArgumentException.class, () -> sync("a", a, 300));
+        var end = sync("b", b, 300);
+        assertEquals(1, end.players().size());
+        assertEquals("DRAW", end.result());
+        ready("b", end);
+        var c = join("c", b.code());
+        assertEquals(0, c.startsAt());
+        assertEquals("", c.result());
+        assertTrue(ready("c", c).startsAt() > 0);
+        service.leave("c", c.code(), c.seat());
+        time.addAndGet(3100);
+        var waiting = sync("b", end, 0);
+        assertEquals(0, waiting.startsAt());
+        assertTrue(waiting.ready().isEmpty());
+        assertEquals(0, join("d", b.code()).startsAt());
+        verify(wallet).charge(anyString(), anyList());
+    }
+
+    @Test
+    void threePrivatePlayersWaitForTheLastPilotThenAllMustOptIn() {
+        var a = service.enter("a", new FlightService.Entry(4, 3, false, ""));
+        var b = join("b", a.code());
+        var c = join("c", a.code());
+        time.addAndGet(5500);
+        sync("a", a, 300);
+        sync("b", b, 300);
+        var last = service.sync("c", new FlightService.State(c.code(), c.seat(), 300, List.of(145, 210, 275), true));
+        assertEquals("", last.result());
+        assertEquals(2, last.players().stream().filter(FlightService.Pilot::out).count());
+        assertTrue(ready("b", b).ready().isEmpty());
+        time.addAndGet(2500);
+        var result = sync("c", c, 600);
+        assertEquals(135, result.credit());
+        assertEquals(0, ready("a", sync("a", a, 300)).startsAt());
+        assertEquals(0, ready("c", result).startsAt());
+        var replay = ready("b", sync("b", b, 300));
+        assertEquals(time.get() + 3000, replay.startsAt());
+        assertEquals(4, replay.level());
+        verify(wallet).charge(anyString(), eq(List.of("a", "b", "c")));
+        verify(wallet).settle(anyString(), eq("c"));
     }
 
     @Test
@@ -141,7 +239,9 @@ class FlightServiceTest {
         service.leave("b", b.code(), b.seat());
         assertEquals("", sync("a", a, 0).result());
         service.leave("c", c.code(), c.seat());
-        assertEquals(135, sync("a", a, 0).credit());
+        assertEquals("", sync("a", a, 0).result());
+        time.addAndGet(2500);
+        assertEquals(135, sync("a", a, 300).credit());
         verify(wallet).settle(anyString(), eq("a"));
     }
 
@@ -176,8 +276,9 @@ class FlightServiceTest {
         time.addAndGet(3000);
         sync("host", host, 0);
         time.addAndGet(5100);
-        var win = service.sync("host", new FlightService.State(host.code(), host.seat(), 400,
+        var flying = service.sync("host", new FlightService.State(host.code(), host.seat(), 400,
                 List.of(145, 210, 275, 340), true));
-        assertEquals("WIN", win.result());
+        assertEquals("", flying.result());
+        assertEquals("WIN", sync("host", host, 600).result());
     }
 }
