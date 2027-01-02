@@ -290,6 +290,14 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
                 <LessonActivityArt kind="photo" />
                 <span>Chụp ảnh<br />viết tay</span>
               </RouterLink>
+              <svg v-for="side in ['left', 'right']" :key="side" class="activity-arrow" :class="side"
+                viewBox="0 0 120 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 24Q34 66 105 53M79 34Q95 43 108 53Q90 63 82 75"
+                  stroke="#3b1b14" stroke-width="9" transform="translate(0 2)" />
+                <path d="M16 24Q34 66 105 53M79 34Q95 43 108 53Q90 63 82 75"
+                  stroke="#fff7db" stroke-width="6" />
+                <path d="M21 58l-7 3M32 68l-5 7M46 73l-1 6" stroke="#ffdf75" stroke-width="3.5" />
+              </svg>
             </div>
           </div>
         </div>
@@ -345,7 +353,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
           <article
             v-for="ch in writingCards"
             :key="ch.key"
-            class="holyy-card flex flex-col justify-between p-4"
+            class="study-card flex flex-col justify-between p-4"
           >
             <div>
               <div class="flex items-start justify-between gap-3">
@@ -361,7 +369,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
                   </button>
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                      <button type="button" class="text-sm font-bold text-rose-600 break-all enabled:cursor-pointer"
+                      <button type="button" class="study-accent text-sm font-bold break-all enabled:cursor-pointer"
                         :disabled="store.showPinyin"
                         :aria-label="!store.showPinyin && !revealedWritingKeys.has(ch.key) ? 'Hiện Pinyin của ' + ch.charValue : undefined"
                         @click="toggleWritingPinyin(ch.key)">
@@ -387,7 +395,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
                     <p v-else class="text-xs text-stone-500">{{ ch.partOfSpeech }}</p>
                     <span
                       v-if="(ch.strokeCount ?? 0) >= 9"
-                      class="mt-1 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                      class="study-tag mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold"
                     >
                       Nhiều nét · Ôn dày
                     </span>
@@ -397,16 +405,16 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
 
               <div v-if="formatDecomposition(ch.decomposition)" class="mt-3 text-xs text-stone-500">
                 Chiết tự:
-                <span class="rounded bg-stone-100 px-1.5 py-0.5 font-medium text-stone-700">
+                <span class="study-decomposition rounded px-1.5 py-0.5 font-medium text-stone-700">
                   {{ formatDecomposition(ch.decomposition) }}
                 </span>
               </div>
 
-              <div v-if="ch.example" class="lesson-hanzi-note mt-3 border-l-4 border-[#EA580C] bg-[#FFF7ED] p-2.5 text-sm text-[#7C2D12]">
+              <div v-if="ch.example" class="study-note mt-3 p-2.5 text-sm">
                 <p class="hanzi-font text-lg">{{ ch.example }}</p>
                 <p class="text-xs">{{ ch.translation }}</p>
               </div>
-              <p v-if="ch.mnemonicVi" class="lesson-hanzi-note mt-2.5 border-l-4 border-[#EA580C] bg-[#FFF7ED] p-2.5 text-xs leading-relaxed text-[#7C2D12]">
+              <p v-if="ch.mnemonicVi" class="study-note mt-2.5 p-2.5 text-xs leading-relaxed">
                 <strong>Mẹo nhớ:</strong> {{ ch.mnemonicVi }}
               </p>
 
@@ -425,7 +433,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
             <button
               type="button"
               @click="selectedHanzi = ch"
-              class="holyy-btn holyy-btn-soft lesson-hanzi-cta mt-4 w-full py-2 text-xs"
+              class="holyy-btn holyy-btn-soft study-action mt-4 w-full py-2 text-xs"
             >
               Xem nét &amp; Tập viết
             </button>
@@ -445,10 +453,10 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
         <article
           v-for="vocab in lesson.vocabularies"
           :key="vocab.id"
-          class="holyy-card p-4"
+          class="study-card p-4"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-baseline gap-3">
+            <div class="flex min-w-0 flex-wrap items-baseline gap-3">
               <span class="hanzi-font text-2xl font-bold text-stone-900">{{ vocab.simplified }}</span>
               <button
                 type="button"
@@ -459,7 +467,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
               >
                 {{ isVocabPinyinVisible(vocab.id) ? vocab.pinyin : 'Hiện Pinyin' }}
               </button>
-              <span v-if="vocab.partOfSpeech" class="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+              <span v-if="vocab.partOfSpeech" class="study-tag rounded px-2 py-0.5 text-xs font-medium">
                 {{ vocab.partOfSpeech }}
               </span>
             </div>
@@ -467,12 +475,12 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
             <button
               type="button"
               @click="toggleSpeak(`ld-vocab-${vocab.id}`, vocab.simplified)"
-              class="holyy-btn px-3 py-1.5 text-xs"
+              class="holyy-btn study-action px-3 py-1.5 text-xs"
               :class="isPlaying(`ld-vocab-${vocab.id}`) ? 'holyy-btn-ink' : 'holyy-btn-secondary'"
               :title="getTitle(`ld-vocab-${vocab.id}`, 'Nghe phát âm từ vựng')"
             >
               <Square v-if="isPlaying(`ld-vocab-${vocab.id}`)" class="h-3.5 w-3.5 fill-current" />
-              <Volume2 v-else class="h-3.5 w-3.5 text-rose-600" />
+              <Volume2 v-else class="h-3.5 w-3.5" />
               {{ getLabel(`ld-vocab-${vocab.id}`, 'Nghe') }}
             </button>
           </div>
@@ -481,7 +489,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
 
           <div
             v-if="vocab.exampleSentenceZh"
-            class="mt-3 rounded-xl border border-stone-100 bg-stone-50 p-3 text-sm"
+            class="study-note mt-3 rounded-r-xl p-3 text-sm"
           >
             <div class="flex items-center justify-between gap-2">
               <span class="hanzi-font font-semibold text-stone-900">{{ vocab.exampleSentenceZh }}</span>
@@ -498,7 +506,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
             </div>
             <p
               v-if="vocab.exampleSentencePinyin && isVocabPinyinVisible(vocab.id)"
-              class="mt-0.5 text-xs text-rose-700"
+              class="study-accent mt-0.5 text-xs"
             >
               {{ vocab.exampleSentencePinyin }}
             </p>
@@ -521,10 +529,10 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
         <article
           v-for="gp in lesson.grammarPoints"
           :key="gp.id"
-          class="holyy-card p-5"
+          class="study-card p-5"
         >
           <h3 class="text-base font-bold text-stone-900">{{ gp.title }}</h3>
-          <div class="mt-2 inline-block rounded-lg bg-rose-50 px-3 py-1.5 hanzi-font text-sm font-semibold text-rose-800">
+          <div class="study-pattern mt-2 inline-block rounded-lg px-3 py-1.5 hanzi-font text-sm font-semibold">
             {{ gp.pattern }}
           </div>
           <p class="mt-3 text-sm leading-relaxed text-stone-700">{{ gp.explanationVi }}</p>
@@ -533,7 +541,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
             <div
               v-for="(ex, idx) in gp.examples"
               :key="idx"
-              class="rounded-xl bg-stone-50 p-3 text-sm"
+              class="study-note rounded-r-xl p-3 text-sm"
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="hanzi-font font-semibold text-stone-900">{{ ex.zh }}</span>
@@ -548,7 +556,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
                   <Volume2 v-else class="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p v-if="store.showPinyin" class="mt-0.5 text-xs text-rose-700">{{ ex.pinyin }}</p>
+              <p v-if="store.showPinyin" class="study-accent mt-0.5 text-xs">{{ ex.pinyin }}</p>
               <p class="mt-0.5 text-xs text-stone-600">{{ ex.vi }}</p>
             </div>
           </div>
@@ -561,7 +569,69 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
 </template>
 
 <style scoped>
+/* Use the same sequence in all three tabs, independent of the number of columns. */
+.study-card:nth-of-type(8n + 1) { --edge: #ed9650; --ink: #7e370b }
+.study-card:nth-of-type(8n + 2) { --edge: #4ab89e; --ink: #105d50 }
+.study-card:nth-of-type(8n + 3) { --edge: #739ee9; --ink: #224b88 }
+.study-card:nth-of-type(8n + 4) { --edge: #de839f; --ink: #862f50 }
+.study-card:nth-of-type(8n + 5) { --edge: #a28ae0; --ink: #543891 }
+.study-card:nth-of-type(8n + 6) { --edge: #e3b037; --ink: #724705 }
+.study-card:nth-of-type(8n + 7) { --edge: #65b6c9; --ink: #115963 }
+.study-card:nth-of-type(8n)     { --edge: #99bb57; --ink: #3e5813 }
+.study-card {
+  --paper: var(--night-panel, #fff);
+  --line: var(--night-ink, #302520);
+  --accent: var(--ink);
+  --wash: color-mix(in srgb, var(--edge) 10%, var(--paper));
+  --tint: color-mix(in srgb, var(--edge) 26%, white);
+  --stripe: color-mix(in srgb, var(--edge) 83%, #634939);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  box-shadow: 5px 5px var(--edge);
+  overflow-wrap: anywhere;
+}
+html.dark .study-card {
+  --accent: color-mix(in srgb, var(--edge) 44%, white);
+  --stripe: var(--edge);
+  color: #fff8ef;
+}
+.study-decomposition { background: var(--night-raised, #f6f4f1) }
+.study-note {
+  background: var(--wash);
+  border-left: 4px solid var(--stripe);
+  color: var(--night-paper, #423733);
+}
+.study-tag, .study-accent, .study-note strong { color: var(--accent) }
+.study-tag { background: var(--wash) }
+.study-pattern { background: var(--tint); color: var(--ink) }
+.study-card .lesson-hanzi-tile {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--edge) 10%, white), color-mix(in srgb, var(--edge) 30%, white)) !important;
+  color: #241e1c !important;
+}
+.study-card :is(.holyy-chip, .holyy-btn-icon) {
+  color: var(--accent) !important;
+  background: var(--paper) !important;
+}
+.study-card :is(.study-action, .holyy-chip--active) {
+  background: var(--tint) !important;
+  color: var(--ink) !important;
+}
+.study-card :is(.holyy-btn-ink, .holyy-btn-icon-soft) {
+  background: var(--ink) !important;
+  color: white !important;
+}
+.study-card button:is(.holyy-btn, .holyy-choice, .holyy-chip, .holyy-btn-icon, .holyy-btn-icon-soft) {
+  box-shadow: 2px 2px var(--line) !important;
+}
+.study-card button:not(.study-accent):hover:not(:disabled) {
+  box-shadow: 3px 3px var(--stripe) !important;
+}
+.study-card button:not(.study-accent):active:not(:disabled) {
+  box-shadow: none !important;
+}
+
 .activities {
+  position: relative;
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
@@ -569,6 +639,19 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
   width: 100%;
   container-type: inline-size;
   padding: 4px 0;
+}
+.activity-arrow { display: none; pointer-events: none }
+@container (min-width: 940px) {
+  /* Five 150px tiles and four 14px gaps leave 50% - 403px on each side. */
+  .activities:not(:has(> .book)) .activity-arrow {
+    display: block;
+    position: absolute;
+    top: 50%;
+    width: min(113px, calc(50% - 412px));
+    transform: translateY(-50%);
+  }
+  .activity-arrow.left { left: -3px }
+  .activity-arrow.right { right: -4px; scale: -1 1 }
 }
 .activity {
   --ink: #281720;
@@ -589,7 +672,7 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
   font-weight: 850;
   transition: transform .16s, box-shadow .16s;
 }
-.activities:has(:nth-child(6)) .activity { width: min(150px, calc((100% - 70px) / 6)); font-size: clamp(11px, 1.56cqw, 14px) }
+.activities:has(> .book) .activity { width: min(150px, calc((100% - 70px) / 6)); font-size: clamp(11px, 1.56cqw, 14px) }
 .cards { --tile: #ffcf57 }
 .drill { --tile: #83e3c1 }
 .write { --tile: #ffae78 }
@@ -607,13 +690,13 @@ watch(() => router.currentRoute.value.query.tab, stopSpeech)
 }
 .activity:active:not(:disabled) { transform: translate(3px,3px); box-shadow: 1px 1px var(--ink) }
 @container (max-width: 680px) {
-  .activities .activity, .activities:has(:nth-child(6)) .activity {
+  .activities .activity, .activities:has(> .book) .activity {
     width: min(145px, calc((100% - 28px) / 3));
     font-size: clamp(10px, 3cqw, 14px);
   }
 }
 @container (max-width: 300px) {
-  .activities .activity, .activities:has(:nth-child(6)) .activity {
+  .activities .activity, .activities:has(> .book) .activity {
     width: calc((100% - 14px) / 2);
     font-size: 4.4cqw;
   }
